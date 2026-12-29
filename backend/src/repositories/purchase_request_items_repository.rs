@@ -31,7 +31,6 @@ impl IPurchaseRequestItemRepository for PurchaseRequestItemsRepository {
                 Box::pin(async move {
                     table::table
                         .filter(table::purchase_request_id.eq(purchase_request_id))
-                        .order(table::created_at.asc())
                         .load::<PurchaseRequestItem>(conn)
                         .await
                 })
