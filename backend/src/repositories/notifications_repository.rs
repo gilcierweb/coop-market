@@ -1,0 +1,65 @@
+use diesel::QueryResult;
+use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
+use diesel_async::RunQueryDsl;
+use uuid::Uuid;
+
+use crate::DBPool;
+use crate::DbPoolExt;
+use crate::db::schema::notifications as table;
+use crate::models::notification::{NewNotification, Notification};
+pub use crate::repositories::traits::notifications_trait::INotificationRepository;
+
+pub struct NotificationsRepository {
+    db: DBPool,
+}
+
+impl NotificationsRepository {
+    pub fn new(pool: DBPool) -> Self {
+        Self { db: pool }
+    }
+}
+
+#[async_trait::async_trait]
+impl INotificationRepository for NotificationsRepository {
+    async fn find(&self, id: &Uuid) -> QueryResult<Notification> {
+        let id = *id;
+        self.db
+            .run(move |conn| {
+                Box::pin(async move { table::table.find(id).first::<Notification>(conn).await })
+            })
+            .await
+    }
+
+    async fn list_by_user_id(&self, user_id: &Uuid) -> QueryResult<Vec<Notification>> {
+        let user_id = *user_id;
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    table::table
+                        .filter(table::user_id.eq(user_id))
+                        .order(table::created_at.desc())
+                        .load::<Notification>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
+    async fn create(&self, item: &NewNotification) -> QueryResult<Notification> {
+        let item = item.clone();
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    diesel::insert_into(table::table)
+                        .values(&item)
+                        .returning(Notification::as_returning())
+                        .get_result(conn)
+                        .await
+                })
+            })
+            .await
+    }
+}
+
+#[cfg(test)]
+pub use crate::repositories::traits::notifications_trait::MockINotificationRepository;
