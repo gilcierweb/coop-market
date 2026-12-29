@@ -20,6 +20,20 @@ impl KycDocumentsRepository {
 
 #[async_trait::async_trait]
 impl IKycDocumentRepository for KycDocumentsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<KycDocument>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<KycDocument>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<KycDocument> {
         let id = *id;
         self.db

@@ -5,6 +5,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::supplier_quote::{SupplierQuote, NewSupplierQuote};
 use crate::repositories::container::AppContainer;
+use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
     match error {
@@ -41,7 +42,20 @@ pub async fn create_supplier_quote(ability: CurrentAbility, container: web::Data
 }
 
 
+
+
+#[utoipa::path(get, path = "/api/v1/admin/supplier-quotes", tag = "supplier_quotes", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of SupplierQuote", body = PaginatedResponse<SupplierQuote>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/supplier-quotes")]
+pub async fn list_supplier_quotes(ability: CurrentAbility, container: web::Data<AppContainer>, pagination: web::Query<PaginationParams>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::SupplierQuotes)?;
+    let params = pagination.into_inner().validated();
+    let items = container.supplier_quotes.all().await.map_err(AppError::Database)?;
+    let total = items.len() as i64;
+    let data = items.into_iter().skip(params.offset() as usize).take(params.limit() as usize).collect();
+    Ok(HttpResponse::Ok().json(PaginatedResponse::new(data, total, params.page, params.per_page)))
+}
 pub fn config(cfg: &mut web::ServiceConfig) {
+    cfg.service(list_supplier_quotes);
     cfg.service(list_supplier_quotes_by_purchase_request);
     cfg.service(find_supplier_quote);
     cfg.service(create_supplier_quote);

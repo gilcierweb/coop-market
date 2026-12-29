@@ -21,6 +21,20 @@ impl OrdersRepository {
 
 #[async_trait::async_trait]
 impl IOrderRepository for OrdersRepository {
+
+    async fn all(&self) -> QueryResult<Vec<Order>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<Order>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<Order> {
         let id = *id;
         self.db

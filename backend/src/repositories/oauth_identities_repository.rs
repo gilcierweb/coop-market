@@ -21,6 +21,20 @@ impl OAuthIdentitiesRepository {
 
 #[async_trait::async_trait]
 impl IOAuthIdentityRepository for OAuthIdentitiesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<OAuthIdentity>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<OAuthIdentity>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<OAuthIdentity> {
         let id = *id;
         self.db

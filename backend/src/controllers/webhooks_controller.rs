@@ -1,6 +1,6 @@
 use actix_web::{HttpRequest, HttpResponse, post, web};
 
-use crate::repositories::AppContainer;
+use crate::repositories::container::AppContainer;
 
 /// Handle Stripe webhook events.
 ///

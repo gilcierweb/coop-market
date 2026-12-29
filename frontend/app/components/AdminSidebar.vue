@@ -68,6 +68,42 @@
 
             <!-- Section Divider -->
             <li class="text-base-content/50 before:bg-base-content/20 mt-2 p-2 text-xs uppercase before:absolute before:-start-3 before:top-1/2 before:h-0.5 before:w-2.5">
+              {{ $t('admin.sidebar.core') }}
+            </li>
+
+            <!-- Core -->
+            <li id="core" class="accordion-item">
+              <button
+                class="accordion-toggle accordion-item-active:bg-neutral/10 inline-flex w-full items-center p-2 text-start text-sm font-normal"
+                aria-expanded="false"
+                aria-controls="core-collapse-core"
+              >
+                <span class="icon-[tabler--building-store] size-4.5"></span>
+                <span class="grow">{{ $t('admin.sidebar.core') }}</span>
+                <span class="icon-[tabler--chevron-right] accordion-item-active:rotate-90 size-4.5 shrink-0 transition-transform duration-300 rtl:rotate-180"></span>
+              </button>
+              <div
+                id="core-collapse-core"
+                class="accordion-content mt-1 hidden w-full overflow-hidden transition-[height] duration-300"
+                aria-labelledby="core"
+                role="region"
+              >
+                <ul class="space-y-1">
+                  <li v-for="item in coreItems" :key="item.slug">
+                    <NuxtLink
+                      :to="localePath(`/admin/${item.slug}`)"
+                      class="inline-flex w-full items-center px-2"
+                      :class="item.slug === currentSlug ? 'menu-active' : ''"
+                    >
+                      <span>{{ item.label }}</span>
+                    </NuxtLink>
+                  </li>
+                </ul>
+              </div>
+            </li>
+
+            <!-- Section Divider -->
+            <li class="text-base-content/50 before:bg-base-content/20 mt-2 p-2 text-xs uppercase before:absolute before:-start-3 before:top-1/2 before:h-0.5 before:w-2.5">
               {{ $t('admin.sidebar.management') }}
             </li>
 
@@ -126,7 +162,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
 import { ADMIN_RESOURCES, ADMIN_RESOURCE_SIDEBAR_LABELS } from '~/utils/admin-resources'
 
-type AccordionId = 'dashboard' | 'management'
+type AccordionId = 'dashboard' | 'core' | 'management'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -142,6 +178,15 @@ const currentSlug = computed(() => {
   const match = route.path.match(/\/admin\/([^/?#]+)/)
   return match?.[1] || 'dashboard'
 })
+
+const coreItems = computed(() =>
+  ADMIN_RESOURCES
+    .filter(r => r.group === 'core')
+    .map(r => ({
+      ...r,
+      label: t(`admin.sidebar.${ADMIN_RESOURCE_SIDEBAR_LABELS[r.slug] || r.slug}`),
+    })),
+)
 
 const managementItems = computed(() =>
   ADMIN_RESOURCES
@@ -162,37 +207,49 @@ const managementItems = computed(() =>
 //   already correct, so the submenu is visible before any JS runs.
 function resolveOpenAccordion(): AccordionId {
   if (currentSlug.value === 'dashboard') return 'dashboard'
+  if (coreItems.value.some(m => m.slug === currentSlug.value)) return 'core'
   if (managementItems.value.some(m => m.slug === currentSlug.value)) return 'management'
   return 'dashboard'
 }
 
+function closeMobileSidebar() {
+  if (typeof window === 'undefined' || !window.HSOverlay) return
+  const el = document.querySelector('#layout-sidebar')
+  if (el && el.classList.contains('open')) window.HSOverlay.close(el)
+}
+
+let lastAccordionTarget: AccordionId | null = null
+
 function syncAccordion() {
   if (typeof window === 'undefined' || !window.HSAccordion) return
   const target = resolveOpenAccordion()
-  for (const id of ['dashboard', 'management'] as const) {
-    if (id === target) window.HSAccordion.show(`#${id}`)
-    else window.HSAccordion.hide(`#${id}`)
+  if (target === lastAccordionTarget) return
+  lastAccordionTarget = target
+  for (const id of ['dashboard', 'core', 'management'] as const) {
+    const el = document.querySelector(`#${id}`)
+    if (!el) continue
+    if (id === target) window.HSAccordion.show(el)
+    else window.HSAccordion.hide(el)
   }
 }
 
 watch(
   () => route.path,
   () => {
-    syncAccordion()
-    if (typeof window !== 'undefined' && window.HSOverlay) {
-      const el = document.querySelector('#layout-sidebar')
-      if (el) window.HSOverlay.close(el)
-    }
+    closeMobileSidebar()
+    if (resolveOpenAccordion() === lastAccordionTarget) return
+    window.requestAnimationFrame(() => {
+      syncAccordion()
+    })
   },
 )
 
 onMounted(() => {
-  // Run autoInit on this sidebar so its toggle buttons have native FlyonUI
-  // listeners even before the global plugin's setTimeout fires. Then sync the
-  // accordion to the actual current route (in case SSR default doesn't match).
   if (typeof window !== 'undefined' && window.HSStaticMethods) {
     window.HSStaticMethods.autoInit()
   }
-  syncAccordion()
+  window.requestAnimationFrame(() => {
+    syncAccordion()
+  })
 })
 </script>

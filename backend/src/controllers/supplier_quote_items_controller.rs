@@ -5,13 +5,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::supplier_quote_item::{SupplierQuoteItem, NewSupplierQuoteItem};
 use crate::repositories::container::AppContainer;
-
-fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
-    match error {
-        diesel::result::Error::NotFound => AppError::NotFound(entity.to_string()),
-        other => AppError::Database(other),
-    }
-}
+use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 
 #[utoipa::path(get, path = "/api/v1/admin/supplier-quotes/{supplier_quote_id}/supplier-quote-items", tag = "supplier_quote_items", params(("supplier_quote_id" = Uuid, Path, description = "Parent identifier")), responses((status = 200, description = "List of SupplierQuoteItem", body = Vec<SupplierQuoteItem>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
@@ -32,7 +26,20 @@ pub async fn create_supplier_quote_item(ability: CurrentAbility, container: web:
 }
 
 
+
+
+#[utoipa::path(get, path = "/api/v1/admin/supplier-quote-items", tag = "supplier_quote_items", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of SupplierQuoteItem", body = PaginatedResponse<SupplierQuoteItem>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/supplier-quote-items")]
+pub async fn list_supplier_quote_items(ability: CurrentAbility, container: web::Data<AppContainer>, pagination: web::Query<PaginationParams>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::SupplierQuoteItems)?;
+    let params = pagination.into_inner().validated();
+    let items = container.supplier_quote_items.all().await.map_err(AppError::Database)?;
+    let total = items.len() as i64;
+    let data = items.into_iter().skip(params.offset() as usize).take(params.limit() as usize).collect();
+    Ok(HttpResponse::Ok().json(PaginatedResponse::new(data, total, params.page, params.per_page)))
+}
 pub fn config(cfg: &mut web::ServiceConfig) {
+    cfg.service(list_supplier_quote_items);
     cfg.service(list_supplier_quote_items_by_supplier_quote);
     cfg.service(create_supplier_quote_item);
 }

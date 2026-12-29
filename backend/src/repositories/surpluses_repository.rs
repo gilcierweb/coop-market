@@ -21,6 +21,20 @@ impl SurplusesRepository {
 
 #[async_trait::async_trait]
 impl ISurplusRepository for SurplusesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<Surplus>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<Surplus>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<Surplus> {
         let id = *id;
         self.db

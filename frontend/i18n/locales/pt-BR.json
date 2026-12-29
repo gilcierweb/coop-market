@@ -113,7 +113,9 @@
         "method_required": "O método é obrigatório",
         "status_required": "O status é obrigatório",
         "amount_required": "O valor é obrigatório"
-      }
+      },
+      "title": "Pagamentos",
+      "description": "Pagamentos registrados."
     },
     "media_files": {
       "messages": {
@@ -450,6 +452,14 @@
       "goSettings": "Ir para configurações"
     },
     "sidebar": {
+      "sidebar": "Barra lateral",
+      "close": "Fechar",
+      "admin": "Admin",
+      "dashboard": "Dashboard",
+      "default": "Padrão",
+      "management": "Gestão",
+      "quickLinks": "Atalhos",
+      "apiDocs": "Documentação da API",
       "dropdown": "Menu suspenso",
       "avatarAlt": "Avatar do usuário",
       "reports": "Relatórios",
@@ -467,7 +477,30 @@
       "documents": "Documentos",
       "payments": "Pagamentos",
       "customers": "Clientes",
-      "audit": "Auditoria"
+      "audit": "Auditoria",
+      "units": "Unidades",
+      "categories": "Categorias",
+      "suppliers": "Fornecedores",
+      "products": "Produtos",
+      "members": "Membros",
+      "orders": "Pedidos",
+      "purchaseRequests": "Requisições de compra",
+      "capitalShares": "Cotas de capital",
+      "creditLedgers": "Contas de crédito",
+      "financialEntries": "Lançamentos financeiros",
+      "supplierUsers": "Usuários de fornecedor",
+      "kycVerifications": "Verificações KYC",
+      "kycDocuments": "Documentos KYC",
+      "surpluses": "Sobras",
+      "surplusDistributions": "Distribuições de sobras",
+      "stockMovements": "Movimentações de estoque",
+      "notifications": "Notificações",
+      "pushDevices": "Dispositivos push",
+      "oauthIdentities": "Identidades OAuth",
+      "supplierQuotes": "Cotações de fornecedor",
+      "supplierQuoteItems": "Itens da cotação",
+      "orderItems": "Itens do pedido",
+      "purchaseRequestItems": "Itens da requisição"
     },
     "dashboard": {
       "search": {
@@ -1244,7 +1277,9 @@
         "actions": {
           "saving": "@:common.actions.saving"
         }
-      }
+      },
+      "title": "Unidades",
+      "description": "Unidades operacionais da cooperativa."
     },
     "customers": {
       "status": {
@@ -2323,7 +2358,9 @@
         "actions": {
           "saving": "@:common.actions.saving"
         }
-      }
+      },
+      "title": "Notificações",
+      "description": "Notificações enviadas aos usuários."
     },
     "photoAlbums": {
       "messages": {
@@ -2635,6 +2672,111 @@
           "saving": "@:common.actions.saving"
         }
       }
+    },
+    "categories": {
+      "title": "Categorias",
+      "description": "Categorias de produtos."
+    },
+    "suppliers": {
+      "title": "Fornecedores",
+      "description": "Fornecedores cadastrados."
+    },
+    "products": {
+      "title": "Produtos",
+      "description": "Produtos cadastrados."
+    },
+    "members": {
+      "title": "Membros",
+      "description": "Membros cooperados."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "description": "Pedidos dos membros."
+    },
+    "purchaseRequests": {
+      "title": "Requisições de compra",
+      "description": "Requisições de compra para fornecedores."
+    },
+    "capitalShares": {
+      "title": "Cotas de capital",
+      "description": "Cotas de capital integralizado pelos membros."
+    },
+    "creditLedgers": {
+      "title": "Contas de crédito",
+      "description": "Limite e saldo de crédito dos membros."
+    },
+    "financialEntries": {
+      "title": "Lançamentos financeiros",
+      "description": "Lançamentos financeiros do cooperado."
+    },
+    "supplierUsers": {
+      "title": "Usuários de fornecedor",
+      "description": "Vínculos entre usuários e fornecedores."
+    },
+    "kycVerifications": {
+      "title": "Verificações KYC",
+      "description": "Verificações de identidade dos membros."
+    },
+    "kycDocuments": {
+      "title": "Documentos KYC",
+      "description": "Documentos enviados para verificação KYC."
+    },
+    "surpluses": {
+      "title": "Sobras",
+      "description": "Sobras apuradas por período e unidade."
+    },
+    "surplusDistributions": {
+      "title": "Distribuições de sobras",
+      "description": "Distribuição de sobras por membro."
+    },
+    "stockMovements": {
+      "title": "Movimentações de estoque",
+      "description": "Movimentações de estoque por produto."
+    },
+    "pushDevices": {
+      "title": "Dispositivos push",
+      "description": "Dispositivos registrados para push."
+    },
+    "oauthIdentities": {
+      "title": "Identidades OAuth",
+      "description": "Identidades OAuth vinculadas aos usuários."
+    },
+    "supplierQuotes": {
+      "title": "Cotações de fornecedor",
+      "description": "Cotações enviadas por fornecedores."
+    },
+    "supplierQuoteItems": {
+      "title": "Itens da cotação",
+      "description": "Itens de cotação de fornecedor."
+    },
+    "orderItems": {
+      "title": "Itens do pedido",
+      "description": "Itens dos pedidos."
+    },
+    "purchaseRequestItems": {
+      "title": "Itens da requisição",
+      "description": "Itens das requisições de compra."
+    },
+    "common": {
+      "new": "Novo",
+      "save": "Salvar",
+      "created": "Registro criado com sucesso.",
+      "saveError": "Não foi possível salvar.",
+      "cancel": "Cancelar",
+      "back": "Voltar",
+      "details": "Detalhes",
+      "errorLoadingData": "Erro ao carregar dados.",
+      "tryAgain": "Tentar novamente",
+      "loadingData": "Carregando dados...",
+      "emptyValue": "-",
+      "dashboard": "Dashboard",
+      "refresh": "Atualizar",
+      "search": "Buscar",
+      "total": "Total",
+      "loadingRecords": "Carregando registros...",
+      "endpoint": "Endpoint",
+      "notFound": "Registro não encontrado",
+      "notFoundDescription": "O registro solicitado não foi encontrado."
     }
   },
   "portal": {

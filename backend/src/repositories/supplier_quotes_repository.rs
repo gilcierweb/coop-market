@@ -21,6 +21,20 @@ impl SupplierQuotesRepository {
 
 #[async_trait::async_trait]
 impl ISupplierQuoteRepository for SupplierQuotesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<SupplierQuote>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<SupplierQuote>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<SupplierQuote> {
         let id = *id;
         self.db

@@ -21,6 +21,20 @@ impl NotificationsRepository {
 
 #[async_trait::async_trait]
 impl INotificationRepository for NotificationsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<Notification>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<Notification>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<Notification> {
         let id = *id;
         self.db

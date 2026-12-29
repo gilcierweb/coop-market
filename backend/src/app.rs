@@ -18,6 +18,7 @@ use crate::config::app_config::{
 };
 use crate::db::database::Database;
 use crate::errors::AppError;
+use crate::repositories::container::AppContainer;
 
 /// Default 404 handler. Delegates to `AppError::NotFound` so the response
 /// shape and i18n (per-request locale via thread-local) stay consistent with
@@ -151,7 +152,7 @@ fn load_config() -> Arc<AppConfig> {
 /// Runtime handles shared with the HTTP application and background tasks.
 struct AppRuntime {
     state: web::Data<AppState>,
-    container: web::Data<crate::repositories::AppContainer>,
+    container: web::Data<AppContainer>,
     ws_state: web::Data<crate::ws::WsRedisState>,
 }
 
@@ -278,7 +279,7 @@ async fn build_runtime(
     // Record cold-start duration (time from boot_start to AppState ready)
     state.metrics.record_cold_start(boot_start.elapsed());
 
-    let container = web::Data::new(crate::repositories::AppContainer::new(
+    let container = web::Data::new(AppContainer::new(
         db_pool_for_container,
         redis_pool_for_container,
         (**config).clone(),
@@ -294,7 +295,7 @@ async fn build_runtime(
 /// Spawn the WebSocket Pub/Sub listener and the audit log chain verifier.
 fn start_background_tasks(
     state: &web::Data<AppState>,
-    container: &web::Data<crate::repositories::AppContainer>,
+    container: &web::Data<AppContainer>,
 ) {
     // Start WebSocket Pub/Sub listener for distributed message delivery.
     // Uses the configured Redis URL (not a separate env lookup) and backs off

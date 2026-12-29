@@ -21,6 +21,20 @@ impl SurplusDistributionsRepository {
 
 #[async_trait::async_trait]
 impl ISurplusDistributionRepository for SurplusDistributionsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<SurplusDistribution>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<SurplusDistribution>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn list_by_surplus_id(
         &self,
         surplus_id: &Uuid,

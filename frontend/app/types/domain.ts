@@ -1,0 +1,277 @@
+export type UnitStatus = 'Active' | 'Inactive'
+export type MemberStatus = 'Pending' | 'Active' | 'Delinquent' | 'Suspended' | 'Terminated'
+export type CapitalSharePaymentStatus = 'Pending' | 'Paid' | 'Cancelled'
+export type SupplierStatus = 'Active' | 'Inactive'
+export type UnitOfMeasure = 'Kg' | 'G' | 'Literal' | 'Milliliter' | 'Unit' | 'Pack' | 'Dozen' | 'Box'
+export type ProductStatus = 'Active' | 'Inactive'
+export type OrderStatus = 'Open' | 'Confirmed' | 'PickedUp' | 'Cancelled'
+export type OrderPaymentMethod = 'Upfront' | 'MutualCredit'
+export type PaymentPurpose = 'CapitalShare' | 'CreditSettlement' | 'Order'
+export type PaymentMethod = 'Pix' | 'Card' | 'Cash' | 'BankTransfer'
+export type PaymentStatus = 'Pending' | 'Confirmed' | 'Failed' | 'Refunded'
+export type PurchaseRequestStatus = 'Draft' | 'Submitted' | 'Quoted' | 'Approved' | 'Rejected'
+export type SupplierQuoteStatus = 'Submitted' | 'Accepted' | 'Rejected' | 'Expired'
+export type KycStatus = 'Pending' | 'Approved' | 'Rejected'
+export type KycDocumentType = 'IdFront' | 'IdBack' | 'Selfie'
+export type FinancialEntryType = 'Contribution' | 'Purchase' | 'Sale' | 'Refund' | 'Adjustment' | 'SurplusDistribution'
+export type SurplusStatus = 'Calculated' | 'Approved' | 'Distributed'
+export type DistributionCriteria = 'Purchases' | 'Equal'
+export type StockMovementType = 'Entry' | 'Exit' | 'Adjustment' | 'Loss' | 'Return'
+export type NotificationChannel = 'Email' | 'Sms' | 'WhatsApp' | 'Push'
+export type NotificationKind = 'CreditLimitWarning' | 'LowStock' | 'OrderStatus' | 'SurplusDistributed' | 'MembershipStatus'
+export type NotificationStatus = 'Pending' | 'Sent' | 'Failed' | 'Read'
+export type PushPlatform = 'Android' | 'Ios'
+export type OAuthProvider = 'Google' | 'Apple'
+
+export interface Unit {
+  id: string
+  name: string
+  city: string
+  state: string
+  status: UnitStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Member {
+  id: string
+  user_id: string
+  unit_id: string
+  membership_number: string
+  status: MemberStatus
+  joined_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface CapitalShare {
+  id: string
+  member_id: string
+  amount_cents: number
+  payment_status: CapitalSharePaymentStatus
+  paid_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  slug: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Supplier {
+  id: string
+  legal_name: string
+  trade_name: string | null
+  tax_id: string
+  email: string | null
+  phone: string | null
+  status: SupplierStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface SupplierUser {
+  id: string
+  supplier_id: string
+  user_id: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Product {
+  id: string
+  unit_id: string
+  category_id: string
+  supplier_id: string | null
+  name: string
+  unit_of_measure: UnitOfMeasure
+  market_price_cents: number
+  member_price_cents: number | null
+  discount_percent: number
+  stock_quantity: number
+  min_stock_quantity: number
+  status: ProductStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface Order {
+  id: string
+  member_id: string
+  unit_id: string
+  status: OrderStatus
+  payment_method: OrderPaymentMethod
+  total_amount_cents: number
+  created_at: string
+  updated_at: string
+}
+
+export interface OrderItem {
+  id: string
+  order_id: string
+  product_id: string
+  quantity: number
+  unit_price_cents: number
+  created_at: string
+}
+
+export interface Payment {
+  id: string
+  member_id: string
+  purpose: PaymentPurpose
+  order_id: string | null
+  capital_share_id: string | null
+  amount_cents: number
+  method: PaymentMethod
+  status: PaymentStatus
+  gateway_reference: string | null
+  paid_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface PurchaseRequest {
+  id: string
+  created_by: string
+  status: PurchaseRequestStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface PurchaseRequestItem {
+  id: string
+  purchase_request_id: string
+  product_id: string
+  quantity: number
+}
+
+export interface SupplierQuote {
+  id: string
+  purchase_request_id: string
+  supplier_id: string
+  status: SupplierQuoteStatus
+  valid_until: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SupplierQuoteItem {
+  id: string
+  quote_id: string
+  purchase_request_item_id: string
+  unit_price_cents: number
+}
+
+export interface KycVerification {
+  id: string
+  member_id: string
+  status: KycStatus
+  reviewed_by: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface KycDocument {
+  id: string
+  verification_id: string
+  document_type: KycDocumentType
+  storage_key: string
+  created_at: string
+}
+
+export interface CreditLedger {
+  id: string
+  member_id: string
+  credit_limit_cents: number
+  balance_cents: number
+  created_at: string
+  updated_at: string
+}
+
+export interface FinancialEntry {
+  id: string
+  member_id: string
+  order_id: string | null
+  payment_id: string | null
+  surplus_id: string | null
+  reverses_entry_id: string | null
+  entry_type: FinancialEntryType
+  amount_cents: number
+  reference_note: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface Surplus {
+  id: string
+  unit_id: string
+  period_start: string
+  period_end: string
+  total_amount_cents: number
+  distribution_criteria: DistributionCriteria
+  status: SurplusStatus
+  assembly_minutes_reference: string | null
+  approved_by: string | null
+  approved_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SurplusDistribution {
+  id: string
+  surplus_id: string
+  member_id: string
+  amount_cents: number
+  paid_at: string | null
+  created_at: string
+}
+
+export interface StockMovement {
+  id: string
+  product_id: string
+  movement_type: StockMovementType
+  quantity: number
+  order_id: string | null
+  purchase_request_id: string | null
+  reference_note: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface Notification {
+  id: string
+  user_id: string
+  channel: NotificationChannel
+  kind: NotificationKind
+  status: NotificationStatus
+  title: string
+  body: string
+  sent_at: string | null
+  read_at: string | null
+  created_at: string
+}
+
+export interface PushDevice {
+  id: string
+  user_id: string
+  platform: PushPlatform
+  push_token: string
+  last_seen_at: string | null
+  created_at: string
+}
+
+export interface OAuthIdentity {
+  id: string
+  user_id: string
+  provider: OAuthProvider
+  provider_user_id: string
+  email: string | null
+  created_at: string
+  updated_at: string
+}

@@ -21,6 +21,20 @@ impl StockMovementsRepository {
 
 #[async_trait::async_trait]
 impl IStockMovementRepository for StockMovementsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<StockMovement>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<StockMovement>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn list_by_product_id(&self, product_id: &Uuid) -> QueryResult<Vec<StockMovement>> {
         let product_id = *product_id;
         self.db

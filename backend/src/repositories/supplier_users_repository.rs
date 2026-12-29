@@ -21,6 +21,20 @@ impl SupplierUsersRepository {
 
 #[async_trait::async_trait]
 impl ISupplierUserRepository for SupplierUsersRepository {
+
+    async fn all(&self) -> QueryResult<Vec<SupplierUser>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<SupplierUser>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<SupplierUser> {
         let id = *id;
         self.db

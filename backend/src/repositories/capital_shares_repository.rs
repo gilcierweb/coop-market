@@ -21,6 +21,20 @@ impl CapitalSharesRepository {
 
 #[async_trait::async_trait]
 impl ICapitalShareRepository for CapitalSharesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<CapitalShare>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<CapitalShare>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<CapitalShare> {
         let id = *id;
         self.db

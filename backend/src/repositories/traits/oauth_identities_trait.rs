@@ -9,6 +9,7 @@ use crate::models::oauth_identity::{NewOAuthIdentity, OAuthIdentity, OAuthProvid
 #[cfg_attr(test, mockall::automock)]
 #[async_trait]
 pub trait IOAuthIdentityRepository: Send + Sync {
+    async fn all(&self) -> QueryResult<Vec<OAuthIdentity>>;
     async fn find(&self, id: &Uuid) -> QueryResult<OAuthIdentity>;
     async fn list_by_user_id(&self, user_id: &Uuid) -> QueryResult<Vec<OAuthIdentity>>;
     async fn find_by_provider_subject(

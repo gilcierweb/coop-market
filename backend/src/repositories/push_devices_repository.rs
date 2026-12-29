@@ -21,6 +21,20 @@ impl PushDevicesRepository {
 
 #[async_trait::async_trait]
 impl IPushDeviceRepository for PushDevicesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<PushDevice>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<PushDevice>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<PushDevice> {
         let id = *id;
         self.db

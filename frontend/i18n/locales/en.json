@@ -2628,6 +2628,27 @@
           "saving": "@:common.actions.saving"
         }
       }
+    },
+    "common": {
+      "new": "New",
+      "save": "Save",
+      "created": "Record created successfully.",
+      "saveError": "Could not save.",
+      "cancel": "Cancel",
+      "back": "Back",
+      "details": "Details",
+      "errorLoadingData": "Error loading data.",
+      "tryAgain": "Try again",
+      "loadingData": "Loading data...",
+      "emptyValue": "-",
+      "dashboard": "Dashboard",
+      "refresh": "Refresh",
+      "search": "Search",
+      "total": "Total",
+      "loadingRecords": "Loading records...",
+      "endpoint": "Endpoint",
+      "notFound": "Record not found",
+      "notFoundDescription": "The requested record was not found."
     }
   },
   "portal": {

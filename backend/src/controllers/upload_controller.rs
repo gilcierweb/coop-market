@@ -11,7 +11,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::config::AppConfig;
 use crate::errors::{AppError, AppResult};
 use crate::middleware::auth::AuthUser;
-use crate::repositories::AppContainer;
+use crate::repositories::container::AppContainer;
 use crate::utils::file_validation::{
     FileCategory, FileLimits, FileValidationError, ValidatedFile, detect_category,
     max_size_for_category, validate_upload,

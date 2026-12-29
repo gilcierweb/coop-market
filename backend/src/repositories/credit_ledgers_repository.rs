@@ -21,6 +21,20 @@ impl CreditLedgersRepository {
 
 #[async_trait::async_trait]
 impl ICreditLedgerRepository for CreditLedgersRepository {
+
+    async fn all(&self) -> QueryResult<Vec<CreditLedger>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<CreditLedger>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<CreditLedger> {
         let id = *id;
         self.db

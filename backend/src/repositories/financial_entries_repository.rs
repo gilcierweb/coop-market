@@ -20,6 +20,20 @@ impl FinancialEntriesRepository {
 
 #[async_trait::async_trait]
 impl IFinancialEntryRepository for FinancialEntriesRepository {
+
+    async fn all(&self) -> QueryResult<Vec<FinancialEntry>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<FinancialEntry>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<FinancialEntry> {
         let id = *id;
         self.db

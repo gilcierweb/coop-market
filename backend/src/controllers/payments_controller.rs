@@ -5,6 +5,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::payment::{Payment, NewPayment};
 use crate::repositories::container::AppContainer;
+use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
     match error {
@@ -41,7 +42,24 @@ pub async fn create_payment(ability: CurrentAbility, container: web::Data<AppCon
 }
 
 
+
+
+#[utoipa::path(get, path = "/api/v1/admin/payments", tag = "payments", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of Payment", body = PaginatedResponse<Payment>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/payments")]
+pub async fn list_payments(ability: CurrentAbility, container: web::Data<AppContainer>, pagination: web::Query<PaginationParams>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::Payments)?;
+    let params = pagination.into_inner().validated();
+    let items = container.payments.all().await.map_err(AppError::Database)?;
+    let total = items.len() as i64;
+    let data = items
+        .into_iter()
+        .skip(params.offset() as usize)
+        .take(params.limit() as usize)
+        .collect();
+    Ok(HttpResponse::Ok().json(PaginatedResponse::new(data, total, params.page, params.per_page)))
+}
 pub fn config(cfg: &mut web::ServiceConfig) {
+    cfg.service(list_payments);
     cfg.service(list_payments_by_member);
     cfg.service(find_payment);
     cfg.service(create_payment);

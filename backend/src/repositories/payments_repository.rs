@@ -21,6 +21,20 @@ impl PaymentsRepository {
 
 #[async_trait::async_trait]
 impl IPaymentRepository for PaymentsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<Payment>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::created_at.desc())
+                        .load::<Payment>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn find(&self, id: &Uuid) -> QueryResult<Payment> {
         let id = *id;
         self.db

@@ -5,6 +5,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::unit::{Unit, NewUnit};
 use crate::repositories::container::AppContainer;
+use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
     match error {
@@ -14,12 +15,15 @@ fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
 }
 
 
-#[utoipa::path(get, path = "/api/v1/admin/units", tag = "units", responses((status = 200, description = "List of Unit", body = Vec<Unit>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[utoipa::path(get, path = "/api/v1/admin/units", tag = "units", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of Unit", body = PaginatedResponse<Unit>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
 #[get("/units")]
-pub async fn list_units(ability: CurrentAbility, container: web::Data<AppContainer>) -> AppResult<HttpResponse> {
+pub async fn list_units(ability: CurrentAbility, container: web::Data<AppContainer>, pagination: web::Query<PaginationParams>) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Read, AbilityResource::Units)?;
+    let params = pagination.into_inner().validated();
     let items = container.units.all().await.map_err(AppError::Database)?;
-    Ok(HttpResponse::Ok().json(items))
+    let total = items.len() as i64;
+    let data = items.into_iter().skip(params.offset() as usize).take(params.limit() as usize).collect();
+    Ok(HttpResponse::Ok().json(PaginatedResponse::new(data, total, params.page, params.per_page)))
 }
 
 

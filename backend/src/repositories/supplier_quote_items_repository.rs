@@ -20,6 +20,20 @@ impl SupplierQuoteItemsRepository {
 
 #[async_trait::async_trait]
 impl ISupplierQuoteItemRepository for SupplierQuoteItemsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<SupplierQuoteItem>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::id.desc())
+                        .load::<SupplierQuoteItem>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn list_by_quote_id(&self, quote_id: &Uuid) -> QueryResult<Vec<SupplierQuoteItem>> {
         let quote_id = *quote_id;
         self.db

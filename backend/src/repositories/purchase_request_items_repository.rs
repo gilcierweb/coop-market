@@ -21,6 +21,20 @@ impl PurchaseRequestItemsRepository {
 
 #[async_trait::async_trait]
 impl IPurchaseRequestItemRepository for PurchaseRequestItemsRepository {
+
+    async fn all(&self) -> QueryResult<Vec<PurchaseRequestItem>> {
+        self.db
+            .run(|conn| {
+                Box::pin(async move {
+                    table::table
+                        .order(table::id.desc())
+                        .load::<PurchaseRequestItem>(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
     async fn list_by_purchase_request_id(
         &self,
         purchase_request_id: &Uuid,

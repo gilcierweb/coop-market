@@ -4,6 +4,16 @@ export type LookupEntity =
   | 'roles'
   | 'users'
   | 'audit_logs'
+  | 'units'
+  | 'categories'
+  | 'suppliers'
+  | 'members'
+  | 'products'
+  | 'orders'
+  | 'purchase_requests'
+  | 'supplier_quotes'
+  | 'kyc_verifications'
+  | 'surpluses'
 
 type EntityItem = {
   id: string
@@ -28,12 +38,23 @@ type EntityItem = {
   object_key?: string
   action?: string
   resource_type?: string
+  membership_number?: string
 }
 
 const ENDPOINTS: Record<LookupEntity, string> = {
   roles: '/admin/roles',
   users: '/admin/users',
   audit_logs: '/admin/audit-logs',
+  units: '/admin/units',
+  categories: '/admin/categories',
+  suppliers: '/admin/suppliers',
+  members: '/admin/members',
+  products: '/admin/products',
+  orders: '/admin/orders',
+  purchase_requests: '/admin/purchase-requests',
+  supplier_quotes: '/admin/supplier-quotes',
+  kyc_verifications: '/admin/kyc-verifications',
+  surpluses: '/admin/surpluses',
 }
 
 function getLabel(entity: LookupEntity, item?: EntityItem): string {
@@ -46,6 +67,20 @@ function getLabel(entity: LookupEntity, item?: EntityItem): string {
       return item.display_name || `${item.first_name || ''} ${item.last_name || ''}`.trim() || item.email || item.id
     case 'audit_logs':
       return item.action || item.resource_type || item.id
+    case 'units':
+    case 'categories':
+    case 'products':
+    case 'surpluses':
+      return item.name || item.id
+    case 'suppliers':
+      return item.legal_name || item.trade_name || item.id
+    case 'members':
+      return item.membership_number || item.id
+    case 'orders':
+    case 'purchase_requests':
+    case 'supplier_quotes':
+    case 'kyc_verifications':
+      return item.id
     default:
       return item.name || item.id
   }
