@@ -1,4 +1,4 @@
-use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
+use diesel::{QueryResult, ExpressionMethods, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use uuid::Uuid;
 
