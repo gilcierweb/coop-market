@@ -7,15 +7,35 @@ use crate::db::database::DBPool;
 use crate::repositories::access_token_blacklist::AccessTokenBlacklist;
 use crate::repositories::api_keys_repository::{ApiKeysRepository, IApiKeyRepository};
 use crate::repositories::audit_logs_repository::{AuditLogsRepository, IAuditLogRepository};
-use crate::repositories::magic_link_token_repository::{
-    IMagicLinkTokenRepository, MagicLinkTokenRepository,
-};
+use crate::repositories::capital_shares_repository::{CapitalSharesRepository, ICapitalShareRepository};
+use crate::repositories::categories_repository::{CategoriesRepository, ICategoryRepository};
+use crate::repositories::credit_ledgers_repository::{CreditLedgersRepository, ICreditLedgerRepository};
+use crate::repositories::financial_entries_repository::{FinancialEntriesRepository, IFinancialEntryRepository};
+use crate::repositories::kyc_documents_repository::{IKycDocumentRepository, KycDocumentsRepository};
+use crate::repositories::kyc_verifications_repository::{IKycVerificationRepository, KycVerificationsRepository};
+use crate::repositories::magic_link_token_repository::{IMagicLinkTokenRepository, MagicLinkTokenRepository};
+use crate::repositories::members_repository::{IMemberRepository, MembersRepository};
+use crate::repositories::notifications_repository::{INotificationRepository, NotificationsRepository};
+use crate::repositories::oauth_identities_repository::{IOAuthIdentityRepository, OAuthIdentitiesRepository};
+use crate::repositories::order_items_repository::{IOrderItemRepository, OrderItemsRepository};
+use crate::repositories::orders_repository::{IOrderRepository, OrdersRepository};
+use crate::repositories::payments_repository::{IPaymentRepository, PaymentsRepository};
 use crate::repositories::permissions_repository::{IPermissionRepository, PermissionsRepository};
+use crate::repositories::products_repository::{IProductRepository, ProductsRepository};
 use crate::repositories::profiles_repository::{IProfileRepository, ProfilesRepository};
-use crate::repositories::refresh_tokens_repository::{
-    IRefreshTokenRepository, RefreshTokensRepository,
-};
+use crate::repositories::purchase_request_items_repository::{IPurchaseRequestItemRepository, PurchaseRequestItemsRepository};
+use crate::repositories::purchase_requests_repository::{IPurchaseRequestRepository, PurchaseRequestsRepository};
+use crate::repositories::push_devices_repository::{IPushDeviceRepository, PushDevicesRepository};
+use crate::repositories::refresh_tokens_repository::{IRefreshTokenRepository, RefreshTokensRepository};
 use crate::repositories::roles_repository::{IRoleRepository, RolesRepository};
+use crate::repositories::stock_movements_repository::{IStockMovementRepository, StockMovementsRepository};
+use crate::repositories::supplier_quote_items_repository::{ISupplierQuoteItemRepository, SupplierQuoteItemsRepository};
+use crate::repositories::supplier_quotes_repository::{ISupplierQuoteRepository, SupplierQuotesRepository};
+use crate::repositories::supplier_users_repository::{ISupplierUserRepository, SupplierUsersRepository};
+use crate::repositories::suppliers_repository::{ISupplierRepository, SuppliersRepository};
+use crate::repositories::surplus_distributions_repository::{ISurplusDistributionRepository, SurplusDistributionsRepository};
+use crate::repositories::surpluses_repository::{ISurplusRepository, SurplusesRepository};
+use crate::repositories::units_repository::{IUnitRepository, UnitsRepository};
 use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesRepository};
 use crate::repositories::users_repository::{IUserRepository, UsersRepository};
 use crate::services::email_service::EmailService;
@@ -32,6 +52,30 @@ pub struct AppContainer {
     pub domain_audit_logs: Arc<dyn IAuditLogRepository>,
     pub magic_link_tokens: Arc<dyn IMagicLinkTokenRepository>,
     pub api_keys: Arc<dyn IApiKeyRepository>,
+    pub units: Arc<dyn IUnitRepository>,
+    pub members: Arc<dyn IMemberRepository>,
+    pub capital_shares: Arc<dyn ICapitalShareRepository>,
+    pub categories: Arc<dyn ICategoryRepository>,
+    pub suppliers: Arc<dyn ISupplierRepository>,
+    pub supplier_users: Arc<dyn ISupplierUserRepository>,
+    pub products: Arc<dyn IProductRepository>,
+    pub orders: Arc<dyn IOrderRepository>,
+    pub order_items: Arc<dyn IOrderItemRepository>,
+    pub payments: Arc<dyn IPaymentRepository>,
+    pub purchase_requests: Arc<dyn IPurchaseRequestRepository>,
+    pub purchase_request_items: Arc<dyn IPurchaseRequestItemRepository>,
+    pub supplier_quotes: Arc<dyn ISupplierQuoteRepository>,
+    pub supplier_quote_items: Arc<dyn ISupplierQuoteItemRepository>,
+    pub kyc_verifications: Arc<dyn IKycVerificationRepository>,
+    pub kyc_documents: Arc<dyn IKycDocumentRepository>,
+    pub credit_ledgers: Arc<dyn ICreditLedgerRepository>,
+    pub financial_entries: Arc<dyn IFinancialEntryRepository>,
+    pub surpluses: Arc<dyn ISurplusRepository>,
+    pub surplus_distributions: Arc<dyn ISurplusDistributionRepository>,
+    pub stock_movements: Arc<dyn IStockMovementRepository>,
+    pub notifications: Arc<dyn INotificationRepository>,
+    pub push_devices: Arc<dyn IPushDeviceRepository>,
+    pub oauth_identities: Arc<dyn IOAuthIdentityRepository>,
     pub access_token_blacklist: Arc<AccessTokenBlacklist>,
     /// Shared email service (Rails-style mailer sender). Cheap to clone via
     /// `Arc`; reuses the underlying reqwest client and template engine across
@@ -70,6 +114,30 @@ impl AppContainer {
             domain_audit_logs: Arc::new(audit_repo),
             magic_link_tokens: Arc::new(MagicLinkTokenRepository::new(pool.clone())),
             api_keys: Arc::new(ApiKeysRepository::new(pool.clone())),
+            units: Arc::new(UnitsRepository::new(pool.clone())),
+            members: Arc::new(MembersRepository::new(pool.clone())),
+            capital_shares: Arc::new(CapitalSharesRepository::new(pool.clone())),
+            categories: Arc::new(CategoriesRepository::new(pool.clone())),
+            suppliers: Arc::new(SuppliersRepository::new(pool.clone())),
+            supplier_users: Arc::new(SupplierUsersRepository::new(pool.clone())),
+            products: Arc::new(ProductsRepository::new(pool.clone())),
+            orders: Arc::new(OrdersRepository::new(pool.clone())),
+            order_items: Arc::new(OrderItemsRepository::new(pool.clone())),
+            payments: Arc::new(PaymentsRepository::new(pool.clone())),
+            purchase_requests: Arc::new(PurchaseRequestsRepository::new(pool.clone())),
+            purchase_request_items: Arc::new(PurchaseRequestItemsRepository::new(pool.clone())),
+            supplier_quotes: Arc::new(SupplierQuotesRepository::new(pool.clone())),
+            supplier_quote_items: Arc::new(SupplierQuoteItemsRepository::new(pool.clone())),
+            kyc_verifications: Arc::new(KycVerificationsRepository::new(pool.clone())),
+            kyc_documents: Arc::new(KycDocumentsRepository::new(pool.clone())),
+            credit_ledgers: Arc::new(CreditLedgersRepository::new(pool.clone())),
+            financial_entries: Arc::new(FinancialEntriesRepository::new(pool.clone())),
+            surpluses: Arc::new(SurplusesRepository::new(pool.clone())),
+            surplus_distributions: Arc::new(SurplusDistributionsRepository::new(pool.clone())),
+            stock_movements: Arc::new(StockMovementsRepository::new(pool.clone())),
+            notifications: Arc::new(NotificationsRepository::new(pool.clone())),
+            push_devices: Arc::new(PushDevicesRepository::new(pool.clone())),
+            oauth_identities: Arc::new(OAuthIdentitiesRepository::new(pool)),
             access_token_blacklist: Arc::new(AccessTokenBlacklist::new(redis_pool)),
             email_service,
         }

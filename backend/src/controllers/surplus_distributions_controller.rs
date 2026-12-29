@@ -1,0 +1,48 @@
+use actix_web::{HttpResponse, get, post, web};
+use uuid::Uuid;
+
+use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
+use crate::errors::{AppError, AppResult};
+use crate::models::surplus_distribution::{SurplusDistribution, NewSurplusDistribution};
+use crate::repositories::container::AppContainer;
+
+fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
+    match error {
+        diesel::result::Error::NotFound => AppError::NotFound(entity.to_string()),
+        other => AppError::Database(other),
+    }
+}
+
+
+#[utoipa::path(get, path = "/api/v1/admin/surpluses/{surplus_id}/surplus-distributions", tag = "surplus_distributions", params(("surplus_id" = Uuid, Path, description = "Parent identifier")), responses((status = 200, description = "List of SurplusDistribution", body = Vec<SurplusDistribution>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/surpluses/{surplus_id}/surplus-distributions")]
+pub async fn list_surplus_distributions_by_surplus(ability: CurrentAbility, container: web::Data<AppContainer>, surplus_id: web::Path<Uuid>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::SurplusDistributions)?;
+    let items = container.surplus_distributions.list_by_surplus_id(&surplus_id.into_inner()).await.map_err(AppError::Database)?;
+    Ok(HttpResponse::Ok().json(items))
+}
+
+
+#[utoipa::path(get, path = "/api/v1/admin/members/{member_id}/surplus-distributions", tag = "surplus_distributions", params(("member_id" = Uuid, Path, description = "Parent identifier")), responses((status = 200, description = "List of SurplusDistribution", body = Vec<SurplusDistribution>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/members/{member_id}/surplus-distributions")]
+pub async fn list_surplus_distributions_by_member(ability: CurrentAbility, container: web::Data<AppContainer>, member_id: web::Path<Uuid>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::SurplusDistributions)?;
+    let items = container.surplus_distributions.list_by_member_id(&member_id.into_inner()).await.map_err(AppError::Database)?;
+    Ok(HttpResponse::Ok().json(items))
+}
+
+
+#[utoipa::path(post, path = "/api/v1/admin/surplus-distributions", tag = "surplus_distributions", request_body = NewSurplusDistribution, responses((status = 201, description = "SurplusDistribution created", body = SurplusDistribution), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[post("/surplus-distributions")]
+pub async fn create_surplus_distribution(ability: CurrentAbility, container: web::Data<AppContainer>, body: web::Json<NewSurplusDistribution>) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Create, AbilityResource::SurplusDistributions)?;
+    let created = container.surplus_distributions.create(&body.into_inner()).await.map_err(AppError::Database)?;
+    Ok(HttpResponse::Created().json(created))
+}
+
+
+pub fn config(cfg: &mut web::ServiceConfig) {
+    cfg.service(list_surplus_distributions_by_surplus);
+    cfg.service(list_surplus_distributions_by_member);
+    cfg.service(create_surplus_distribution);
+}

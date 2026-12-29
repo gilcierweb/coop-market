@@ -5,9 +5,17 @@ use utoipa_swagger_ui::SwaggerUi;
 
 use crate::api_docs::ApiDoc;
 pub use crate::controllers::{
-    audit_logs_controller, auth_controller, health_controller, metrics_controller,
-    permissions_controller, profile_controller, roles_controller, upload_controller,
-    users_controller, webhooks_controller,
+    audit_logs_controller, auth_controller, capital_shares_controller, categories_controller,
+    credit_ledgers_controller, financial_entries_controller, health_controller,
+    kyc_documents_controller, kyc_verifications_controller, members_controller,
+    metrics_controller, notifications_controller, oauth_identities_controller,
+    order_items_controller, orders_controller, payments_controller, permissions_controller,
+    products_controller, profile_controller, purchase_request_items_controller,
+    purchase_requests_controller, push_devices_controller, roles_controller,
+    stock_movements_controller, supplier_quote_items_controller, supplier_quotes_controller,
+    supplier_users_controller, suppliers_controller, surplus_distributions_controller,
+    surpluses_controller, units_controller, upload_controller, users_controller,
+    webhooks_controller,
 };
 use crate::middleware::csrf_protection::CsrfProtection;
 use crate::middleware::pix_webhook_verifier::PixWebhookVerifier;
@@ -289,7 +297,31 @@ pub fn config(
                     .configure(roles_controller::config)
                     .configure(users_controller::config)
                     .configure(audit_logs_controller::config)
-                    .configure(upload_controller::config),
+                    .configure(upload_controller::config)
+                    .configure(units_controller::config)
+                    .configure(categories_controller::config)
+                    .configure(suppliers_controller::config)
+                    .configure(members_controller::config)
+                    .configure(supplier_users_controller::config)
+                    .configure(capital_shares_controller::config)
+                    .configure(products_controller::config)
+                    .configure(orders_controller::config)
+                    .configure(order_items_controller::config)
+                    .configure(payments_controller::config)
+                    .configure(purchase_requests_controller::config)
+                    .configure(purchase_request_items_controller::config)
+                    .configure(supplier_quotes_controller::config)
+                    .configure(supplier_quote_items_controller::config)
+                    .configure(kyc_verifications_controller::config)
+                    .configure(kyc_documents_controller::config)
+                    .configure(credit_ledgers_controller::config)
+                    .configure(financial_entries_controller::config)
+                    .configure(surpluses_controller::config)
+                    .configure(surplus_distributions_controller::config)
+                    .configure(stock_movements_controller::config)
+                    .configure(notifications_controller::config)
+                    .configure(push_devices_controller::config)
+                    .configure(oauth_identities_controller::config),
             )
             .configure(health_controller::config)
             .configure(metrics_controller::config)
