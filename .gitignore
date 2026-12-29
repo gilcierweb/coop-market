@@ -1,0 +1,44 @@
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+.tool-versions
+
+# Editor directories and files
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+nbproject/*
+/nbproject/private/
+
+docs/
+backend/target/
+frontend/node_modules/
+.agent/
+.windsurf
+.codex
+.planning/
+.superpowers/
+.wrangler/
+
+# TLS certificates and secrets (production should never be committed)
+infra/ssl/*.pem
+infra/ssl/private/
+!infra/ssl/.gitkeep
+infra/secrets/*
+!infra/secrets/.gitkeep
+!infra/secrets/README.md
+!infra/secrets/.gitignore

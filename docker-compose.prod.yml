@@ -1,0 +1,79 @@
+# Production overlay: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+#
+# The header of the base file documents this path, and the file itself was
+# missing: an operator improvising ran `docker compose up`, which auto-loads
+# the DEV override and publishes the database, Redis, Prometheus and Grafana
+# on every interface. This overlay is the intended production posture:
+#
+# 1. Only nginx publishes a port (80/443); every other service is reachable
+#    on the compose network only.
+# 2. Containers read `.env.production` (the same file the documented
+#    `--env-file .env.production` command uses for interpolation), not the
+#    dev `.env`: a stale dev file cannot leak into production. Critical
+#    backend secrets still come from /run/secrets with
+#    DOCKER_SECRETS_ENABLED=1, which the app prefers over any env value.
+# 3. The dev-tools profile services (mailcatcher, portainer) stay off.
+#
+# `!override` is required to replace a list inherited from the base file:
+# a plain `ports: []` or `env_file: []` merges to "no change" in Compose.
+
+services:
+  backend:
+    build:
+      target: production
+    # The base file bind-mounts the host source for hot reload; production
+    # must run the image content only.
+    volumes: !override []
+    env_file: !override [.env.production]
+    environment:
+      DOCKER_SECRETS_ENABLED: "1"
+      ENVIRONMENT: production
+
+  frontend:
+    build:
+      target: production
+    # Same: no host source in production.
+    volumes: !override []
+    env_file: !override [.env.production]
+    environment:
+      NODE_ENV: production
+
+  migrate:
+    build:
+      target: production
+    env_file: !override [.env.production]
+
+  # Base publishes these on loopback for host tooling; production keeps them
+  # internal.
+  meilisearch:
+    ports: !override []
+
+  prometheus:
+    ports: !override []
+
+  grafana:
+    ports: !override []
+
+  # One-shot maintenance job: `docker compose --profile maintenance run --rm cleanup`
+  # (or a host cron calling the same). The binary refuses production-like
+  # environments without the explicit opt-in set here.
+  cleanup:
+    profiles: ["maintenance"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: rust_nuxt_boilerplate_cleanup
+    restart: "no"
+    env_file: [.env.production]
+    environment:
+      DOCKER_SECRETS_ENABLED: "1"
+      ENVIRONMENT: production
+      CLEANUP_ALLOW_IN_PRODUCTION: "true"
+      DATABASE_URL: postgres://${POSTGRES_USER:-rust_nuxt_boilerplate}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-rust_nuxt_boilerplate_prod}
+    command: ["cleanup"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - data

@@ -1,0 +1,329 @@
+{
+  "admin": {
+    "section": "Admin",
+    "title": "Resumen operativo",
+    "description": "Monitorea los módulos críticos y acompaña el estado actual de la administración.",
+    "quickActions": {
+      "title": "Acciones rápidas",
+      "reviewTickets": "Revisar tickets abiertos y definir prioridades.",
+      "publishAnnouncements": "Publicar anuncios pendientes para clientes.",
+      "updateProgress": "Actualizar snapshots de avance de los proyectos."
+    },
+    "module": "Módulo",
+    "modules": {
+      "dashboard": {
+        "description": "KPIs consolidados y visibilidad operacional."
+      },
+      "projects": {
+        "description": "Acompaña entregas, hitos y estado de los proyectos."
+      },
+      "announcements": {
+        "description": "Gestiona comunicaciones enviadas a los clientes."
+      },
+      "settings": {
+        "title": "Configuración",
+        "description": "Ajusta parámetros administrativos y políticas internas."
+      }
+    },
+    "navbar": {
+      "search": {
+        "placeholder": "Buscar...",
+        "ariaLabel": "Buscar"
+      },
+      "profile": {
+        "ariaLabel": "Perfil",
+        "avatarAlt": "Avatar del usuario",
+        "myAccount": "Mi cuenta",
+        "settings": "Configuración",
+        "logout": "Cerrar sesión",
+        "defaultName": "Admin"
+      },
+      "activity": {
+        "title": "Actividad",
+        "items": {
+          "ticketCreated": "Nuevo ticket creado por Juan.",
+          "projectUpdated": "Proyecto \"Aurora\" actualizado.",
+          "announcementsPending": "2 anuncios pendientes de publicación."
+        }
+      }
+    },
+    "account": {
+      "section": "Cuenta",
+      "title": "Mi cuenta",
+      "description": "Datos básicos del usuario autenticado en el panel administrativo.",
+      "profileTitle": "Perfil",
+      "permissionsTitle": "Permisos",
+      "fields": {
+        "id": "ID",
+        "email": "Correo electrónico",
+        "profile": "Perfil"
+      },
+      "emptyRoles": "Ningún rol asignado.",
+      "goSettings": "Ir a configuración"
+    },
+    "sidebar": {
+      "dropdown": "Menú desplegable",
+      "avatarAlt": "Avatar del usuario",
+      "reports": "Informes",
+      "alerts": "Alertas",
+      "telemetry": "Telemetría",
+      "core": "Núcleo",
+      "fieldOperations": "Operaciones de Campo",
+      "monitoring": "Monitoreo",
+      "monitoringAndReports": "Monitoreo e Informes",
+      "terms": "Términos",
+      "privacy": "Privacidad",
+      "alertsHub": "Centro de Alertas",
+      "reportsHub": "Centro de Informes",
+      "debts": "Deudas",
+      "documents": "Documentos",
+      "payments": "Pagos",
+      "audit": "Auditoría"
+    },
+    "dashboard": {
+      "search": {
+        "placeholder": "Escribe para buscar...",
+        "ariaLabel": "Buscar"
+      },
+      "profile": {
+        "title": "Perfil",
+        "myAccount": "Mi cuenta",
+        "settings": "Configuración",
+        "billing": "Facturación",
+        "manageTeam": "Administrar equipo",
+        "customisation": "Personalización",
+        "addTeamAccount": "Agregar cuenta de equipo",
+        "logout": "Cerrar sesión"
+      },
+      "activity": {
+        "title": "Actividad",
+        "mentionedYou": "te mencionó en el tema de tendencias",
+        "requestedFeedback": "solicitó comentarios sobre su diseño.",
+        "invitesYou": "te invita a revisar un archivo.",
+        "sharedUpdate": "ha compartido una actualización del proyecto.",
+        "wantsView": "quiere ver tu proyecto de diseño",
+        "inviteFromLink": "Invitación desde enlace",
+        "newTags": "nuevas etiquetas a Web Redesign",
+        "reply": "Responder",
+        "time": {
+          "minsAgo": "Hace {n} min",
+          "hourAgo": "Hace 1 hora",
+          "hoursAgo": "Hace {n} horas",
+          "daysAgo": "Hace {n} días"
+        }
+      },
+      "sidebar": {
+        "pages": "Páginas",
+        "dashboard": "Panel",
+        "default": "Predeterminado",
+        "analytics": "Analíticas",
+        "ecommerce": "Comercio",
+        "accountSetting": "Configuración de cuenta",
+        "account": "Cuenta",
+        "security": "Seguridad",
+        "billingPlans": "Facturación y planes",
+        "notifications": "Notificaciones",
+        "connections": "Conexiones",
+        "misc": "Varios",
+        "error": "Error",
+        "underMaintenance": "En mantenimiento",
+        "authentications": "Autenticaciones",
+        "loginBasic": "Inicio - Básico",
+        "loginCover": "Inicio - Portada",
+        "registerBasic": "Registro - Básico",
+        "registerCover": "Registro - Portada",
+        "forgotPasswordBasic": "Olvidé contraseña - Básico",
+        "forgotPasswordCover": "Olvidé contraseña - Portada",
+        "faq": "Preguntas frecuentes",
+        "pricing": "Precios",
+        "formsTables": "Formularios y tablas",
+        "formValidation": "Validación de formularios",
+        "dataTables": "Tablas de datos",
+        "basic": "Básico",
+        "advanced": "Avanzado",
+        "extensions": "Extensiones",
+        "applications": "Aplicaciones",
+        "user": "Usuario",
+        "list": "Lista",
+        "view": "Vista",
+        "rolesPermissions": "Roles y permisos",
+        "roles": "Roles",
+        "permission": "Permiso",
+        "order": "Pedido",
+        "orderList": "Lista de pedidos",
+        "orderDetails": "Detalles del pedido",
+        "orderTracking": "Seguimiento del pedido",
+        "vendor": "Proveedor",
+        "vendorList": "Lista de proveedores",
+        "vendorCreate": "Crear proveedor",
+        "vendorDetails": "Detalles del proveedor"
+      },
+      "workspace": {
+        "title": "Espacio de trabajo",
+        "flyonui": "FlyonUI"
+      }
+    },
+    "projects": {
+      "status": {
+        "planning": "Planificación",
+        "inProgress": "En progreso",
+        "paused": "Pausado",
+        "completed": "Concluido"
+      },
+      "messages": {
+        "loadError": "Error al cargar proyectos."
+      },
+      "index": {
+        "header": {
+          "section": "Admin / Proyectos",
+          "title": "Proyectos"
+        },
+        "actions": {
+          "new": "Nuevo",
+          "refresh": "Actualizar"
+        },
+        "metrics": {
+          "total": "Total",
+          "active": "Activos",
+          "source": "Origen",
+          "sourceDetail": "Lista integrada con el endpoint"
+        },
+        "table": {
+          "name": "Nombre",
+          "code": "Código",
+          "status": "Estado",
+          "actions": "Acciones",
+          "empty": "No hay proyectos cargados."
+        }
+      }
+    },
+    "stages": {
+      "index": {
+        "header": {
+          "title": "Etapas de obra"
+        }
+      }
+    },
+    "announcements": {
+      "index": {
+        "header": {
+          "title": "Anuncios"
+        }
+      }
+    },
+    "tickets": {
+      "index": {
+        "header": {
+          "title": "Tickets"
+        }
+      }
+    },
+    "companies": {
+      "index": {
+        "table": {
+          "legalName": "Razón social",
+          "slug": "Slug",
+          "subdomain": "Subdominio"
+        }
+      },
+      "show": {
+        "fields": {
+          "legalName": "Razón social",
+          "slug": "Slug",
+          "subdomain": "Subdominio"
+        }
+      },
+      "form": {
+        "sections": {
+          "companyData": "Datos de la empresa",
+          "statusPolicies": "Estado y políticas",
+          "featureFlags": "Feature flags (checkboxes FlyonUI)",
+          "advancedWarning": "Usa Base64 o un arreglo JSON de bytes para los campos cifrados (ej: [1,2,3])."
+        },
+        "fields": {
+          "legalName": {
+            "label": "Razón social",
+            "placeholder": "Build Track Empreendimentos LTDA",
+            "helper": "Ingresa la razón social completa."
+          },
+          "tradeName": {
+            "label": "Nombre comercial",
+            "placeholder": "Build Track",
+            "helper": "Nombre de exhibición opcional."
+          },
+          "slug": {
+            "label": "Slug",
+            "placeholder": "build-track",
+            "prefix": "org/",
+            "helper": "Identificador interno único."
+          },
+          "subdomain": {
+            "label": "Subdominio",
+            "placeholder": "buildtrack",
+            "suffix": ".platform",
+            "helper": "Usa minúsculas, números y guion."
+          },
+          "visualTheme": {
+            "label": "Tema visual",
+            "options": {
+              "default": "Predeterminado",
+              "corporate": "Corporativo",
+              "light": "Claro",
+              "dark": "Oscuro"
+            }
+          },
+          "encryptionKeyVersion": {
+            "label": "Versión de clave de cifrado"
+          },
+          "status": {
+            "label": "Estado",
+            "options": {
+              "active": "Activa",
+              "suspended": "Suspendida",
+              "archived": "Archivada"
+            }
+          },
+          "logoFile": {
+            "label": "Selecciona un archivo",
+            "helper": "El nombre del archivo del logo se guardará en settings."
+          },
+          "advancedSwitch": "Campos criptográficos avanzados",
+          "flags": {
+            "portalEnabled": "Portal habilitado",
+            "notifications": "Notificaciones",
+            "ticketing": "Tickets",
+            "financePreview": "Vista previa financiera",
+            "publicGallery": "Galería pública",
+            "autoTimeline": "Timeline automática",
+            "requireLgpd": "Requerir LGPD",
+            "maintenanceMode": "Modo mantenimiento"
+          },
+          "internalNotes": {
+            "label": "Notas internas",
+            "placeholder": "Notas operativas internas"
+          },
+          "settingsJson": {
+            "label": "Settings JSON",
+            "placeholder": "\"theme\": \"default\""
+          },
+          "advanced": {
+            "cnpjEncrypted": "CNPJ cifrado",
+            "cnpjBlindIndex": "Blind index de CNPJ",
+            "contactEmailEncrypted": "Email de contacto cifrado",
+            "contactEmailBlindIndex": "Blind index de email de contacto",
+            "contactPhoneEncrypted": "Teléfono de contacto cifrado",
+            "contactPhoneBlindIndex": "Blind index de teléfono de contacto"
+          }
+        },
+        "actions": {
+          "saving": "Guardando..."
+        }
+      }
+    }
+  },
+  "proxy": {
+    "unavailable": "API de backend no disponible",
+    "unavailableForAuthSession": "API de backend no disponible para sesión de autenticación",
+    "unavailableForAuthRefresh": "API de backend no disponible para actualización de autenticación"
+  }
+}
