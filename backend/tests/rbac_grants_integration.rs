@@ -111,9 +111,9 @@ async fn create_user(db: &TestDb, role_id: Option<Uuid>) -> Uuid {
     user_id
 }
 
-/// The manager role must yield exactly its canonical five allow grants.
+/// The manager role must yield exactly its canonical 17 allow grants.
 #[actix_web::test]
-async fn manager_user_gets_five_allow_grants() {
+async fn manager_user_gets_canonical_allow_grants() {
     let db = TestDb::new().await;
     ensure_catalog_seeded();
 
@@ -128,8 +128,8 @@ async fn manager_user_gets_five_allow_grants() {
 
     assert_eq!(
         grants.len(),
-        5,
-        "manager holds exactly five canonical links"
+        17,
+        "manager holds exactly 17 canonical links"
     );
     for grant in grants {
         assert_eq!(grant.role_name, "manager");
