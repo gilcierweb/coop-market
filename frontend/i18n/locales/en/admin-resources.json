@@ -22,7 +22,8 @@
       "users": "Users",
       "roles": "Roles",
       "auditLogs": "Audit Logs",
-      "portal": "Portal"
+      "portal": "Portal",
+      "core": "Core"
     },
     "statusLabels": {
       "active": "Active",
@@ -84,7 +85,68 @@
         "selectRow": "Select record",
         "deleteSelected": "Delete selected"
       },
-      "id": "ID"
+      "id": "ID",
+      "columns": {
+        "name": "Name",
+        "status": "Status",
+        "createdAt": "Created at",
+        "member": "Member",
+        "user": "User",
+        "amount": "Amount",
+        "type": "Type",
+        "unit": "Unit",
+        "total": "Total",
+        "quantity": "Quantity",
+        "product": "Product",
+        "paidAt": "Paid at",
+        "supplier": "Supplier",
+        "purchaseRequest": "Purchase request",
+        "reference": "Reference",
+        "unitPrice": "Unit price",
+        "validUntil": "Valid until",
+        "lastSeenAt": "Last seen at",
+        "verification": "Verification",
+        "state": "State",
+        "title": "Title",
+        "token": "Token",
+        "phone": "Phone",
+        "paymentStatus": "Payment status",
+        "surplus": "Surplus",
+        "slug": "Slug",
+        "reviewedAt": "Reviewed at",
+        "provider": "Provider",
+        "marketPrice": "Market price",
+        "platform": "Platform",
+        "category": "Category",
+        "discountPercent": "Discount (%)",
+        "stock": "Stock",
+        "city": "City",
+        "document": "Document",
+        "email": "Email",
+        "membershipNumber": "Membership number",
+        "joinedAt": "Joined at",
+        "paymentMethod": "Payment method",
+        "purpose": "Purpose",
+        "method": "Method",
+        "periodStart": "Start",
+        "periodEnd": "End",
+        "rejectionReason": "Rejection reason",
+        "documentType": "Document type",
+        "file": "File",
+        "channel": "Channel",
+        "providerUserId": "Provider user ID",
+        "order": "Order",
+        "purchaseRequestItem": "Request item",
+        "createdBy": "Created by",
+        "actions": "Actions",
+        "limit": "Limit",
+        "quote": "Quote"
+      },
+      "created": "Record created successfully.",
+      "empty": "No records found.",
+      "notFound": "Record not found",
+      "notFoundDescription": "The requested record was not found.",
+      "searchPlaceholder": "Search..."
     },
     "roles": {
       "title": "Roles",
@@ -269,6 +331,102 @@
       "contact": "Contact",
       "privacy": "Privacy",
       "terms": "Terms"
+    },
+    "capitalShares": {
+      "title": "Capital Shares",
+      "description": "Member capital share subscriptions."
+    },
+    "categories": {
+      "title": "Categories",
+      "description": "Product catalog categories."
+    },
+    "creditLedgers": {
+      "title": "Credit Ledgers",
+      "description": "Member mutual credit lines."
+    },
+    "financialEntries": {
+      "title": "Financial Entries",
+      "description": "Append-only ledger entries."
+    },
+    "kycDocuments": {
+      "title": "KYC Documents",
+      "description": "Documents from KYC verifications."
+    },
+    "kycVerifications": {
+      "title": "KYC Verifications",
+      "description": "Member identity verifications."
+    },
+    "members": {
+      "title": "Members",
+      "description": "Cooperative member management."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "description": "Notifications sent to users."
+    },
+    "oauthIdentities": {
+      "title": "OAuth Identities",
+      "description": "Google/Apple social login links."
+    },
+    "orderItems": {
+      "title": "Order Items",
+      "description": "Order line items."
+    },
+    "orders": {
+      "title": "Orders",
+      "description": "Member orders."
+    },
+    "payments": {
+      "title": "Payments",
+      "description": "Gateway payments."
+    },
+    "products": {
+      "title": "Products",
+      "description": "Cooperative product catalog."
+    },
+    "purchaseRequestItems": {
+      "title": "Purchase Request Items",
+      "description": "Purchase request line items."
+    },
+    "purchaseRequests": {
+      "title": "Purchase Requests",
+      "description": "Consolidated purchase requests."
+    },
+    "pushDevices": {
+      "title": "Push Devices",
+      "description": "Device push tokens."
+    },
+    "stockMovements": {
+      "title": "Stock Movements",
+      "description": "Append-only stock movements."
+    },
+    "supplierQuoteItems": {
+      "title": "Supplier Quote Items",
+      "description": "Supplier quote line items."
+    },
+    "supplierQuotes": {
+      "title": "Supplier Quotes",
+      "description": "Quotes submitted by suppliers."
+    },
+    "supplierUsers": {
+      "title": "Supplier Users",
+      "description": "User-to-supplier links."
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "description": "Cooperative suppliers."
+    },
+    "surplusDistributions": {
+      "title": "Surplus Distributions",
+      "description": "Per-member surplus distribution."
+    },
+    "surpluses": {
+      "title": "Surpluses",
+      "description": "Period surplus calculations."
+    },
+    "units": {
+      "title": "Units",
+      "description": "Cooperative regional units."
     }
   }
 }

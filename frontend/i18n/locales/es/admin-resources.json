@@ -22,7 +22,8 @@
       "users": "Usuarios",
       "roles": "Roles",
       "auditLogs": "Logs de Auditoria",
-      "portal": "Portal"
+      "portal": "Portal",
+      "core": "Principal"
     },
     "statusLabels": {
       "active": "Activo",
@@ -84,7 +85,68 @@
         "selectRow": "Seleccionar registro",
         "deleteSelected": "Eliminar seleccionados"
       },
-      "id": "ID"
+      "id": "ID",
+      "columns": {
+        "name": "Nombre",
+        "status": "Estado",
+        "createdAt": "Creado en",
+        "member": "Asociado",
+        "user": "Usuario",
+        "amount": "Monto",
+        "type": "Tipo",
+        "unit": "Unidad",
+        "total": "Total",
+        "quantity": "Cantidad",
+        "product": "Producto",
+        "paidAt": "Pagado en",
+        "supplier": "Proveedor",
+        "purchaseRequest": "Solicitud de compra",
+        "reference": "Referencia",
+        "unitPrice": "Precio unitario",
+        "validUntil": "Válido hasta",
+        "lastSeenAt": "Visto en",
+        "verification": "Verificación",
+        "state": "Estado",
+        "title": "Título",
+        "token": "Token",
+        "phone": "Teléfono",
+        "paymentStatus": "Estado de pago",
+        "surplus": "Excedente",
+        "slug": "Slug",
+        "reviewedAt": "Revisado en",
+        "provider": "Proveedor",
+        "marketPrice": "Precio mercado",
+        "platform": "Plataforma",
+        "category": "Categoría",
+        "discountPercent": "Descuento (%)",
+        "stock": "Stock",
+        "city": "Ciudad",
+        "document": "Documento",
+        "email": "Email",
+        "membershipNumber": "Matrícula",
+        "joinedAt": "Ingreso",
+        "paymentMethod": "Método de pago",
+        "purpose": "Finalidad",
+        "method": "Método",
+        "periodStart": "Inicio",
+        "periodEnd": "Fin",
+        "rejectionReason": "Motivo de rechazo",
+        "documentType": "Tipo de documento",
+        "file": "Archivo",
+        "channel": "Canal",
+        "providerUserId": "ID de proveedor",
+        "order": "Pedido",
+        "purchaseRequestItem": "Ítem de solicitud",
+        "createdBy": "Creado por",
+        "actions": "Acciones",
+        "limit": "Límite",
+        "quote": "Cotización"
+      },
+      "created": "Registro creado exitosamente.",
+      "empty": "No se encontraron registros.",
+      "notFound": "Registro no encontrado",
+      "notFoundDescription": "El registro solicitado no fue encontrado.",
+      "searchPlaceholder": "Buscar..."
     },
     "roles": {
       "title": "Roles",
@@ -224,6 +286,102 @@
       "contact": "Contacto",
       "privacy": "Privacidad",
       "terms": "Términos"
+    },
+    "capitalShares": {
+      "title": "Cuotas de capital",
+      "description": "Aportes de cuotas de capital de los asociados."
+    },
+    "categories": {
+      "title": "Categorías",
+      "description": "Categorías del catálogo de productos."
+    },
+    "creditLedgers": {
+      "title": "Líneas de crédito",
+      "description": "Líneas de crédito mutuo de los asociados."
+    },
+    "financialEntries": {
+      "title": "Asientos financieros",
+      "description": "Asientos de solo adición del libro."
+    },
+    "kycDocuments": {
+      "title": "Documentos KYC",
+      "description": "Documentos de las verificaciones KYC."
+    },
+    "kycVerifications": {
+      "title": "Verificaciones KYC",
+      "description": "Verificaciones de identidad de los asociados."
+    },
+    "members": {
+      "title": "Asociados",
+      "description": "Gestión de asociados de la cooperativa."
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "description": "Notificaciones enviadas a los usuarios."
+    },
+    "oauthIdentities": {
+      "title": "Identidades OAuth",
+      "description": "Vínculos de login social Google/Apple."
+    },
+    "orderItems": {
+      "title": "Ítems del pedido",
+      "description": "Ítems de los pedidos."
+    },
+    "orders": {
+      "title": "Pedidos",
+      "description": "Pedidos de los asociados."
+    },
+    "payments": {
+      "title": "Pagos",
+      "description": "Pagos por gateway."
+    },
+    "products": {
+      "title": "Productos",
+      "description": "Catálogo de productos de la cooperativa."
+    },
+    "purchaseRequestItems": {
+      "title": "Ítems de solicitud",
+      "description": "Ítems de las solicitudes de compra."
+    },
+    "purchaseRequests": {
+      "title": "Solicitudes de compra",
+      "description": "Solicitudes de compra consolidadas."
+    },
+    "pushDevices": {
+      "title": "Dispositivos push",
+      "description": "Tokens push de los dispositivos."
+    },
+    "stockMovements": {
+      "title": "Movimientos de stock",
+      "description": "Movimientos de solo adición del stock."
+    },
+    "supplierQuoteItems": {
+      "title": "Ítems de cotización",
+      "description": "Ítems de las cotizaciones de proveedor."
+    },
+    "supplierQuotes": {
+      "title": "Cotizaciones de proveedor",
+      "description": "Cotizaciones enviadas por proveedores."
+    },
+    "supplierUsers": {
+      "title": "Usuarios proveedor",
+      "description": "Vínculos de usuarios a proveedores."
+    },
+    "suppliers": {
+      "title": "Proveedores",
+      "description": "Proveedores de la cooperativa."
+    },
+    "surplusDistributions": {
+      "title": "Distribuciones de excedente",
+      "description": "Distribución de excedentes por asociado."
+    },
+    "surpluses": {
+      "title": "Excedentes",
+      "description": "Cálculos de excedentes por período."
+    },
+    "units": {
+      "title": "Unidades",
+      "description": "Unidades regionales de la cooperativa."
     }
   }
 }

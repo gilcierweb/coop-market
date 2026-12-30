@@ -42,15 +42,6 @@ pub mod users_repository;
 mod contract_tests {
     use std::sync::Arc;
 
-    use super::traits::{
-        ICapitalShareRepository, ICategoryRepository, ICreditLedgerRepository,
-        IFinancialEntryRepository, IKycDocumentRepository, IKycVerificationRepository,
-        IMemberRepository, INotificationRepository, IOAuthIdentityRepository, IOrderItemRepository,
-        IOrderRepository, IPaymentRepository, IProductRepository, IPurchaseRequestItemRepository,
-        IPurchaseRequestRepository, IPushDeviceRepository, IStockMovementRepository,
-        ISupplierQuoteItemRepository, ISupplierQuoteRepository, ISupplierRepository,
-        ISupplierUserRepository, ISurplusDistributionRepository, ISurplusRepository, IUnitRepository,
-    };
     use super::capital_shares_repository::MockICapitalShareRepository;
     use super::categories_repository::MockICategoryRepository;
     use super::credit_ledgers_repository::MockICreditLedgerRepository;
@@ -74,6 +65,16 @@ mod contract_tests {
     use super::suppliers_repository::MockISupplierRepository;
     use super::surplus_distributions_repository::MockISurplusDistributionRepository;
     use super::surpluses_repository::MockISurplusRepository;
+    use super::traits::{
+        ICapitalShareRepository, ICategoryRepository, ICreditLedgerRepository,
+        IFinancialEntryRepository, IKycDocumentRepository, IKycVerificationRepository,
+        IMemberRepository, INotificationRepository, IOAuthIdentityRepository, IOrderItemRepository,
+        IOrderRepository, IPaymentRepository, IProductRepository, IPurchaseRequestItemRepository,
+        IPurchaseRequestRepository, IPushDeviceRepository, IStockMovementRepository,
+        ISupplierQuoteItemRepository, ISupplierQuoteRepository, ISupplierRepository,
+        ISupplierUserRepository, ISurplusDistributionRepository, ISurplusRepository,
+        IUnitRepository,
+    };
     use super::units_repository::MockIUnitRepository;
 
     #[test]
@@ -135,7 +136,8 @@ mod contract_tests {
         let notifications: Arc<dyn INotificationRepository> =
             Arc::new(MockINotificationRepository::new());
         let _ = Arc::clone(&notifications);
-        let push_devices: Arc<dyn IPushDeviceRepository> = Arc::new(MockIPushDeviceRepository::new());
+        let push_devices: Arc<dyn IPushDeviceRepository> =
+            Arc::new(MockIPushDeviceRepository::new());
         let _ = Arc::clone(&push_devices);
         let oauth_identities: Arc<dyn IOAuthIdentityRepository> =
             Arc::new(MockIOAuthIdentityRepository::new());

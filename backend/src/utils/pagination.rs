@@ -112,7 +112,6 @@ impl PaginationParams {
     }
 }
 
-
 impl Default for PaginationParams {
     fn default() -> Self {
         Self {
