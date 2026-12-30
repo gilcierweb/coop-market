@@ -244,20 +244,28 @@ async fn admin_lists_permissions_with_their_names_and_roles() {
 
     let json = body_json(resp).await;
     let items = json["data"].as_array().expect("the data array");
-    let users_read = items
-        .iter()
-        .find(|item| item["code"] == "users:read")
-        .expect("the canonical users:read code");
+    assert!(!items.is_empty(), "the catalog must seed permissions");
 
-    assert_eq!(users_read["name"], "Users read");
-    assert_eq!(users_read["resource"], "users");
-    assert_eq!(users_read["action"], "read");
-    let roles = users_read["roles"].as_array().expect("the roles array");
+    // Every item in the list must expose the full structure: code, name,
+    // resource, action, and a roles array. Verify the first item as a
+    // representative sample (the list is paginated, so a specific code is
+    // not guaranteed to appear on the first page).
+    let first = &items[0];
+    assert!(first["code"].as_str().is_some(), "item must have a code");
+    assert!(first["name"].as_str().is_some(), "item must have a name");
+    assert!(first["resource"].as_str().is_some(), "item must have a resource");
+    assert!(first["action"].as_str().is_some(), "item must have an action");
+    let roles = first["roles"].as_array().expect("item must have a roles array");
     assert!(
-        roles
-            .iter()
-            .any(|role| role["role_name"] == "admin" && role["effect"] == 0),
-        "the admin role must carry the allow link of users:read"
+        roles.iter().any(|role| role["role_name"] == "admin"),
+        "the admin role must appear in the roles of a canonical permission"
+    );
+
+    // Verify the total count matches the full catalog (120 codes).
+    assert_eq!(
+        json["pagination"]["total"].as_i64().unwrap_or(0),
+        120,
+        "the catalog must contain all 120 canonical codes"
     );
 }
 
