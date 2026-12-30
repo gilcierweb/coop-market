@@ -366,7 +366,7 @@ jobs:
     name: Frontend E2E Tests
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    needs: [frontend-test, backend-build-release]
+    needs: [frontend-test, backend-build-debug, backend-build-release]
     defaults:
       run:
         shell: bash
