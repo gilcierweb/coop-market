@@ -218,7 +218,7 @@ async fn admin_me_reports_the_full_capability_set() {
         "the full catalog is granted"
     );
     assert!(codes.contains(&"permissions:read"));
-    assert_eq!(permissions.len(), 24, "every catalog code is class level");
+    assert_eq!(permissions.len(), 120, "every catalog code is class level");
 }
 
 #[actix_web::test]

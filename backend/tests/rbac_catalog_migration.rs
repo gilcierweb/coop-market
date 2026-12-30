@@ -66,8 +66,8 @@ struct EffectRow {
     effect: i16,
 }
 
-/// The 24 canonical catalog codes: 6 resources x 4 CRUD actions.
-const CATALOG_CODES: [&str; 24] = [
+/// The 120 canonical catalog codes: 30 resources x 4 CRUD actions.
+const CATALOG_CODES: [&str; 120] = [
     "users:read",
     "users:create",
     "users:update",
@@ -92,6 +92,102 @@ const CATALOG_CODES: [&str; 24] = [
     "permissions:create",
     "permissions:update",
     "permissions:delete",
+    "units:read",
+    "units:create",
+    "units:update",
+    "units:delete",
+    "members:read",
+    "members:create",
+    "members:update",
+    "members:delete",
+    "capital_shares:read",
+    "capital_shares:create",
+    "capital_shares:update",
+    "capital_shares:delete",
+    "categories:read",
+    "categories:create",
+    "categories:update",
+    "categories:delete",
+    "suppliers:read",
+    "suppliers:create",
+    "suppliers:update",
+    "suppliers:delete",
+    "supplier_users:read",
+    "supplier_users:create",
+    "supplier_users:update",
+    "supplier_users:delete",
+    "products:read",
+    "products:create",
+    "products:update",
+    "products:delete",
+    "orders:read",
+    "orders:create",
+    "orders:update",
+    "orders:delete",
+    "order_items:read",
+    "order_items:create",
+    "order_items:update",
+    "order_items:delete",
+    "payments:read",
+    "payments:create",
+    "payments:update",
+    "payments:delete",
+    "purchase_requests:read",
+    "purchase_requests:create",
+    "purchase_requests:update",
+    "purchase_requests:delete",
+    "purchase_request_items:read",
+    "purchase_request_items:create",
+    "purchase_request_items:update",
+    "purchase_request_items:delete",
+    "supplier_quotes:read",
+    "supplier_quotes:create",
+    "supplier_quotes:update",
+    "supplier_quotes:delete",
+    "supplier_quote_items:read",
+    "supplier_quote_items:create",
+    "supplier_quote_items:update",
+    "supplier_quote_items:delete",
+    "kyc_verifications:read",
+    "kyc_verifications:create",
+    "kyc_verifications:update",
+    "kyc_verifications:delete",
+    "kyc_documents:read",
+    "kyc_documents:create",
+    "kyc_documents:update",
+    "kyc_documents:delete",
+    "credit_ledgers:read",
+    "credit_ledgers:create",
+    "credit_ledgers:update",
+    "credit_ledgers:delete",
+    "surpluses:read",
+    "surpluses:create",
+    "surpluses:update",
+    "surpluses:delete",
+    "financial_entries:read",
+    "financial_entries:create",
+    "financial_entries:update",
+    "financial_entries:delete",
+    "surplus_distributions:read",
+    "surplus_distributions:create",
+    "surplus_distributions:update",
+    "surplus_distributions:delete",
+    "stock_movements:read",
+    "stock_movements:create",
+    "stock_movements:update",
+    "stock_movements:delete",
+    "notifications:read",
+    "notifications:create",
+    "notifications:update",
+    "notifications:delete",
+    "push_devices:read",
+    "push_devices:create",
+    "push_devices:update",
+    "push_devices:delete",
+    "oauth_identities:read",
+    "oauth_identities:create",
+    "oauth_identities:update",
+    "oauth_identities:delete",
 ];
 
 async fn count(db: &TestDb, sql: &str) -> i64 {
@@ -187,9 +283,9 @@ async fn unique_indexes_exist() {
     assert_eq!(found, 2, "uq_permissions_name and uq_roles_name must exist");
 }
 
-/// After the seed service runs: all 24 codes exist with human readable names.
+/// After the seed service runs: all 120 codes exist with human readable names.
 #[actix_web::test]
-async fn catalog_seed_creates_all_24_permissions() {
+async fn catalog_seed_creates_all_120_permissions() {
     let db = TestDb::new().await;
     ensure_catalog_seeded().await;
     let mut conn = db.pool().get().await.expect("Failed to get connection");
@@ -201,7 +297,7 @@ async fn catalog_seed_creates_all_24_permissions() {
     .load::<NameRow>(&mut *conn)
     .await
     .expect("catalog query failed");
-    assert_eq!(rows.len(), 24, "all 24 catalog codes must exist");
+    assert_eq!(rows.len(), 120, "all 120 catalog codes must exist");
     for row in rows {
         assert!(
             row.name.ends_with(" read")
@@ -251,7 +347,7 @@ async fn catalog_seed_creates_canonical_roles() {
     );
 }
 
-/// Canonical allow links: admin 24, manager 5, editor 3, viewer 2, support 2,
+/// Canonical allow links: admin 120, manager 17, editor 6, viewer 2, support 5,
 /// customer 2.
 #[actix_web::test]
 async fn catalog_seed_creates_canonical_links() {
@@ -259,11 +355,11 @@ async fn catalog_seed_creates_canonical_links() {
     ensure_catalog_seeded().await;
 
     let expected: [(&str, Option<&str>, i64); 6] = [
-        ("admin", None, 24),
-        ("manager", None, 5),
-        ("editor", None, 3),
+        ("admin", None, 120),
+        ("manager", None, 17),
+        ("editor", None, 6),
         ("viewer", None, 2),
-        ("support", None, 2),
+        ("support", None, 5),
         ("customer", Some("user"), 2),
     ];
 
@@ -294,7 +390,7 @@ async fn canonical_links_have_no_deny() {
     .load::<EffectRow>(&mut *conn)
     .await
     .expect("admin links query failed");
-    assert_eq!(rows.len(), 24);
+    assert_eq!(rows.len(), 120);
     for row in rows {
         assert_eq!(row.effect, 0, "link {:?} must be allow", row.name);
     }

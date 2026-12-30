@@ -312,7 +312,7 @@ async fn get_returns_the_seeded_links_of_the_role() {
             "users:read".to_string(),
             "users:update".to_string(),
         ],
-        "the manager holds its five canonical links"
+        "the manager holds its 5 canonical links"
     );
     assert!(
         payload["permissions"]
@@ -486,7 +486,7 @@ async fn update_role_permissions_refuses_last_administrator_source() {
     assert_eq!(resp.status(), StatusCode::OK);
     assert_eq!(
         codes(&body_json(resp).await).len(),
-        24,
+        120,
         "a refused write leaves every link untouched"
     );
 }

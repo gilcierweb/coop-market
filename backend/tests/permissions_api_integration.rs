@@ -422,7 +422,7 @@ async fn the_catalog_lists_the_enum_resources_and_actions() {
     let json = body_json(resp).await;
     let resources = json["resources"].as_array().expect("the resources array");
     let actions = json["actions"].as_array().expect("the actions array");
-    assert_eq!(resources.len(), 6, "the six domain resources");
+    assert_eq!(resources.len(), 30, "the 30 domain resources");
     assert_eq!(actions.len(), 4, "the four crud actions");
     assert!(resources.iter().any(|resource| resource["code"] == "users"
         && resource["label_key"] == "authorization.resources.users"));
