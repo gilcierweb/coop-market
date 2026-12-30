@@ -12,9 +12,14 @@ on:
   pull_request:
     branches: [main, master]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
+  CARGO_INCREMENTAL: 0
 
 # runs-on is deliberately `ubuntu-latest` everywhere: the label is moved by
 # GitHub to the newest Ubuntu LTS, which is exactly the policy this project
@@ -100,7 +105,6 @@ jobs:
     # Release builds run optimizations over the whole dependency tree, so
     # they are slower than the debug job even when they share its warm cache.
     timeout-minutes: 15
-    needs: [backend-build-debug]  # only needs debug build to exist (cache warm)
     defaults:
       run:
         working-directory: ./backend
@@ -129,14 +133,11 @@ jobs:
           path: backend/target/release/backend
           retention-days: 1
 
-  # Unit tests (no DB needed) - run in parallel
+  # Unit tests (no DB needed) - run in parallel with everything else
   backend-unit-tests:
     name: Backend Unit Tests
     runs-on: ubuntu-latest
-    # Compiles the test binaries on top of the debug build's cache; on a
-    # cold cache that compile alone has exceeded 8 minutes before.
     timeout-minutes: 15
-    needs: [backend-build-debug]
     defaults:
       run:
         working-directory: ./backend
@@ -276,127 +277,48 @@ jobs:
       - name: Run diesel migrations
         run: diesel migration run --database-url postgres://postgres:postgres@localhost:5432/test_db
 
-      - name: Run integration tests (sequential, with DB)
-        run: cargo test --locked --features seed --test auth_integration -- --test-threads=1
+      - name: Run auth cycle tests (auth + handler authz + seed convergence)
+        # These three run in order on the same database: auth registers
+        # subjects, handler authz reads them, seed convergence populates
+        # the catalog. Combined to avoid per-invocation cargo overhead.
+        run: |
+          cargo test --locked --features seed --test auth_integration -- --test-threads=1
+          cargo test --locked --features seed --test handler_authorization_integration -- --test-threads=1
+          cargo test --locked --features seed --test seed_convergence_integration -- --test-threads=1
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
 
-      - name: Run handler authorization tests (same database, same keys)
-        # Runs after auth_integration on purpose: both suites write subjects to
-        # the same database, so this pins the shared encryption keys (a row
-        # registered by the first suite has to be readable by the second).
-        run: cargo test --locked --features seed --test handler_authorization_integration -- --test-threads=1
+      - name: Run catalog-dependent tests (rbac, auth_me, profile, register)
+        run: |
+          cargo test --locked --features seed --test rbac_grants_integration -- --test-threads=1
+          cargo test --locked --features seed --test auth_me_integration -- --test-threads=1
+          cargo test --locked --features seed --test profile_self_service_integration -- --test-threads=1
+          cargo test --locked --features seed --test register_role_integration -- --test-threads=1
+          cargo test --locked --features seed --test register_abuse_integration -- --test-threads=1
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
 
-      - name: Run seed convergence tests
-        # Runs the seed binary over the migrated database, so every suite after
-        # this one reads the demo subjects and the canonical catalog.
-        run: cargo test --locked --features seed --test seed_convergence_integration -- --test-threads=1
+      - name: Run session and WebSocket tests
+        run: |
+          cargo test --locked --features seed --test token_revocation_integration -- --test-threads=1
+          cargo test --locked --features seed --test ws_redis_state_integration -- --test-threads=1
+          cargo test --locked --features seed --test ws_handshake_revocation_integration -- --test-threads=1
+          cargo test --locked --test cleanup_refresh_tokens_integration -- --test-threads=1
+          cargo test --locked --features seed --test refresh_reuse_integration -- --test-threads=1
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
 
-      - name: Run rbac grants tests
-        run: cargo test --locked --features seed --test rbac_grants_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run auth me tests
-        run: cargo test --locked --features seed --test auth_me_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run profile self service tests
-        run: cargo test --locked --features seed --test profile_self_service_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run registration tests
-        run: cargo test --locked --features seed --test register_role_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run registration abuse tests
-        run: cargo test --locked --features seed --test register_abuse_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run token revocation tests
-        run: cargo test --locked --features seed --test token_revocation_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run WebSocket registration tests
-        run: cargo test --locked --features seed --test ws_redis_state_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run WebSocket handshake tests
-        run: cargo test --locked --features seed --test ws_handshake_revocation_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run refresh-token cleanup tests
-        run: cargo test --locked --test cleanup_refresh_tokens_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run audit log chain tests
-        run: cargo test --locked --features seed --test audit_log_chain_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run refresh reuse tests
-        # Runs after the auth cycle suite on purpose: both suites register
-        # subjects in the same database, and the reuse flow asserts on the
-        # session family the rotation leaves behind.
-        run: cargo test --locked --features seed --test refresh_reuse_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run permissions admin tests
-        # Runs before the catalog migration suite on purpose: it detaches and
-        # deletes a canonical permission row, and the catalog suite re-seeds it
-        # and asserts every canonical link of the administrator role.
-        run: cargo test --locked --features seed --test permissions_api_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run rbac catalog migration tests
-        run: cargo test --locked --features seed --test rbac_catalog_migration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run role permissions admin tests
-        run: cargo test --locked --features seed --test roles_permissions_api_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run user roles assignment tests
-        run: cargo test --locked --features seed --test user_roles_api_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run admin search and sort tests
-        run: cargo test --locked --features seed --test admin_search_sort_integration -- --test-threads=1
+      - name: Run audit and permissions admin tests
+        run: |
+          cargo test --locked --features seed --test audit_log_chain_integration -- --test-threads=1
+          cargo test --locked --features seed --test permissions_api_integration -- --test-threads=1
+          cargo test --locked --features seed --test rbac_catalog_migration -- --test-threads=1
+          cargo test --locked --features seed --test roles_permissions_api_integration -- --test-threads=1
+          cargo test --locked --features seed --test user_roles_api_integration -- --test-threads=1
+          cargo test --locked --features seed --test admin_search_sort_integration -- --test-threads=1
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
