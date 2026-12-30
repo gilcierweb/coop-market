@@ -20,7 +20,7 @@
       :data="items"
       :columns="columns"
       :row-id-key="'id'"
-      :search-placeholder="'Buscar itens...'"
+      :search-placeholder="$t('admin.common.searchPlaceholder')"
       :search-label="$t('admin.common.search')"
       :total-label="$t('admin.common.total')"
       :total="paginationMeta.total"
@@ -30,7 +30,7 @@
       :page-sizes="pageSizes"
       :loading="pending"
       :error="requestError"
-      :empty-label="'Nenhum item encontrado.'"
+      :empty-label="$t('admin.common.empty')"
       :loading-label="$t('admin.common.loadingRecords')"
       :show-refresh="false"
       :height="540"
@@ -50,18 +50,30 @@
 defineOptions({ name: 'AdminOrderItemsIndexPage' })
 
 import type { DataTableColumn } from '~/types/data-table'
+import { formatCentsBRL } from '~/utils/format-money'
 
 definePageMeta({ layout: 'admin', keepalive: true })
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const lookup = useAdminLookup()
+onMounted(async () => {
+  await Promise.all([lookup.load('orders'), lookup.load('products')])
+})
 
 const breadcrumbItems = computed(() => [
   { label: t('admin.common.dashboard'), to: localePath('/admin/dashboard') },
   { label: t('admin.orderItems.title') },
 ])
 
-interface OrderItemRow { id: string; [key: string]: unknown }
+interface OrderItemRow {
+  id: string
+  order_id?: string
+  product_id?: string
+  quantity?: number
+  unit_price_cents?: number
+  [key: string]: unknown
+}
 
 const {
   pagination,
@@ -83,35 +95,62 @@ const {
 
 const columns = computed<DataTableColumn<OrderItemRow>[]>(() => [
   {
-    id: 'order_id',
-    accessorKey: 'order_id',
-    header: () => 'Pedido',
+    id: 'product_id',
+    accessorKey: 'product_id',
+    header: () => t('admin.common.columns.product'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => lookup.resolveLabel('products', String(info.getValue() ?? '')),
     meta: { align: 'left' },
   },
   {
-    id: 'product_id',
-    accessorKey: 'product_id',
-    header: () => 'Produto',
+    id: 'order_id',
+    accessorKey: 'order_id',
+    header: () => t('admin.common.columns.order'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => {
+      const value = String(info.getValue() ?? '')
+      return value ? `#${value.slice(0, 8)}` : t('admin.common.emptyValue')
+    },
     meta: { align: 'left' },
   },
   {
     id: 'quantity',
     accessorKey: 'quantity',
-    header: () => 'Qtd',
+    header: () => t('admin.common.columns.quantity'),
     enableSorting: false,
     cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
-    meta: { align: 'left' },
+    meta: { align: 'right' },
   },
   {
     id: 'unit_price_cents',
     accessorKey: 'unit_price_cents',
-    header: () => 'Preço unitário (centavos)',
+    header: () => t('admin.common.columns.unitPrice'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => formatCentsBRL(info.getValue()),
+    meta: { align: 'right' },
+  },
+  {
+    id: 'line_total',
+    header: () => t('admin.common.columns.total'),
+    enableSorting: false,
+    cell: (info) => {
+      const row = info.row.original
+      return formatCentsBRL(Number(row.quantity ?? 0) * Number(row.unit_price_cents ?? 0))
+    },
+    meta: { align: 'right' },
+  },
+  {
+    id: 'created_at',
+    accessorKey: 'created_at',
+    header: () => t('admin.common.columns.createdAt'),
+    enableSorting: false,
+    cell: (info) => {
+      const value = info.getValue()
+      if (!value) return t('admin.common.emptyValue')
+      const date = new Date(String(value))
+      if (Number.isNaN(date.getTime())) return String(value)
+      return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+    },
     meta: { align: 'left' },
   },
 ])

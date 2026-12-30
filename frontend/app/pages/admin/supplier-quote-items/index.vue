@@ -1,6 +1,6 @@
 <template>
   <AdminPageShell
-    icon="list"
+    icon="list-numbers"
     title-key="admin.supplierQuoteItems.title"
     description-key="admin.supplierQuoteItems.description"
     :breadcrumb-items="breadcrumbItems"
@@ -20,7 +20,7 @@
       :data="items"
       :columns="columns"
       :row-id-key="'id'"
-      :search-placeholder="'Buscar itens...'"
+      :search-placeholder="$t('admin.common.searchPlaceholder')"
       :search-label="$t('admin.common.search')"
       :total-label="$t('admin.common.total')"
       :total="paginationMeta.total"
@@ -30,7 +30,7 @@
       :page-sizes="pageSizes"
       :loading="pending"
       :error="requestError"
-      :empty-label="'Nenhum item encontrado.'"
+      :empty-label="$t('admin.common.empty')"
       :loading-label="$t('admin.common.loadingRecords')"
       :show-refresh="false"
       :height="540"
@@ -50,18 +50,24 @@
 defineOptions({ name: 'AdminSupplierQuoteItemsIndexPage' })
 
 import type { DataTableColumn } from '~/types/data-table'
+import { formatCentsBRL } from '~/utils/format-money'
 
 definePageMeta({ layout: 'admin', keepalive: true })
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const lookup = useAdminLookup()
+onMounted(async () => {
+  await Promise.all([lookup.load('supplier_quotes')])
+})
+
 
 const breadcrumbItems = computed(() => [
   { label: t('admin.common.dashboard'), to: localePath('/admin/dashboard') },
   { label: t('admin.supplierQuoteItems.title') },
 ])
 
-interface SupplierQuoteItemRow { id: string; [key: string]: unknown }
+interface Row { id: string; [key: string]: unknown }
 
 const {
   pagination,
@@ -76,36 +82,67 @@ const {
   sorting,
   setSorting,
   setSearch,
-} = useTablePagination<SupplierQuoteItemRow>(() => ({
+} = useTablePagination<Row>(() => ({
   key: 'supplier-quote-items-index',
   url: '/admin/supplier-quote-items',
 }))
 
-const columns = computed<DataTableColumn<SupplierQuoteItemRow>[]>(() => [
+function enumLabel(value: unknown): string {
+  if (value === null || value === undefined || value === '') return t('admin.common.emptyValue')
+  const raw = String(value)
+  const map: Record<string, string> = {
+    active: 'Ativo', inactive: 'Inativo', pending: 'Pendente', approved: 'Aprovado', rejected: 'Rejeitado',
+    suspended: 'Suspenso', blocked: 'Bloqueado', paid: 'Pago', open: 'Aberto', cancelled: 'Cancelado',
+    fulfilled: 'Atendido', expired: 'Expirado', draft: 'Rascunho', submitted: 'Enviado', received: 'Recebido',
+    accepted: 'Aceito', confirmed: 'Confirmado', picked_up: 'Retirado',
+    upfront: 'À vista', mutual_credit: 'Crédito mútuo',
+    order: 'Pedido', capital_share: 'Cota capital', surplus: 'Sobra',
+    pix: 'Pix', bank_transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão',
+    purchase_debit: 'Débito compra', payment_credit: 'Crédito pagamento', capital_share_credit: 'Crédito cota', surplus_credit: 'Crédito sobra', adjustment: 'Ajuste', reversal: 'Estorno',
+    purchase_receipt: 'Entrada compra', order_reserved: 'Reserva pedido', order_released: 'Liberação pedido', adjustment_in: 'Ajuste entrada', adjustment_out: 'Ajuste saída',
+    calculated: 'Calculado', distributed: 'Distribuído',
+    equal_share: 'Cota igual', transaction_volume: 'Volume transações',
+    email: 'E-mail', sms: 'SMS', whatsapp: 'WhatsApp', push: 'Push',
+    credit_limit_warning: 'Alerta limite crédito', low_stock: 'Estoque baixo', order_status: 'Status pedido', surplus_distributed: 'Sobra distribuída', membership_status: 'Status membro',
+    sent: 'Enviado', failed: 'Falhou', read: 'Lido',
+    android: 'Android', ios: 'iOS',
+    google: 'Google', apple: 'Apple',
+    national_id: 'Documento de identidade', proof_of_address: 'Comprovante de endereço', selfie: 'Selfie',
+  }
+  return map[raw] ?? raw.replaceAll('_', ' ')
+}
+
+function dateLabel(value: unknown): string {
+  if (!value) return t('admin.common.emptyValue')
+  const raw = String(value)
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+}
+
+const columns = computed<DataTableColumn<Row>[]>(() => [
   {
-    id: 'quote_id',
-    accessorKey: 'quote_id',
-    header: () => 'Cotação',
+    id: 'quote',
+    header: () => t('admin.common.columns.quote'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => lookup.resolveLabel('supplier_quotes', String(info.row.original.quote_id ?? '')),
     meta: { align: 'left' },
   },
   {
-    id: 'purchase_request_item_id',
-    accessorKey: 'purchase_request_item_id',
-    header: () => 'Item da requisição',
+    id: 'purchase_request_item',
+    header: () => t('admin.common.columns.purchaseRequestItem'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => String(info.row.original.purchase_request_item_id ?? '').slice(0,8) || t('admin.common.emptyValue'),
     meta: { align: 'left' },
   },
   {
     id: 'unit_price_cents',
     accessorKey: 'unit_price_cents',
-    header: () => 'Preço unitário (centavos)',
+    header: () => t('admin.common.columns.unitPrice'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
-    meta: { align: 'left' },
-  },
+    cell: (info) => formatCentsBRL(info.getValue()),
+    meta: { align: 'right' },
+  }
 ])
 
 </script>

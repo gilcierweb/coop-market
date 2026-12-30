@@ -1,6 +1,6 @@
 <template>
   <AdminPageShell
-    icon="list"
+    icon="key"
     title-key="admin.oauthIdentities.title"
     description-key="admin.oauthIdentities.description"
     :breadcrumb-items="breadcrumbItems"
@@ -16,7 +16,7 @@
       :data="items"
       :columns="columns"
       :row-id-key="'id'"
-      :search-placeholder="'Buscar identidades...'"
+      :search-placeholder="$t('admin.common.searchPlaceholder')"
       :search-label="$t('admin.common.search')"
       :total-label="$t('admin.common.total')"
       :total="paginationMeta.total"
@@ -26,7 +26,7 @@
       :page-sizes="pageSizes"
       :loading="pending"
       :error="requestError"
-      :empty-label="'Nenhuma identidade encontrada.'"
+      :empty-label="$t('admin.common.empty')"
       :loading-label="$t('admin.common.loadingRecords')"
       :show-refresh="false"
       :height="540"
@@ -34,8 +34,8 @@
       :enable-global-filter="false"
       mode="server"
       :sorting="sorting"
-      @update:search="setSearch"
       @row-click="onRowClick"
+      @update:search="setSearch"
       @update:page="setPage"
       @update:page-size="setPageSize"
       @update:sorting="setSorting"
@@ -44,21 +44,27 @@
 </template>
 
 <script setup lang="ts">
-defineOptions({ name: 'AdminOAuthIdentitiesIndexPage' })
+defineOptions({ name: 'AdminOauthIdentitiesIndexPage' })
 
 import type { DataTableColumn } from '~/types/data-table'
+import { formatCentsBRL } from '~/utils/format-money'
 
 definePageMeta({ layout: 'admin', keepalive: true })
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const lookup = useAdminLookup()
+onMounted(async () => {
+  await Promise.all([lookup.load('users')])
+})
+
 
 const breadcrumbItems = computed(() => [
   { label: t('admin.common.dashboard'), to: localePath('/admin/dashboard') },
   { label: t('admin.oauthIdentities.title') },
 ])
 
-interface OAuthIdentityRow { id: string; [key: string]: unknown }
+interface Row { id: string; [key: string]: unknown }
 
 const {
   pagination,
@@ -73,32 +79,64 @@ const {
   sorting,
   setSorting,
   setSearch,
-} = useTablePagination<OAuthIdentityRow>(() => ({
+} = useTablePagination<Row>(() => ({
   key: 'oauth-identities-index',
   url: '/admin/oauth-identities',
 }))
 
-const columns = computed<DataTableColumn<OAuthIdentityRow>[]>(() => [
+function enumLabel(value: unknown): string {
+  if (value === null || value === undefined || value === '') return t('admin.common.emptyValue')
+  const raw = String(value)
+  const map: Record<string, string> = {
+    active: 'Ativo', inactive: 'Inativo', pending: 'Pendente', approved: 'Aprovado', rejected: 'Rejeitado',
+    suspended: 'Suspenso', blocked: 'Bloqueado', paid: 'Pago', open: 'Aberto', cancelled: 'Cancelado',
+    fulfilled: 'Atendido', expired: 'Expirado', draft: 'Rascunho', submitted: 'Enviado', received: 'Recebido',
+    accepted: 'Aceito', confirmed: 'Confirmado', picked_up: 'Retirado',
+    upfront: 'À vista', mutual_credit: 'Crédito mútuo',
+    order: 'Pedido', capital_share: 'Cota capital', surplus: 'Sobra',
+    pix: 'Pix', bank_transfer: 'Transferência', cash: 'Dinheiro', card: 'Cartão',
+    purchase_debit: 'Débito compra', payment_credit: 'Crédito pagamento', capital_share_credit: 'Crédito cota', surplus_credit: 'Crédito sobra', adjustment: 'Ajuste', reversal: 'Estorno',
+    purchase_receipt: 'Entrada compra', order_reserved: 'Reserva pedido', order_released: 'Liberação pedido', adjustment_in: 'Ajuste entrada', adjustment_out: 'Ajuste saída',
+    calculated: 'Calculado', distributed: 'Distribuído',
+    equal_share: 'Cota igual', transaction_volume: 'Volume transações',
+    email: 'E-mail', sms: 'SMS', whatsapp: 'WhatsApp', push: 'Push',
+    credit_limit_warning: 'Alerta limite crédito', low_stock: 'Estoque baixo', order_status: 'Status pedido', surplus_distributed: 'Sobra distribuída', membership_status: 'Status membro',
+    sent: 'Enviado', failed: 'Falhou', read: 'Lido',
+    android: 'Android', ios: 'iOS',
+    google: 'Google', apple: 'Apple',
+    national_id: 'Documento de identidade', proof_of_address: 'Comprovante de endereço', selfie: 'Selfie',
+  }
+  return map[raw] ?? raw.replaceAll('_', ' ')
+}
+
+function dateLabel(value: unknown): string {
+  if (!value) return t('admin.common.emptyValue')
+  const raw = String(value)
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return raw
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+}
+
+const columns = computed<DataTableColumn<Row>[]>(() => [
   {
-    id: 'user_id',
-    accessorKey: 'user_id',
-    header: () => 'Usuário',
+    id: 'user',
+    header: () => t('admin.common.columns.user'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => lookup.resolveLabel('users', String(info.row.original.user_id ?? '')),
     meta: { align: 'left' },
   },
   {
     id: 'provider',
     accessorKey: 'provider',
-    header: () => 'Provedor',
+    header: () => t('admin.common.columns.provider'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => enumLabel(info.getValue()),
     meta: { align: 'left' },
   },
   {
     id: 'provider_user_id',
     accessorKey: 'provider_user_id',
-    header: () => 'ID no provedor',
+    header: () => t('admin.common.columns.providerUserId'),
     enableSorting: false,
     cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
     meta: { align: 'left' },
@@ -106,15 +144,17 @@ const columns = computed<DataTableColumn<OAuthIdentityRow>[]>(() => [
   {
     id: 'created_at',
     accessorKey: 'created_at',
-    header: () => 'Criado em',
+    header: () => t('admin.common.columns.createdAt'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => dateLabel(info.getValue()),
     meta: { align: 'left' },
-  },
+  }
 ])
 
-function onRowClick(item: OAuthIdentityRow) {
-  navigateTo(localePath(`/admin/oauth-identities/${item.id}`))
+
+function onRowClick(row: Row) {
+  if (!row?.id) return
+  navigateTo(localePath('/admin/oauth-identities/${row.id}'))
 }
 
 </script>

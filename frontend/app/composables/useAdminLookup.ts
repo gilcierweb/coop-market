@@ -70,17 +70,21 @@ function getLabel(entity: LookupEntity, item?: EntityItem): string {
     case 'units':
     case 'categories':
     case 'products':
-    case 'surpluses':
       return item.name || item.id
     case 'suppliers':
-      return item.legal_name || item.trade_name || item.id
+      return item.name || item.legal_name || item.trade_name || item.id
     case 'members':
       return item.membership_number || item.id
     case 'orders':
+      return `Pedido #${item.id.slice(0, 8)}`
     case 'purchase_requests':
+      return `Requisição #${item.id.slice(0, 8)}`
     case 'supplier_quotes':
+      return `Cotação #${item.id.slice(0, 8)}`
     case 'kyc_verifications':
-      return item.id
+      return `Verificação #${item.id.slice(0, 8)}`
+    case 'surpluses':
+      return item.name || `Sobra #${item.id.slice(0, 8)}`
     default:
       return item.name || item.id
   }
