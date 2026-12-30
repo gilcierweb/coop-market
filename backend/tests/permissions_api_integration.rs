@@ -253,9 +253,17 @@ async fn admin_lists_permissions_with_their_names_and_roles() {
     let first = &items[0];
     assert!(first["code"].as_str().is_some(), "item must have a code");
     assert!(first["name"].as_str().is_some(), "item must have a name");
-    assert!(first["resource"].as_str().is_some(), "item must have a resource");
-    assert!(first["action"].as_str().is_some(), "item must have an action");
-    let roles = first["roles"].as_array().expect("item must have a roles array");
+    assert!(
+        first["resource"].as_str().is_some(),
+        "item must have a resource"
+    );
+    assert!(
+        first["action"].as_str().is_some(),
+        "item must have an action"
+    );
+    let roles = first["roles"]
+        .as_array()
+        .expect("item must have a roles array");
     assert!(
         roles.iter().any(|role| role["role_name"] == "admin"),
         "the admin role must appear in the roles of a canonical permission"
