@@ -126,11 +126,7 @@ async fn manager_user_gets_canonical_allow_grants() {
         .await
         .expect("get_user_grants failed");
 
-    assert_eq!(
-        grants.len(),
-        17,
-        "manager holds exactly 17 canonical links"
-    );
+    assert_eq!(grants.len(), 17, "manager holds exactly 17 canonical links");
     for grant in grants {
         assert_eq!(grant.role_name, "manager");
         assert_eq!(grant.resource_type, None, "manager is unscoped");
