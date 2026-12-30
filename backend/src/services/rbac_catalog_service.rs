@@ -561,7 +561,7 @@ mod tests {
     #[test]
     fn canonical_catalog_shapes_are_consistent() {
         assert_eq!(CANONICAL_ROLES.len(), 6);
-        assert_eq!(CANONICAL_PERMISSIONS.len(), 24);
+        assert_eq!(CANONICAL_PERMISSIONS.len(), 120);
         assert_eq!(CANONICAL_ROLE_LINKS.len(), 6);
 
         let customer_scoped = CANONICAL_ROLES
@@ -582,7 +582,7 @@ mod tests {
             .find(|(name, _)| *name == "admin")
             .expect("admin links")
             .1;
-        assert_eq!(admin_links.len(), 24, "admin holds the full catalog");
+        assert_eq!(admin_links.len(), 120, "admin holds the full catalog");
 
         for (_, codes) in CANONICAL_ROLE_LINKS {
             for code in codes.iter() {

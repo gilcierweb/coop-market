@@ -490,7 +490,7 @@ mod tests {
                 );
             }
         }
-        assert_eq!(authorities.len(), 24);
+        assert_eq!(authorities.len(), DOMAIN_RESOURCES.len() * CRUD_ACTIONS.len());
     }
 
     #[test]
@@ -548,7 +548,7 @@ mod tests {
     fn expand_allow_codes_expands_wildcards() {
         let codes = vec!["all:manage".to_string()];
         let expanded = expand_allow_codes(&codes);
-        assert_eq!(expanded.len(), 24);
+        assert_eq!(expanded.len(), DOMAIN_RESOURCES.len() * CRUD_ACTIONS.len());
         assert!(expanded.contains("users:delete"));
         assert!(expanded.contains("profiles:read"));
     }

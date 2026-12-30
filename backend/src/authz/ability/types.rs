@@ -343,6 +343,6 @@ mod tests {
     #[test]
     fn domain_resources_exclude_all() {
         assert!(!DOMAIN_RESOURCES.contains(&AbilityResource::All));
-        assert_eq!(DOMAIN_RESOURCES.len(), 6);
+        assert_eq!(DOMAIN_RESOURCES.len(), 30);
     }
 }

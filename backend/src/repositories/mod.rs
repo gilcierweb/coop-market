@@ -4,6 +4,7 @@ pub mod audit_logs_repository;
 pub mod capital_shares_repository;
 pub mod categories_repository;
 pub mod container;
+pub use container::AppContainer;
 pub mod credit_ledgers_repository;
 pub mod financial_entries_repository;
 pub mod kyc_documents_repository;
