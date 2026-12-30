@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -29,21 +29,18 @@ impl FinancialEntry {
     /// Signed change to `credit_ledgers.balance_cents`. A reversal applies the
     /// opposite sign of the entry it references; returns `None` when the
     /// original type is missing or itself a reversal.
-    pub fn balance_delta_cents(
-        &self,
-        original_type: Option<FinancialEntryType>,
-    ) -> Option<i64> {
+    pub fn balance_delta_cents(&self, original_type: Option<FinancialEntryType>) -> Option<i64> {
         match self.entry_type {
             FinancialEntryType::PurchaseDebit | FinancialEntryType::AdjustmentDebit => {
                 Some(-self.amount_cents)
-            }
+            },
             FinancialEntryType::PaymentCredit
             | FinancialEntryType::AdjustmentCredit
             | FinancialEntryType::SurplusCredit => Some(self.amount_cents),
             FinancialEntryType::Reversal => match original_type {
                 Some(FinancialEntryType::PurchaseDebit | FinancialEntryType::AdjustmentDebit) => {
                     Some(self.amount_cents)
-                }
+                },
                 Some(
                     FinancialEntryType::PaymentCredit
                     | FinancialEntryType::AdjustmentCredit
@@ -96,7 +93,7 @@ mod tests {
     fn selects_every_column_of_financial_entries() {
         use diesel::prelude::*;
         let _select = financial_entries::table.select(
-            <FinancialEntry as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
+            <FinancialEntry as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select(),
         );
     }
 
@@ -193,5 +190,4 @@ mod tests {
         assert_eq!(FinancialEntryType::Reversal.as_i16(), 3);
         assert_eq!(FinancialEntryType::SurplusCredit.as_i16(), 6);
     }
-
 }

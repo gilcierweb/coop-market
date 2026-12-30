@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -52,7 +52,7 @@ mod tests {
     fn selects_every_column_of_kyc_verifications() {
         use diesel::prelude::*;
         let _select = kyc_verifications::table.select(
-            <KycVerification as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
+            <KycVerification as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select(),
         );
     }
 
@@ -62,5 +62,4 @@ mod tests {
         assert_eq!(KycStatus::Approved.as_i16(), 2);
         assert_eq!(KycStatus::Rejected.as_i16(), 3);
     }
-
 }

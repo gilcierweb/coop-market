@@ -21,7 +21,6 @@ impl StockMovementsRepository {
 
 #[async_trait::async_trait]
 impl IStockMovementRepository for StockMovementsRepository {
-
     async fn all(&self) -> QueryResult<Vec<StockMovement>> {
         self.db
             .run(|conn| {

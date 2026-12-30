@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -39,13 +39,11 @@ impl NewPayment {
         match self.purpose {
             PaymentPurpose::CapitalShare => {
                 self.capital_share_id.is_some() && self.order_id.is_none()
-            }
+            },
             PaymentPurpose::CreditSettlement => {
                 self.capital_share_id.is_none() && self.order_id.is_none()
-            }
-            PaymentPurpose::Order => {
-                self.order_id.is_some() && self.capital_share_id.is_none()
-            }
+            },
+            PaymentPurpose::Order => self.order_id.is_some() && self.capital_share_id.is_none(),
         }
     }
 }
@@ -95,9 +93,9 @@ mod tests {
     #[test]
     fn selects_every_column_of_payments() {
         use diesel::prelude::*;
-        let _select = payments::table.select(
-            <Payment as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select = payments::table.select(<Payment as diesel::prelude::SelectableHelper<
+            diesel::pg::Pg,
+        >>::as_select());
     }
 
     fn sample() -> NewPayment {
@@ -150,5 +148,4 @@ mod tests {
         assert_eq!(PaymentMethod::BankTransfer.as_i16(), 4);
         assert_eq!(PaymentStatus::Refunded.as_i16(), 4);
     }
-
 }

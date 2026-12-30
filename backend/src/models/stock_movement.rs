@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -64,9 +64,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_stock_movements() {
         use diesel::prelude::*;
-        let _select = stock_movements::table.select(
-            <StockMovement as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            stock_movements::table.select(<StockMovement as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     fn movement(movement_type: StockMovementType) -> StockMovement {
@@ -85,15 +86,30 @@ mod tests {
 
     #[test]
     fn receipts_releases_and_adjustments_in_add_stock() {
-        assert_eq!(movement(StockMovementType::PurchaseReceipt).delta_quantity(), 4);
-        assert_eq!(movement(StockMovementType::OrderReleased).delta_quantity(), 4);
-        assert_eq!(movement(StockMovementType::AdjustmentIn).delta_quantity(), 4);
+        assert_eq!(
+            movement(StockMovementType::PurchaseReceipt).delta_quantity(),
+            4
+        );
+        assert_eq!(
+            movement(StockMovementType::OrderReleased).delta_quantity(),
+            4
+        );
+        assert_eq!(
+            movement(StockMovementType::AdjustmentIn).delta_quantity(),
+            4
+        );
     }
 
     #[test]
     fn reservations_and_adjustments_out_remove_stock() {
-        assert_eq!(movement(StockMovementType::OrderReserved).delta_quantity(), -4);
-        assert_eq!(movement(StockMovementType::AdjustmentOut).delta_quantity(), -4);
+        assert_eq!(
+            movement(StockMovementType::OrderReserved).delta_quantity(),
+            -4
+        );
+        assert_eq!(
+            movement(StockMovementType::AdjustmentOut).delta_quantity(),
+            -4
+        );
     }
 
     #[test]
@@ -104,5 +120,4 @@ mod tests {
         assert_eq!(StockMovementType::AdjustmentIn.as_i16(), 4);
         assert_eq!(StockMovementType::AdjustmentOut.as_i16(), 5);
     }
-
 }

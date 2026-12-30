@@ -21,7 +21,6 @@ impl SurplusDistributionsRepository {
 
 #[async_trait::async_trait]
 impl ISurplusDistributionRepository for SurplusDistributionsRepository {
-
     async fn all(&self) -> QueryResult<Vec<SurplusDistribution>> {
         self.db
             .run(|conn| {
@@ -35,10 +34,7 @@ impl ISurplusDistributionRepository for SurplusDistributionsRepository {
             .await
     }
 
-    async fn list_by_surplus_id(
-        &self,
-        surplus_id: &Uuid,
-    ) -> QueryResult<Vec<SurplusDistribution>> {
+    async fn list_by_surplus_id(&self, surplus_id: &Uuid) -> QueryResult<Vec<SurplusDistribution>> {
         let surplus_id = *surplus_id;
         self.db
             .run(move |conn| {

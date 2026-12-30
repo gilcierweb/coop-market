@@ -21,7 +21,6 @@ impl CapitalSharesRepository {
 
 #[async_trait::async_trait]
 impl ICapitalShareRepository for CapitalSharesRepository {
-
     async fn all(&self) -> QueryResult<Vec<CapitalShare>> {
         self.db
             .run(|conn| {

@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -45,9 +45,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_push_devices() {
         use diesel::prelude::*;
-        let _select = push_devices::table.select(
-            <PushDevice as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            push_devices::table.select(<PushDevice as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -56,5 +57,4 @@ mod tests {
         assert_eq!(PushPlatform::Ios.as_i16(), 2);
         assert_eq!(PushPlatform::parse("ios"), Some(PushPlatform::Ios));
     }
-
 }

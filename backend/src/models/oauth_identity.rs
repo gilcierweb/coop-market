@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -41,9 +41,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_oauth_identities() {
         use diesel::prelude::*;
-        let _select = oauth_identities::table.select(
-            <OAuthIdentity as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            oauth_identities::table.select(<OAuthIdentity as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -52,5 +53,4 @@ mod tests {
         assert_eq!(OAuthProvider::Apple.as_i16(), 2);
         assert_eq!(OAuthProvider::parse("google"), Some(OAuthProvider::Google));
     }
-
 }

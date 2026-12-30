@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -42,9 +42,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_kyc_documents() {
         use diesel::prelude::*;
-        let _select = kyc_documents::table.select(
-            <KycDocument as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            kyc_documents::table.select(<KycDocument as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -53,5 +54,4 @@ mod tests {
         assert_eq!(KycDocumentType::ProofOfAddress.as_i16(), 2);
         assert_eq!(KycDocumentType::Selfie.as_i16(), 3);
     }
-
 }

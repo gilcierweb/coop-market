@@ -1,5 +1,7 @@
 use diesel::QueryResult;
-use diesel::{BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, SelectableHelper};
+use diesel::{
+    BoolExpressionMethods, ExpressionMethods, OptionalExtension, QueryDsl, SelectableHelper,
+};
 use diesel_async::RunQueryDsl;
 use uuid::Uuid;
 
@@ -21,7 +23,6 @@ impl OAuthIdentitiesRepository {
 
 #[async_trait::async_trait]
 impl IOAuthIdentityRepository for OAuthIdentitiesRepository {
-
     async fn all(&self) -> QueryResult<Vec<OAuthIdentity>> {
         self.db
             .run(|conn| {

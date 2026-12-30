@@ -7,15 +7,14 @@ use crate::api_docs::ApiDoc;
 pub use crate::controllers::{
     audit_logs_controller, auth_controller, capital_shares_controller, categories_controller,
     credit_ledgers_controller, financial_entries_controller, health_controller,
-    kyc_documents_controller, kyc_verifications_controller, members_controller,
-    metrics_controller, notifications_controller, oauth_identities_controller,
-    order_items_controller, orders_controller, payments_controller, permissions_controller,
-    products_controller, profile_controller, purchase_request_items_controller,
-    purchase_requests_controller, push_devices_controller, roles_controller,
-    stock_movements_controller, supplier_quote_items_controller, supplier_quotes_controller,
-    supplier_users_controller, suppliers_controller, surplus_distributions_controller,
-    surpluses_controller, units_controller, upload_controller, users_controller,
-    webhooks_controller,
+    kyc_documents_controller, kyc_verifications_controller, members_controller, metrics_controller,
+    notifications_controller, oauth_identities_controller, order_items_controller,
+    orders_controller, payments_controller, permissions_controller, products_controller,
+    profile_controller, purchase_request_items_controller, purchase_requests_controller,
+    push_devices_controller, roles_controller, stock_movements_controller,
+    supplier_quote_items_controller, supplier_quotes_controller, supplier_users_controller,
+    suppliers_controller, surplus_distributions_controller, surpluses_controller, units_controller,
+    upload_controller, users_controller, webhooks_controller,
 };
 use crate::middleware::csrf_protection::CsrfProtection;
 use crate::middleware::pix_webhook_verifier::PixWebhookVerifier;

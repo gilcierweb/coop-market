@@ -21,7 +21,6 @@ impl SupplierUsersRepository {
 
 #[async_trait::async_trait]
 impl ISupplierUserRepository for SupplierUsersRepository {
-
     async fn all(&self) -> QueryResult<Vec<SupplierUser>> {
         self.db
             .run(|conn| {

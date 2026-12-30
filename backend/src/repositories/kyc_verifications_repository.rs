@@ -21,7 +21,6 @@ impl KycVerificationsRepository {
 
 #[async_trait::async_trait]
 impl IKycVerificationRepository for KycVerificationsRepository {
-
     async fn all(&self) -> QueryResult<Vec<KycVerification>> {
         self.db
             .run(|conn| {

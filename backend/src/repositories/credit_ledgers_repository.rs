@@ -21,7 +21,6 @@ impl CreditLedgersRepository {
 
 #[async_trait::async_trait]
 impl ICreditLedgerRepository for CreditLedgersRepository {
-
     async fn all(&self) -> QueryResult<Vec<CreditLedger>> {
         self.db
             .run(|conn| {

@@ -21,7 +21,6 @@ impl PushDevicesRepository {
 
 #[async_trait::async_trait]
 impl IPushDeviceRepository for PushDevicesRepository {
-
     async fn all(&self) -> QueryResult<Vec<PushDevice>> {
         self.db
             .run(|conn| {

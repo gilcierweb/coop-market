@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -49,9 +49,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_capital_shares() {
         use diesel::prelude::*;
-        let _select = capital_shares::table.select(
-            <CapitalShare as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            capital_shares::table.select(<CapitalShare as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -59,7 +60,9 @@ mod tests {
         assert_eq!(CapitalSharePaymentStatus::Pending.as_i16(), 1);
         assert_eq!(CapitalSharePaymentStatus::Paid.as_i16(), 2);
         assert_eq!(CapitalSharePaymentStatus::Cancelled.as_i16(), 3);
-        assert_eq!(CapitalSharePaymentStatus::from_i16(2), Some(CapitalSharePaymentStatus::Paid));
+        assert_eq!(
+            CapitalSharePaymentStatus::from_i16(2),
+            Some(CapitalSharePaymentStatus::Paid)
+        );
     }
-
 }

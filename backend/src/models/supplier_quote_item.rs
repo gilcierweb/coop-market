@@ -31,9 +31,11 @@ mod tests {
     #[test]
     fn selects_every_column_of_supplier_quote_items() {
         use diesel::prelude::*;
-        let _select = supplier_quote_items::table.select(
-            <SupplierQuoteItem as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            supplier_quote_items::table
+                .select(<SupplierQuoteItem as diesel::prelude::SelectableHelper<
+                    diesel::pg::Pg,
+                >>::as_select());
     }
 
     #[test]
@@ -46,5 +48,4 @@ mod tests {
         .expect("serialize");
         assert_eq!(value["unit_price_cents"], 750);
     }
-
 }

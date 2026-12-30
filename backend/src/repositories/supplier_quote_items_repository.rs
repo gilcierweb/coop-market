@@ -1,4 +1,4 @@
-use diesel::{QueryResult, ExpressionMethods, QueryDsl, SelectableHelper};
+use diesel::{ExpressionMethods, QueryDsl, QueryResult, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use uuid::Uuid;
 
@@ -20,7 +20,6 @@ impl SupplierQuoteItemsRepository {
 
 #[async_trait::async_trait]
 impl ISupplierQuoteItemRepository for SupplierQuoteItemsRepository {
-
     async fn all(&self) -> QueryResult<Vec<SupplierQuoteItem>> {
         self.db
             .run(|conn| {

@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime, Date};
+use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -59,9 +59,9 @@ mod tests {
     #[test]
     fn selects_every_column_of_members() {
         use diesel::prelude::*;
-        let _select = members::table.select(
-            <Member as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select = members::table.select(<Member as diesel::prelude::SelectableHelper<
+            diesel::pg::Pg,
+        >>::as_select());
     }
 
     fn sample() -> NewMember {
@@ -105,5 +105,4 @@ mod tests {
         assert_eq!(MemberStatus::Suspended.as_i16(), 4);
         assert_eq!(MemberStatus::Terminated.as_i16(), 5);
     }
-
 }

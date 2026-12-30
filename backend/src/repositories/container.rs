@@ -7,33 +7,65 @@ use crate::db::database::DBPool;
 use crate::repositories::access_token_blacklist::AccessTokenBlacklist;
 use crate::repositories::api_keys_repository::{ApiKeysRepository, IApiKeyRepository};
 use crate::repositories::audit_logs_repository::{AuditLogsRepository, IAuditLogRepository};
-use crate::repositories::capital_shares_repository::{CapitalSharesRepository, ICapitalShareRepository};
+use crate::repositories::capital_shares_repository::{
+    CapitalSharesRepository, ICapitalShareRepository,
+};
 use crate::repositories::categories_repository::{CategoriesRepository, ICategoryRepository};
-use crate::repositories::credit_ledgers_repository::{CreditLedgersRepository, ICreditLedgerRepository};
-use crate::repositories::financial_entries_repository::{FinancialEntriesRepository, IFinancialEntryRepository};
-use crate::repositories::kyc_documents_repository::{IKycDocumentRepository, KycDocumentsRepository};
-use crate::repositories::kyc_verifications_repository::{IKycVerificationRepository, KycVerificationsRepository};
-use crate::repositories::magic_link_token_repository::{IMagicLinkTokenRepository, MagicLinkTokenRepository};
+use crate::repositories::credit_ledgers_repository::{
+    CreditLedgersRepository, ICreditLedgerRepository,
+};
+use crate::repositories::financial_entries_repository::{
+    FinancialEntriesRepository, IFinancialEntryRepository,
+};
+use crate::repositories::kyc_documents_repository::{
+    IKycDocumentRepository, KycDocumentsRepository,
+};
+use crate::repositories::kyc_verifications_repository::{
+    IKycVerificationRepository, KycVerificationsRepository,
+};
+use crate::repositories::magic_link_token_repository::{
+    IMagicLinkTokenRepository, MagicLinkTokenRepository,
+};
 use crate::repositories::members_repository::{IMemberRepository, MembersRepository};
-use crate::repositories::notifications_repository::{INotificationRepository, NotificationsRepository};
-use crate::repositories::oauth_identities_repository::{IOAuthIdentityRepository, OAuthIdentitiesRepository};
+use crate::repositories::notifications_repository::{
+    INotificationRepository, NotificationsRepository,
+};
+use crate::repositories::oauth_identities_repository::{
+    IOAuthIdentityRepository, OAuthIdentitiesRepository,
+};
 use crate::repositories::order_items_repository::{IOrderItemRepository, OrderItemsRepository};
 use crate::repositories::orders_repository::{IOrderRepository, OrdersRepository};
 use crate::repositories::payments_repository::{IPaymentRepository, PaymentsRepository};
 use crate::repositories::permissions_repository::{IPermissionRepository, PermissionsRepository};
 use crate::repositories::products_repository::{IProductRepository, ProductsRepository};
 use crate::repositories::profiles_repository::{IProfileRepository, ProfilesRepository};
-use crate::repositories::purchase_request_items_repository::{IPurchaseRequestItemRepository, PurchaseRequestItemsRepository};
-use crate::repositories::purchase_requests_repository::{IPurchaseRequestRepository, PurchaseRequestsRepository};
+use crate::repositories::purchase_request_items_repository::{
+    IPurchaseRequestItemRepository, PurchaseRequestItemsRepository,
+};
+use crate::repositories::purchase_requests_repository::{
+    IPurchaseRequestRepository, PurchaseRequestsRepository,
+};
 use crate::repositories::push_devices_repository::{IPushDeviceRepository, PushDevicesRepository};
-use crate::repositories::refresh_tokens_repository::{IRefreshTokenRepository, RefreshTokensRepository};
+use crate::repositories::refresh_tokens_repository::{
+    IRefreshTokenRepository, RefreshTokensRepository,
+};
 use crate::repositories::roles_repository::{IRoleRepository, RolesRepository};
-use crate::repositories::stock_movements_repository::{IStockMovementRepository, StockMovementsRepository};
-use crate::repositories::supplier_quote_items_repository::{ISupplierQuoteItemRepository, SupplierQuoteItemsRepository};
-use crate::repositories::supplier_quotes_repository::{ISupplierQuoteRepository, SupplierQuotesRepository};
-use crate::repositories::supplier_users_repository::{ISupplierUserRepository, SupplierUsersRepository};
+use crate::repositories::stock_movements_repository::{
+    IStockMovementRepository, StockMovementsRepository,
+};
+use crate::repositories::supplier_quote_items_repository::{
+    ISupplierQuoteItemRepository, SupplierQuoteItemsRepository,
+};
+use crate::repositories::supplier_quotes_repository::{
+    ISupplierQuoteRepository, SupplierQuotesRepository,
+};
+use crate::repositories::supplier_users_repository::{
+    ISupplierUserRepository, SupplierUsersRepository,
+};
 use crate::repositories::suppliers_repository::{ISupplierRepository, SuppliersRepository};
-use crate::repositories::surplus_distributions_repository::{ISurplusDistributionRepository, SurplusDistributionsRepository};
+use crate::repositories::surplus_distributions_repository::{
+    ISurplusDistributionRepository, SurplusDistributionsRepository,
+};
 use crate::repositories::surpluses_repository::{ISurplusRepository, SurplusesRepository};
 use crate::repositories::units_repository::{IUnitRepository, UnitsRepository};
 use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesRepository};

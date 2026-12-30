@@ -31,9 +31,11 @@ mod tests {
     #[test]
     fn selects_every_column_of_purchase_request_items() {
         use diesel::prelude::*;
-        let _select = purchase_request_items::table.select(
-            <PurchaseRequestItem as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            purchase_request_items::table
+                .select(<PurchaseRequestItem as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -47,5 +49,4 @@ mod tests {
         assert_eq!(value["quantity"], 10);
         assert!(value.get("created_at").is_none());
     }
-
 }

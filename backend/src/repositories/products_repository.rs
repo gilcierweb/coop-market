@@ -21,7 +21,6 @@ impl ProductsRepository {
 
 #[async_trait::async_trait]
 impl IProductRepository for ProductsRepository {
-
     async fn all(&self) -> QueryResult<Vec<Product>> {
         self.db
             .run(|conn| {
@@ -38,7 +37,9 @@ impl IProductRepository for ProductsRepository {
     async fn find(&self, id: &Uuid) -> QueryResult<Product> {
         let id = *id;
         self.db
-            .run(move |conn| Box::pin(async move { table::table.find(id).first::<Product>(conn).await }))
+            .run(move |conn| {
+                Box::pin(async move { table::table.find(id).first::<Product>(conn).await })
+            })
             .await
     }
 

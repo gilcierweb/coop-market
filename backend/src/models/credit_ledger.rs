@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -43,9 +43,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_credit_ledgers() {
         use diesel::prelude::*;
-        let _select = credit_ledgers::table.select(
-            <CreditLedger as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            credit_ledgers::table.select(<CreditLedger as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     fn ledger(limit: i64, balance: i64) -> CreditLedger {
@@ -70,5 +71,4 @@ mod tests {
         assert!(!ledger(5000, -5001).within_limit());
         assert!(!ledger(0, -1).within_limit());
     }
-
 }

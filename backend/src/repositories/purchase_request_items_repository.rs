@@ -21,7 +21,6 @@ impl PurchaseRequestItemsRepository {
 
 #[async_trait::async_trait]
 impl IPurchaseRequestItemRepository for PurchaseRequestItemsRepository {
-
     async fn all(&self) -> QueryResult<Vec<PurchaseRequestItem>> {
         self.db
             .run(|conn| {

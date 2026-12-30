@@ -21,7 +21,6 @@ impl NotificationsRepository {
 
 #[async_trait::async_trait]
 impl INotificationRepository for NotificationsRepository {
-
     async fn all(&self) -> QueryResult<Vec<Notification>> {
         self.db
             .run(|conn| {

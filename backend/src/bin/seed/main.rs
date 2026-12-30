@@ -457,27 +457,27 @@ fn print_counts(conn: &mut PgConnection) -> SeedResult<()> {
     let capital_shares_count: i64 = capital_shares_table.select(count_star()).first(conn)?;
     let credit_ledgers_count: i64 = credit_ledgers_table.select(count_star()).first(conn)?;
     let purchase_requests_count: i64 = purchase_requests_table.select(count_star()).first(conn)?;
-    let purchase_request_items_count: i64 =
-        purchase_request_items_table.select(count_star()).first(conn)?;
+    let purchase_request_items_count: i64 = purchase_request_items_table
+        .select(count_star())
+        .first(conn)?;
     let supplier_quotes_count: i64 = supplier_quotes_table.select(count_star()).first(conn)?;
-    let supplier_quote_items_count: i64 =
-        supplier_quote_items_table.select(count_star()).first(conn)?;
+    let supplier_quote_items_count: i64 = supplier_quote_items_table
+        .select(count_star())
+        .first(conn)?;
     let stock_movements_count: i64 = stock_movements_table.select(count_star()).first(conn)?;
     let orders_count: i64 = orders_table.select(count_star()).first(conn)?;
     let order_items_count: i64 = order_items_table.select(count_star()).first(conn)?;
     let payments_count: i64 = payments_table.select(count_star()).first(conn)?;
-    let financial_entries_count: i64 =
-        financial_entries_table.select(count_star()).first(conn)?;
+    let financial_entries_count: i64 = financial_entries_table.select(count_star()).first(conn)?;
     let surpluses_count: i64 = surpluses_table.select(count_star()).first(conn)?;
-    let surplus_distributions_count: i64 =
-        surplus_distributions_table.select(count_star()).first(conn)?;
-    let kyc_verifications_count: i64 =
-        kyc_verifications_table.select(count_star()).first(conn)?;
+    let surplus_distributions_count: i64 = surplus_distributions_table
+        .select(count_star())
+        .first(conn)?;
+    let kyc_verifications_count: i64 = kyc_verifications_table.select(count_star()).first(conn)?;
     let kyc_documents_count: i64 = kyc_documents_table.select(count_star()).first(conn)?;
     let notifications_count: i64 = notifications_table.select(count_star()).first(conn)?;
     let push_devices_count: i64 = push_devices_table.select(count_star()).first(conn)?;
-    let oauth_identities_count: i64 =
-        oauth_identities_table.select(count_star()).first(conn)?;
+    let oauth_identities_count: i64 = oauth_identities_table.select(count_star()).first(conn)?;
 
     println!("Record counts by table:");
     println!("users: {users_count}");
@@ -563,8 +563,6 @@ fn print_seed_subjects(
     Ok(())
 }
 
-
-
 fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<()> {
     let admin_user_id = seeded_user_ids
         .first()
@@ -627,7 +625,10 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
             existing_id
         } else {
             diesel::insert_into(categories::table)
-                .values((categories::slug.eq(staple_slug), categories::name.eq(staple_name)))
+                .values((
+                    categories::slug.eq(staple_slug),
+                    categories::name.eq(staple_name),
+                ))
                 .returning(categories::id)
                 .get_result(conn)?
         }
@@ -645,7 +646,10 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
             existing_id
         } else {
             diesel::insert_into(categories::table)
-                .values((categories::slug.eq(cleaning_slug), categories::name.eq(cleaning_name)))
+                .values((
+                    categories::slug.eq(cleaning_slug),
+                    categories::name.eq(cleaning_name),
+                ))
                 .returning(categories::id)
                 .get_result(conn)?
         }
@@ -663,7 +667,10 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
             existing_id
         } else {
             diesel::insert_into(categories::table)
-                .values((categories::slug.eq(produce_slug), categories::name.eq(produce_name)))
+                .values((
+                    categories::slug.eq(produce_slug),
+                    categories::name.eq(produce_name),
+                ))
                 .returning(categories::id)
                 .get_result(conn)?
         }
@@ -776,7 +783,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
         }
     };
     let supplier_three_document = "32345678000199".to_string();
-    let supplier_three_name_value = format!("{} {}", faker_rust::company::name(), faker_rust::company::suffix());
+    let supplier_three_name_value = format!(
+        "{} {}",
+        faker_rust::company::name(),
+        faker_rust::company::suffix()
+    );
     let supplier_three_contact_name = format!("{} {}", name::first_name(), name::last_name());
     let _supplier_three_id_value = {
         use schema::suppliers;
@@ -831,7 +842,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     let rice_product_id = {
         use schema::products;
         let existing = products::table
-            .filter(products::unit_id.eq(unit_id).and(products::name.eq("Arroz 5kg")))
+            .filter(
+                products::unit_id
+                    .eq(unit_id)
+                    .and(products::name.eq("Arroz 5kg")),
+            )
             .select(products::id)
             .first::<Uuid>(conn)
             .optional()?;
@@ -858,7 +873,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     let beans_product_id = {
         use schema::products;
         let existing = products::table
-            .filter(products::unit_id.eq(unit_id).and(products::name.eq("Feijao 1kg")))
+            .filter(
+                products::unit_id
+                    .eq(unit_id)
+                    .and(products::name.eq("Feijao 1kg")),
+            )
             .select(products::id)
             .first::<Uuid>(conn)
             .optional()?;
@@ -885,7 +904,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     let detergent_product_id = {
         use schema::products;
         let existing = products::table
-            .filter(products::unit_id.eq(unit_id).and(products::name.eq("Detergente 500ml")))
+            .filter(
+                products::unit_id
+                    .eq(unit_id)
+                    .and(products::name.eq("Detergente 500ml")),
+            )
             .select(products::id)
             .first::<Uuid>(conn)
             .optional()?;
@@ -912,7 +935,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     let produce_product_id = {
         use schema::products;
         let existing = products::table
-            .filter(products::unit_id.eq(unit_id).and(products::name.eq("Banana prata 1kg")))
+            .filter(
+                products::unit_id
+                    .eq(unit_id)
+                    .and(products::name.eq("Banana prata 1kg")),
+            )
             .select(products::id)
             .first::<Uuid>(conn)
             .optional()?;
@@ -979,7 +1006,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
         UnitOfMeasure::Box,
         UnitOfMeasure::Dozen,
     ];
-    let supplier_ids = [supplier_id_value, supplier_two_id_value, _supplier_three_id_value];
+    let supplier_ids = [
+        supplier_id_value,
+        supplier_two_id_value,
+        _supplier_three_id_value,
+    ];
     let unit_ids = [unit_id, secondary_unit_id];
     let mut all_product_ids: Vec<Uuid> = vec![
         rice_product_id,
@@ -1194,14 +1225,9 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     {
         use schema::supplier_quote_items;
         let exists = supplier_quote_items::table
-            .filter(
-                supplier_quote_items::quote_id
-                    .eq(quote_id_value)
-                    .and(
-                        supplier_quote_items::purchase_request_item_id
-                            .eq(purchase_request_item_id_value),
-                    ),
-            )
+            .filter(supplier_quote_items::quote_id.eq(quote_id_value).and(
+                supplier_quote_items::purchase_request_item_id.eq(purchase_request_item_id_value),
+            ))
             .select(supplier_quote_items::id)
             .first::<Uuid>(conn)
             .optional()?
@@ -1210,7 +1236,8 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
             diesel::insert_into(supplier_quote_items::table)
                 .values((
                     supplier_quote_items::quote_id.eq(quote_id_value),
-                    supplier_quote_items::purchase_request_item_id.eq(purchase_request_item_id_value),
+                    supplier_quote_items::purchase_request_item_id
+                        .eq(purchase_request_item_id_value),
                     supplier_quote_items::unit_price_cents.eq(2400_i64),
                 ))
                 .execute(conn)?;
@@ -1219,16 +1246,15 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
 
     {
         use schema::stock_movements;
-        let exists = stock_movements::table
-            .filter(
-                stock_movements::product_id
-                    .eq(rice_product_id)
-                    .and(stock_movements::reference_note.eq(Some("seed:initial-receipt".to_string()))),
-            )
-            .select(stock_movements::id)
-            .first::<Uuid>(conn)
-            .optional()?
-            .is_some();
+        let exists =
+            stock_movements::table
+                .filter(stock_movements::product_id.eq(rice_product_id).and(
+                    stock_movements::reference_note.eq(Some("seed:initial-receipt".to_string())),
+                ))
+                .select(stock_movements::id)
+                .first::<Uuid>(conn)
+                .optional()?
+                .is_some();
         if !exists {
             diesel::insert_into(stock_movements::table)
                 .values((
@@ -1247,7 +1273,11 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
     let order_id_value = {
         use schema::orders;
         let existing = orders::table
-            .filter(orders::member_id.eq(first_member_id).and(orders::unit_id.eq(unit_id)))
+            .filter(
+                orders::member_id
+                    .eq(first_member_id)
+                    .and(orders::unit_id.eq(unit_id)),
+            )
             .select(orders::id)
             .first::<Uuid>(conn)
             .optional()?;
@@ -1673,7 +1703,8 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
         }
     }
 
-    for (notification_index, seeded_user_id) in seeded_user_ids.iter().copied().take(10).enumerate() {
+    for (notification_index, seeded_user_id) in seeded_user_ids.iter().copied().take(10).enumerate()
+    {
         use schema::notifications;
         let title_value = format!("Seed notification {}", notification_index + 1);
         let exists = notifications::table
@@ -1702,7 +1733,9 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
         }
     }
 
-    println!("Domain seed completed (unit/categories/suppliers/products/members/orders/payments/kyc/etc.)");
+    println!(
+        "Domain seed completed (unit/categories/suppliers/products/members/orders/payments/kyc/etc.)"
+    );
     Ok(())
 }
 fn main() -> SeedResult<()> {

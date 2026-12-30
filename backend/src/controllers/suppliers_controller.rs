@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
-use crate::models::supplier::{Supplier, NewSupplier};
+use crate::models::supplier::{NewSupplier, Supplier};
 use crate::repositories::container::AppContainer;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
@@ -14,36 +14,65 @@ fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
     }
 }
 
-
 #[utoipa::path(get, path = "/api/v1/admin/suppliers", tag = "suppliers", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of Supplier", body = PaginatedResponse<Supplier>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
 #[get("/suppliers")]
-pub async fn list_suppliers(ability: CurrentAbility, container: web::Data<AppContainer>, pagination: web::Query<PaginationParams>) -> AppResult<HttpResponse> {
+pub async fn list_suppliers(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    pagination: web::Query<PaginationParams>,
+) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Read, AbilityResource::Suppliers)?;
     let params = pagination.into_inner().validated();
-    let items = container.suppliers.all().await.map_err(AppError::Database)?;
+    let items = container
+        .suppliers
+        .all()
+        .await
+        .map_err(AppError::Database)?;
     let total = items.len() as i64;
-    let data = items.into_iter().skip(params.offset() as usize).take(params.limit() as usize).collect();
-    Ok(HttpResponse::Ok().json(PaginatedResponse::new(data, total, params.page, params.per_page)))
+    let data = items
+        .into_iter()
+        .skip(params.offset() as usize)
+        .take(params.limit() as usize)
+        .collect();
+    Ok(HttpResponse::Ok().json(PaginatedResponse::new(
+        data,
+        total,
+        params.page,
+        params.per_page,
+    )))
 }
-
 
 #[utoipa::path(get, path = "/api/v1/admin/suppliers/{id}", tag = "suppliers", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "Supplier found", body = Supplier), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "Supplier not found")), security(("bearer_auth" = [])))]
 #[get("/suppliers/{id}")]
-pub async fn find_supplier(ability: CurrentAbility, container: web::Data<AppContainer>, id: web::Path<Uuid>) -> AppResult<HttpResponse> {
+pub async fn find_supplier(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Read, AbilityResource::Suppliers)?;
-    let item = container.suppliers.find(&id.into_inner()).await.map_err(|e| map_db_error(e, "Supplier"))?;
+    let item = container
+        .suppliers
+        .find(&id.into_inner())
+        .await
+        .map_err(|e| map_db_error(e, "Supplier"))?;
     Ok(HttpResponse::Ok().json(item))
 }
 
-
 #[utoipa::path(post, path = "/api/v1/admin/suppliers", tag = "suppliers", request_body = NewSupplier, responses((status = 201, description = "Supplier created", body = Supplier), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
 #[post("/suppliers")]
-pub async fn create_supplier(ability: CurrentAbility, container: web::Data<AppContainer>, body: web::Json<NewSupplier>) -> AppResult<HttpResponse> {
+pub async fn create_supplier(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    body: web::Json<NewSupplier>,
+) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Create, AbilityResource::Suppliers)?;
-    let created = container.suppliers.create(&body.into_inner()).await.map_err(AppError::Database)?;
+    let created = container
+        .suppliers
+        .create(&body.into_inner())
+        .await
+        .map_err(AppError::Database)?;
     Ok(HttpResponse::Created().json(created))
 }
-
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_suppliers);

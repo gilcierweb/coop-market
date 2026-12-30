@@ -293,10 +293,7 @@ async fn build_runtime(
 }
 
 /// Spawn the WebSocket Pub/Sub listener and the audit log chain verifier.
-fn start_background_tasks(
-    state: &web::Data<AppState>,
-    container: &web::Data<AppContainer>,
-) {
+fn start_background_tasks(state: &web::Data<AppState>, container: &web::Data<AppContainer>) {
     // Start WebSocket Pub/Sub listener for distributed message delivery.
     // Uses the configured Redis URL (not a separate env lookup) and backs off
     // exponentially so a missing Redis does not spam the log forever.

@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime, Date};
+use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -66,9 +66,9 @@ mod tests {
     #[test]
     fn selects_every_column_of_surpluses() {
         use diesel::prelude::*;
-        let _select = surpluses::table.select(
-            <Surplus as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select = surpluses::table.select(<Surplus as diesel::prelude::SelectableHelper<
+            diesel::pg::Pg,
+        >>::as_select());
     }
 
     #[test]
@@ -79,5 +79,4 @@ mod tests {
         assert_eq!(SurplusStatus::ApprovedByAssembly.as_i16(), 2);
         assert_eq!(SurplusStatus::Distributed.as_i16(), 3);
     }
-
 }

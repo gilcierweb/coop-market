@@ -159,7 +159,9 @@ impl AbilityResource {
             AbilityResource::Permissions => "authorization.resources.permissions",
             AbilityResource::Products => "authorization.resources.products",
             AbilityResource::Profiles => "authorization.resources.profiles",
-            AbilityResource::PurchaseRequestItems => "authorization.resources.purchase_request_items",
+            AbilityResource::PurchaseRequestItems => {
+                "authorization.resources.purchase_request_items"
+            },
             AbilityResource::PurchaseRequests => "authorization.resources.purchase_requests",
             AbilityResource::PushDevices => "authorization.resources.push_devices",
             AbilityResource::Roles => "authorization.resources.roles",
@@ -168,7 +170,9 @@ impl AbilityResource {
             AbilityResource::SupplierQuotes => "authorization.resources.supplier_quotes",
             AbilityResource::SupplierUsers => "authorization.resources.supplier_users",
             AbilityResource::Suppliers => "authorization.resources.suppliers",
-            AbilityResource::SurplusDistributions => "authorization.resources.surplus_distributions",
+            AbilityResource::SurplusDistributions => {
+                "authorization.resources.surplus_distributions"
+            },
             AbilityResource::Surpluses => "authorization.resources.surpluses",
             AbilityResource::Units => "authorization.resources.units",
             AbilityResource::Upload => "authorization.resources.upload",

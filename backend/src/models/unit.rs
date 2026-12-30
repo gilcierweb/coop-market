@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -46,9 +46,9 @@ mod tests {
     #[test]
     fn selects_every_column_of_units() {
         use diesel::prelude::*;
-        let _select = units::table.select(
-            <Unit as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select = units::table.select(<Unit as diesel::prelude::SelectableHelper<
+            diesel::pg::Pg,
+        >>::as_select());
     }
 
     #[test]
@@ -58,5 +58,4 @@ mod tests {
         assert_eq!(UnitStatus::from_i16(2), Some(UnitStatus::Inactive));
         assert_eq!(UnitStatus::parse("inactive"), Some(UnitStatus::Inactive));
     }
-
 }

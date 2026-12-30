@@ -21,7 +21,6 @@ impl OrderItemsRepository {
 
 #[async_trait::async_trait]
 impl IOrderItemRepository for OrderItemsRepository {
-
     async fn all(&self) -> QueryResult<Vec<OrderItem>> {
         self.db
             .run(|conn| {

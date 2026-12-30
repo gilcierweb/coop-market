@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime, Date};
+use time::{Date, OffsetDateTime};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -48,9 +48,10 @@ mod tests {
     #[test]
     fn selects_every_column_of_supplier_quotes() {
         use diesel::prelude::*;
-        let _select = supplier_quotes::table.select(
-            <SupplierQuote as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select =
+            supplier_quotes::table.select(<SupplierQuote as diesel::prelude::SelectableHelper<
+                diesel::pg::Pg,
+            >>::as_select());
     }
 
     #[test]
@@ -59,5 +60,4 @@ mod tests {
         assert_eq!(SupplierQuoteStatus::Accepted.as_i16(), 3);
         assert_eq!(SupplierQuoteStatus::Rejected.as_i16(), 4);
     }
-
 }

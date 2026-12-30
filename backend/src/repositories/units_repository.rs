@@ -37,7 +37,9 @@ impl IUnitRepository for UnitsRepository {
     async fn find(&self, id: &Uuid) -> QueryResult<Unit> {
         let id = *id;
         self.db
-            .run(move |conn| Box::pin(async move { table::table.find(id).first::<Unit>(conn).await }))
+            .run(move |conn| {
+                Box::pin(async move { table::table.find(id).first::<Unit>(conn).await })
+            })
             .await
     }
 

@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -46,7 +46,7 @@ mod tests {
     fn selects_every_column_of_purchase_requests() {
         use diesel::prelude::*;
         let _select = purchase_requests::table.select(
-            <PurchaseRequest as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
+            <PurchaseRequest as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select(),
         );
     }
 
@@ -56,5 +56,4 @@ mod tests {
         assert_eq!(PurchaseRequestStatus::Received.as_i16(), 4);
         assert_eq!(PurchaseRequestStatus::Cancelled.as_i16(), 5);
     }
-
 }

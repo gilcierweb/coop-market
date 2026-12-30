@@ -21,7 +21,6 @@ impl SupplierQuotesRepository {
 
 #[async_trait::async_trait]
 impl ISupplierQuoteRepository for SupplierQuotesRepository {
-
     async fn all(&self) -> QueryResult<Vec<SupplierQuote>> {
         self.db
             .run(|conn| {

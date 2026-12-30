@@ -21,7 +21,6 @@ impl MembersRepository {
 
 #[async_trait::async_trait]
 impl IMemberRepository for MembersRepository {
-
     async fn all(&self) -> QueryResult<Vec<Member>> {
         self.db
             .run(|conn| {
@@ -38,7 +37,9 @@ impl IMemberRepository for MembersRepository {
     async fn find(&self, id: &Uuid) -> QueryResult<Member> {
         let id = *id;
         self.db
-            .run(move |conn| Box::pin(async move { table::table.find(id).first::<Member>(conn).await }))
+            .run(move |conn| {
+                Box::pin(async move { table::table.find(id).first::<Member>(conn).await })
+            })
             .await
     }
 

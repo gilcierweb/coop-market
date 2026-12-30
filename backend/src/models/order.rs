@@ -1,6 +1,6 @@
 use diesel::{Insertable, Queryable, Selectable};
 use serde::{Deserialize, Serialize};
-use time::{OffsetDateTime};
+use time::OffsetDateTime;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -56,9 +56,9 @@ mod tests {
     #[test]
     fn selects_every_column_of_orders() {
         use diesel::prelude::*;
-        let _select = orders::table.select(
-            <Order as diesel::prelude::SelectableHelper<diesel::pg::Pg>>::as_select()
-        );
+        let _select = orders::table.select(<Order as diesel::prelude::SelectableHelper<
+            diesel::pg::Pg,
+        >>::as_select());
     }
 
     #[test]
@@ -68,7 +68,10 @@ mod tests {
         assert_eq!(OrderStatus::Cancelled.as_i16(), 4);
         assert_eq!(OrderPaymentMethod::Upfront.as_i16(), 1);
         assert_eq!(OrderPaymentMethod::MutualCredit.as_i16(), 2);
-        assert_eq!(OrderPaymentMethod::parse("mutual_credit"), Some(OrderPaymentMethod::MutualCredit));
+        assert_eq!(
+            OrderPaymentMethod::parse("mutual_credit"),
+            Some(OrderPaymentMethod::MutualCredit)
+        );
     }
 
     #[test]
@@ -82,5 +85,4 @@ mod tests {
         .expect("serialize");
         assert!(value.get("total_amount_cents").is_none());
     }
-
 }

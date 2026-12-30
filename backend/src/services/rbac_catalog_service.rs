@@ -95,9 +95,18 @@ const CANONICAL_PERMISSIONS: [(&str, &str); 120] = [
     ("purchase_requests:update", "Purchase requests update"),
     ("purchase_requests:delete", "Purchase requests delete"),
     ("purchase_request_items:read", "Purchase request items read"),
-    ("purchase_request_items:create", "Purchase request items create"),
-    ("purchase_request_items:update", "Purchase request items update"),
-    ("purchase_request_items:delete", "Purchase request items delete"),
+    (
+        "purchase_request_items:create",
+        "Purchase request items create",
+    ),
+    (
+        "purchase_request_items:update",
+        "Purchase request items update",
+    ),
+    (
+        "purchase_request_items:delete",
+        "Purchase request items delete",
+    ),
     ("supplier_quotes:read", "Supplier quotes read"),
     ("supplier_quotes:create", "Supplier quotes create"),
     ("supplier_quotes:update", "Supplier quotes update"),
@@ -127,9 +136,18 @@ const CANONICAL_PERMISSIONS: [(&str, &str); 120] = [
     ("financial_entries:update", "Financial entries update"),
     ("financial_entries:delete", "Financial entries delete"),
     ("surplus_distributions:read", "Surplus distributions read"),
-    ("surplus_distributions:create", "Surplus distributions create"),
-    ("surplus_distributions:update", "Surplus distributions update"),
-    ("surplus_distributions:delete", "Surplus distributions delete"),
+    (
+        "surplus_distributions:create",
+        "Surplus distributions create",
+    ),
+    (
+        "surplus_distributions:update",
+        "Surplus distributions update",
+    ),
+    (
+        "surplus_distributions:delete",
+        "Surplus distributions delete",
+    ),
     ("stock_movements:read", "Stock movements read"),
     ("stock_movements:create", "Stock movements create"),
     ("stock_movements:update", "Stock movements update"),
@@ -309,7 +327,16 @@ const CANONICAL_ROLE_LINKS: &[(&str, &[&str])] = &[
         ],
     ),
     ("viewer", &["users:read", "profiles:read"]),
-    ("support", &["users:read", "audit_logs:read", "members:read", "orders:read", "payments:read"]),
+    (
+        "support",
+        &[
+            "users:read",
+            "audit_logs:read",
+            "members:read",
+            "orders:read",
+            "payments:read",
+        ],
+    ),
     ("customer", &["profiles:read", "profiles:update"]),
 ];
 
