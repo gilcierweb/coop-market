@@ -1768,7 +1768,7 @@ fn main() -> SeedResult<()> {
 
     // Configure faker-rust for reproducible, locale-appropriate seed data.
     FakerConfig::set_locale("pt-BR");
-    FakerConfig::set_seed(2026_12_29);
+    FakerConfig::set_seed(20_261_229);
 
     let mut seeded_user_ids: Vec<Uuid> = Vec::with_capacity(100);
     conn.transaction(|conn| {
