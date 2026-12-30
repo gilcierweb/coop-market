@@ -19,7 +19,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
-  CARGO_INCREMENTAL: 0
 
 # runs-on is deliberately `ubuntu-latest` everywhere: the label is moved by
 # GitHub to the newest Ubuntu LTS, which is exactly the policy this project
@@ -52,6 +51,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Failed or flaky test runs still persist the compiled artifacts, so
+          # the next run does not pay the cold dependency compile again.
+          save-always: true
 
       - name: Run cargo fmt
         run: cargo fmt --all -- --check
@@ -84,12 +86,22 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Failed or flaky test runs still persist the compiled artifacts, so
+          # the next run does not pay the cold dependency compile again.
+          save-always: true
 
       - name: Build backend (debug)
         run: cargo build --locked --bin backend
 
       - name: Build seed binary (debug)
         run: cargo build --locked --features seed --bin seed
+
+      - name: Upload backend binary (debug, for E2E)
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-binary
+          path: backend/target/debug/backend
+          retention-days: 1
 
       - name: Upload seed binary (debug)
         uses: actions/upload-artifact@v7
@@ -98,40 +110,10 @@ jobs:
           path: backend/target/debug/seed
           retention-days: 1
 
-  # Build release binary for E2E in PARALLEL with tests (not after)
-  backend-build-release:
-    name: Backend Build (release for E2E)
-    runs-on: ubuntu-latest
-    # Release builds run optimizations over the whole dependency tree, so
-    # they are slower than the debug job even when they share its warm cache.
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ./backend
-        shell: bash
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1
-        with:
-          toolchain: stable
-
-      - name: Cache Cargo artifacts
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-
-      - name: Build backend (release)
-        run: cargo build --locked --bin backend --release
-
-      - name: Upload backend binary
-        uses: actions/upload-artifact@v7
-        with:
-          name: backend-binary
-          path: backend/target/release/backend
-          retention-days: 1
+  # No release build job on purpose: the release profile (LTO, codegen-units = 1)
+  # recompiles the full dependency tree at roughly double the debug cost, and its
+  # only consumer was frontend-e2e, a functional test that gains nothing from
+  # optimization. E2E runs the debug binary built by backend-build-debug instead.
 
   # Unit tests (no DB needed) - run in parallel with everything else
   backend-unit-tests:
@@ -165,6 +147,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Failed or flaky test runs still persist the compiled artifacts, so
+          # the next run does not pay the cold dependency compile again.
+          save-always: true
 
       - name: Run unit tests (parallel, no DB)
         run: |
@@ -190,7 +175,6 @@ jobs:
     # this job past 15 minutes). Only the seed suite reads the feature, so the
     # other suites behave identically. A cold cache still needs headroom.
     timeout-minutes: 20
-    needs: [backend-build-debug]
     defaults:
       run:
         working-directory: ./backend
@@ -231,6 +215,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
+          # Failed or flaky test runs still persist the compiled artifacts, so
+          # the next run does not pay the cold dependency compile again.
+          save-always: true
 
       - name: Install diesel_cli (pre-built binary)
         shell: bash
@@ -366,7 +353,7 @@ jobs:
     name: Frontend E2E Tests
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    needs: [frontend-test, backend-build-debug, backend-build-release]
+    needs: [frontend-test, backend-build-debug]
     defaults:
       run:
         shell: bash
@@ -397,11 +384,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Download backend binary
+      - name: Download backend binary (debug)
         uses: actions/download-artifact@v8
         with:
           name: backend-binary
-          path: backend/target/release/
+          path: backend/target/debug/
 
       - name: Download seed binary (debug)
         uses: actions/download-artifact@v8
@@ -436,7 +423,7 @@ jobs:
 
       - name: Make binaries executable
         run: |
-          chmod +x backend/target/release/backend
+          chmod +x backend/target/debug/backend
           chmod +x backend/target/debug/seed
 
       - name: Derive ephemeral test credentials
@@ -479,7 +466,7 @@ jobs:
 
       - name: Start backend server
         run: |
-          backend/target/release/backend > backend.log 2>&1 &
+          backend/target/debug/backend > backend.log 2>&1 &
           echo "BACKEND_PID=$!" >> $GITHUB_ENV
         working-directory: ${{ github.workspace }}
         env:
@@ -534,6 +521,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         working-directory: ./frontend
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
@@ -592,7 +587,8 @@ jobs:
     name: Security Scan
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [backend-lint, backend-unit-tests, backend-integration-tests, backend-build-release, frontend-test, frontend-e2e]
+    # No needs: gitleaks scans the git history and consumes no build artifact.
+    # Running it from t=0 keeps it off the critical path.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
