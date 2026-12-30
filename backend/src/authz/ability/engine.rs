@@ -490,7 +490,10 @@ mod tests {
                 );
             }
         }
-        assert_eq!(authorities.len(), DOMAIN_RESOURCES.len() * CRUD_ACTIONS.len());
+        assert_eq!(
+            authorities.len(),
+            DOMAIN_RESOURCES.len() * CRUD_ACTIONS.len()
+        );
     }
 
     #[test]
