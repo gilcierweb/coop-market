@@ -66,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+import AppEmptyState from '~/components/admin/AppEmptyState.vue'
 defineOptions({ name: 'AdminSupplierQuoteDetailPage' })
 
 import { getAdminResourceConfig } from '~/utils/admin-resources'

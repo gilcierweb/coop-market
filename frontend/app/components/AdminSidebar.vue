@@ -156,7 +156,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useRoute, useRuntimeConfig, useLocalePath } from '#imports'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '~/stores/auth'
@@ -170,9 +170,10 @@ const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
 const localePath = useLocalePath()
 
+const mounted = ref(false)
 const appName = computed(() => runtimeConfig.public.appName || 'Rust Nuxt Boilerplate')
-const userEmail = computed(() => authStore.user?.email || t('common.emptyValue'))
-const initials = computed(() => userEmail.value.slice(0, 2).toUpperCase())
+const userEmail = computed(() => (mounted.value ? (authStore.user?.email || t('common.emptyValue')) : t('common.emptyValue')))
+const initials = computed(() => (mounted.value ? (userEmail.value.slice(0, 2).toUpperCase()) : t('common.emptyValue')))
 
 const currentSlug = computed(() => {
   const match = route.path.match(/\/admin\/([^/?#]+)/)
@@ -245,6 +246,7 @@ watch(
 )
 
 onMounted(() => {
+  mounted.value = true
   if (typeof window !== 'undefined' && window.HSStaticMethods) {
     window.HSStaticMethods.autoInit()
   }

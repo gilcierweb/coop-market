@@ -46,6 +46,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'AdminPushDevicesIndexPage' })
 
+import { h, resolveComponent } from 'vue'
 import type { DataTableColumn } from '~/types/data-table'
 import { formatCentsBRL } from '~/utils/format-money'
 
@@ -148,13 +149,28 @@ const columns = computed<DataTableColumn<Row>[]>(() => [
     enableSorting: false,
     cell: (info) => dateLabel(info.getValue()),
     meta: { align: 'left' },
-  }
+  },
+  {
+    id: 'actions',
+    header: () => t('admin.common.columns.actions'),
+    enableSorting: false,
+    cell: (info) => {
+      const row = info.row.original as Row
+      const rowId = row?.id
+      const NuxtLink = resolveComponent('NuxtLink')
+      if (!rowId) return null
+      return h('div', { class: 'flex justify-end gap-1.5' }, [
+        h(NuxtLink, { to: localePath(`/admin/push-devices/${rowId}`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.details') }, () => h('span', { class: 'icon-[tabler--eye] size-4.5' })),
+      ])
+    },
+    meta: { align: 'right' },
+  },
 ])
 
 
 function onRowClick(row: Row) {
   if (!row?.id) return
-  navigateTo(localePath('/admin/push-devices/${row.id}'))
+  navigateTo(localePath(`/admin/push-devices/${row.id}`))
 }
 
 </script>

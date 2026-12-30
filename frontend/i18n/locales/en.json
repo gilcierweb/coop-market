@@ -1764,6 +1764,7 @@
           "createdBy": "Created by",
         "limit": "Limit",
         "quote": "Quote",
+        "actions": "Actions",
           "actions": "@:common.table.actions",
           "show": "@:common.actions.show",
           "edit": "@:common.actions.edit",
@@ -2706,7 +2707,8 @@
         "purchaseRequestItem": "Request item",
         "createdBy": "Created by",
         "limit": "Limit",
-        "quote": "Quote"
+        "quote": "Quote",
+        "actions": "Actions"
       }
     }
   },

@@ -129,10 +129,15 @@ const authStore = useAuthStore()
 const localePath = useLocalePath()
 const search = useState('admin-shell-search', () => '')
 
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+})
+
 const appName = computed(() => runtimeConfig.public.appName || 'Telosync')
-const userEmail = computed(() => authStore.user?.email || t('common.emptyValue'))
-const rolesLabel = computed(() => authStore.user?.roles?.join(' / ') || 'admin')
-const initials = computed(() => userEmail.value.slice(0, 2).toUpperCase())
+const userEmail = computed(() => (mounted.value ? (authStore.user?.email || t('common.emptyValue')) : t('common.emptyValue')))
+const rolesLabel = computed(() => (mounted.value ? (authStore.user?.roles?.join(' / ') || 'admin') : 'admin'))
+const initials = computed(() => (mounted.value ? (userEmail.value.slice(0, 2).toUpperCase()) : t('common.emptyValue')))
 const displayName = computed(() => `${appName.value} Admin`)
 
 async function handleLogout() {

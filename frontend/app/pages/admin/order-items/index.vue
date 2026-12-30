@@ -49,6 +49,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'AdminOrderItemsIndexPage' })
 
+import { h, resolveComponent } from 'vue'
 import type { DataTableColumn } from '~/types/data-table'
 import { formatCentsBRL } from '~/utils/format-money'
 
@@ -152,6 +153,21 @@ const columns = computed<DataTableColumn<OrderItemRow>[]>(() => [
       return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(date)
     },
     meta: { align: 'left' },
+  },
+  {
+    id: 'actions',
+    header: () => t('admin.common.columns.actions'),
+    enableSorting: false,
+    cell: (info) => {
+      const row = info.row.original as Row
+      const parentId = row?.order_id ? String(row.order_id) : ''
+      const NuxtLink = resolveComponent('NuxtLink')
+      if (!parentId) return null
+      return h('div', { class: 'flex justify-end gap-1.5' }, [
+        h(NuxtLink, { to: localePath(`/admin/orders/${parentId}`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.columns.order') }, () => h('span', { class: 'icon-[tabler--eye] size-4.5' })),
+      ])
+    },
+    meta: { align: 'right' },
   },
 ])
 

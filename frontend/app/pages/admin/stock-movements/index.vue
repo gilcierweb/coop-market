@@ -49,6 +49,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'AdminStockMovementsIndexPage' })
 
+import { h, resolveComponent } from 'vue'
 import type { DataTableColumn } from '~/types/data-table'
 import { formatCentsBRL } from '~/utils/format-money'
 
@@ -159,7 +160,22 @@ const columns = computed<DataTableColumn<Row>[]>(() => [
     enableSorting: false,
     cell: (info) => dateLabel(info.getValue()),
     meta: { align: 'left' },
-  }
+  },
+  {
+    id: 'actions',
+    header: () => t('admin.common.columns.actions'),
+    enableSorting: false,
+    cell: (info) => {
+      const row = info.row.original as Row
+      const parentId = row?.product_id ? String(row.product_id) : ''
+      const NuxtLink = resolveComponent('NuxtLink')
+      if (!parentId) return null
+      return h('div', { class: 'flex justify-end gap-1.5' }, [
+        h(NuxtLink, { to: localePath(`/admin/products/${parentId}`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.columns.product') }, () => h('span', { class: 'icon-[tabler--eye] size-4.5' })),
+      ])
+    },
+    meta: { align: 'right' },
+  },
 ])
 
 </script>

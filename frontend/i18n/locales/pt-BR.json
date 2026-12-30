@@ -1810,6 +1810,7 @@
           "createdBy": "Criado por",
         "limit": "Limite",
         "quote": "Cotação",
+        "actions": "Ações",
           "actions": "@:common.table.actions",
           "show": "@:common.actions.show",
           "edit": "@:common.actions.edit",
@@ -2834,7 +2835,8 @@
         "purchaseRequestItem": "Item requisição",
         "createdBy": "Criado por",
         "limit": "Limite",
-        "quote": "Cotação"
+        "quote": "Cotação",
+        "actions": "Ações"
       }
     }
   },
