@@ -1,6 +1,6 @@
-# Rust + Nuxt Boilerplate
+# Cooperative Market System
 
-> **Production-ready full-stack boilerplate** - Rust (Actix Web) + Nuxt 4 with authentication, RBAC, admin panel, type-safe database layer, and modern developer experience.
+> **Production-ready full-stack cooperative market system** - Rust (Actix Web) + Nuxt 4 with RBAC, admin panel for 30 domain resources, type-safe database layer (34 tables), authentication, and modern developer experience.
 
 [![Rust](https://img.shields.io/badge/Rust-1.95-orange?logo=rust)](https://www.rust-lang.org/)
 [![Actix Web](https://img.shields.io/badge/Actix%20Web-4.14-blue)](https://actix.rs/)
@@ -359,6 +359,26 @@ All admin endpoints require JWT authentication and appropriate RBAC permissions.
 | GET | `/api/v1/admin/audit-logs` | Yes | `audit_logs:read` | List audit logs (paginated) |
 | GET | `/api/v1/admin/audit-logs/{id}` | Yes | `audit_logs:read` | Get audit log by ID |
 | POST | `/api/v1/admin/audit-logs` | Yes | `audit_logs:create` | Create audit log entry |
+| GET | `/api/v1/admin/units` | Yes | `units:read` | List cooperative units |
+| GET | `/api/v1/admin/members` | Yes | `members:read` | List cooperative members |
+| GET | `/api/v1/admin/categories` | Yes | `categories:read` | List product categories |
+| GET | `/api/v1/admin/suppliers` | Yes | `suppliers:read` | List suppliers |
+| GET | `/api/v1/admin/products` | Yes | `products:read` | List products |
+| GET | `/api/v1/admin/orders` | Yes | `orders:read` | List orders |
+| GET | `/api/v1/admin/order-items` | Yes | `order_items:read` | List order items |
+| GET | `/api/v1/admin/payments` | Yes | `payments:read` | List payments |
+| GET | `/api/v1/admin/credit-ledgers` | Yes | `credit_ledgers:read` | List credit ledgers |
+| GET | `/api/v1/admin/financial-entries` | Yes | `financial_entries:read` | List financial entries |
+| GET | `/api/v1/admin/surpluses` | Yes | `surpluses:read` | List surpluses |
+| GET | `/api/v1/admin/surplus-distributions` | Yes | `surplus_distributions:read` | List surplus distributions |
+| GET | `/api/v1/admin/purchase-requests` | Yes | `purchase_requests:read` | List purchase requests |
+| GET | `/api/v1/admin/supplier-quotes` | Yes | `supplier_quotes:read` | List supplier quotes |
+| GET | `/api/v1/admin/kyc-verifications` | Yes | `kyc_verifications:read` | List KYC verifications |
+| GET | `/api/v1/admin/kyc-documents` | Yes | `kyc_documents:read` | List KYC documents |
+| GET | `/api/v1/admin/stock-movements` | Yes | `stock_movements:read` | List stock movements |
+| GET | `/api/v1/admin/notifications` | Yes | `notifications:read` | List notifications (read-only) |
+| GET | `/api/v1/admin/push-devices` | Yes | `push_devices:read` | List push devices (read-only) |
+| GET | `/api/v1/admin/oauth-identities` | Yes | `oauth_identities:read` | List OAuth identities (read-only) |
 | POST | `/api/v1/admin/upload` | Yes | - | Upload file (multipart form-data) |
 
 ### Health & Metrics
@@ -483,6 +503,31 @@ Complete frontend route structure organized by section.
 | `/admin/audit-logs/:id` | `app/pages/admin/audit-logs/[id]/index.vue` | View audit log details |
 | `/admin/audit-logs/:id/edit` | `app/pages/admin/audit-logs/[id]/edit.vue` | Edit audit log |
 | `/admin/audit-logs/new` | `app/pages/admin/audit-logs/new.vue` | Create audit log |
+| **Domain Resources** | | |
+| `/admin/units` | `app/pages/admin/units/index.vue` | Cooperative units |
+| `/admin/members` | `app/pages/admin/members/index.vue` | Cooperative members |
+| `/admin/capital-shares` | `app/pages/admin/capital-shares/index.vue` | Capital share records |
+| `/admin/categories` | `app/pages/admin/categories/index.vue` | Product categories |
+| `/admin/suppliers` | `app/pages/admin/suppliers/index.vue` | Supplier management |
+| `/admin/supplier-users` | `app/pages/admin/supplier-users/index.vue` | Supplier users |
+| `/admin/products` | `app/pages/admin/products/index.vue` | Product catalog |
+| `/admin/orders` | `app/pages/admin/orders/index.vue` | Order management |
+| `/admin/order-items` | `app/pages/admin/order-items/index.vue` | Order line items |
+| `/admin/payments` | `app/pages/admin/payments/index.vue` | Payment records |
+| `/admin/credit-ledgers` | `app/pages/admin/credit-ledgers/index.vue` | Credit line management |
+| `/admin/financial-entries` | `app/pages/admin/financial-entries/index.vue` | Financial entries |
+| `/admin/surpluses` | `app/pages/admin/surpluses/index.vue` | Surplus calculations |
+| `/admin/surplus-distributions` | `app/pages/admin/surplus-distributions/index.vue` | Surplus distribution |
+| `/admin/purchase-requests` | `app/pages/admin/purchase-requests/index.vue` | Purchase requests |
+| `/admin/purchase-request-items` | `app/pages/admin/purchase-request-items/index.vue` | Purchase request items |
+| `/admin/supplier-quotes` | `app/pages/admin/supplier-quotes/index.vue` | Supplier quotes |
+| `/admin/supplier-quote-items` | `app/pages/admin/supplier-quote-items/index.vue` | Supplier quote items |
+| `/admin/kyc-verifications` | `app/pages/admin/kyc-verifications/index.vue` | KYC verification queue |
+| `/admin/kyc-documents` | `app/pages/admin/kyc-documents/index.vue` | KYC document storage |
+| `/admin/stock-movements` | `app/pages/admin/stock-movements/index.vue` | Inventory movements |
+| `/admin/notifications` | `app/pages/admin/notifications/index.vue` | User notifications (read-only) |
+| `/admin/push-devices` | `app/pages/admin/push-devices/index.vue` | Push notification tokens (read-only) |
+| `/admin/oauth-identities` | `app/pages/admin/oauth-identities/index.vue` | Social login identities (read-only) |
 | `/admin/:slug` | `app/pages/admin/[...slug].vue` | Catch-all for dynamic admin routes |
 
 ### Frontend Portal URL
@@ -984,6 +1029,53 @@ docker compose exec redis redis-cli -a "$REDIS_PASSWORD"              # Connect 
 | Development | 5-10 |
 | Staging | 10-20 |
 | Production | 30-100 |
+
+---
+
+## 🏪 Cooperative Market System
+
+This project is a production-ready **cooperative market system** designed for Brazilian coastal cooperatives. It implements a complete cooperative business model with member management, product catalog, orders, financial ledger, and surplus distribution.
+
+### Domain Overview
+
+The system manages 34 database tables across 8 modules:
+
+| Module | Tables | Purpose |
+|---|---|---|
+| **Identity & Access** | users, profiles, roles, permissions, api_keys, oauth_identities | Authentication, RBAC, OAuth login |
+| **Cooperativa** | units, members, capital_shares, kyc_verifications | Cooperative units and member management |
+| **Catalog** | categories, suppliers, products | Product catalog, suppliers, pricing |
+| **Orders** | orders, order_items | Member orders with price snapshots |
+| **Finance** | payments, credit_ledgers, financial_entries, surpluses | Payments, credit lines, surplus distribution |
+| **Procurement** | purchase_requests, request_items, supplier_quotes, quote_items | Bulk purchasing workflow |
+| **Notifications** | notifications, push_devices | User notifications and push tokens |
+| **Audit** | audit_logs | Tamper-proof audit trail |
+
+### Seed Data
+
+The `cargo seed` command populates the database with realistic demo data:
+
+- **1 cooperative unit**: Fortaleza (Brazil)
+- **20 product categories**: staple foods, cleaning supplies, produce, beverages, dairy, meats, frozen, personal care, pet shop, stationery, groceries, canned goods, sweets, cereals, eggs, oils, baby products, home goods, health
+- **100 products**: with realistic names, prices, discounts, and stock levels
+- **3 suppliers**: with company data, contact info, and CNPJ
+- **Multiple members**: with membership numbers, status, and linked users
+- **Orders**: with items, payments, and credit ledger entries
+- **Financial entries**: purchase receipts, credit movements, surplus distributions
+- **KYC verifications**: with document types and statuses
+
+### Domain Terms
+
+Documentation uses Portuguese terms for domain entities (e.g., "Cooperativa", "Membro", "Sobra") because the project targets Brazilian cooperative law and practice. The frontend i18n defaults to pt-BR with English translations available.
+
+### Key Invariants (Enforced in Rust)
+
+- Member status transitions (pending → active → delinquent/suspended/terminated)
+- Stock movements (append-only, no deletion)
+- Financial ledger balance checks
+- Credit limit enforcement
+- Product discount validation (15-50%)
+- Order total recalculation
 
 ---
 
