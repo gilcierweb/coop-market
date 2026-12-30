@@ -48,4 +48,4 @@ overrides:
   # landed in tar >=8. The node-pre-gyp install scripts are blocked by
   # allowBuilds above, so its tar code never runs - force the patched major.
   # Drop this override once node-pre-gyp widens its range.
-  '@mapbox/node-pre-gyp>tar': ^8.1.5
+  '@mapbox/node-pre-gyp>tar': ^8.1.9
