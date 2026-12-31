@@ -229,6 +229,27 @@ describe('backend proxy route', () => {
     expect(mocks.rawFetch).not.toHaveBeenCalled()
   })
 
+  it('forwards public portal catalog requests with the injected API key', async () => {
+    mocks.rawFetch.mockResolvedValue(
+      successfulResponse({ data: [], pagination: { total: 0 } }),
+    )
+
+    const event = {
+      context: { params: { path: 'portal/catalog/products' } },
+    }
+    await proxyHandler(event)
+
+    expect(mocks.rawFetch).toHaveBeenCalledTimes(1)
+    const [targetUrl, options] = mocks.rawFetch.mock.calls[0] as [
+      string,
+      { headers: Headers },
+    ]
+    expect(targetUrl).toBe(
+      'https://backend.example/api/v1/portal/catalog/products',
+    )
+    expect(options.headers.get('x-api-key')).toBe('test-api-key')
+  })
+
   it('returns 503 when the Render service does not finish waking up in time', async () => {
     mocks.rawFetch.mockRejectedValue(wakeupError())
 

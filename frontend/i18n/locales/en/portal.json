@@ -10,7 +10,6 @@
       "defaultUnit": "Default unit",
       "categoryLabel": "Category",
       "unitLabel": "Unit",
-      "availabilityLabel": "Availability",
       "inStock": "In stock",
       "outOfStock": "Unavailable",
       "marketPrice": "Market price",

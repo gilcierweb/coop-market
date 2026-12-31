@@ -10,7 +10,6 @@
       "defaultUnit": "Unidad predeterminada",
       "categoryLabel": "Categoría",
       "unitLabel": "Unidad",
-      "availabilityLabel": "Disponibilidad",
       "inStock": "Disponible",
       "outOfStock": "No disponible",
       "marketPrice": "Precio de mercado",

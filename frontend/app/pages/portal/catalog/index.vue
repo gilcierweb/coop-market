@@ -95,7 +95,7 @@
         <NuxtLink
           v-for="product in products"
           :key="product.id"
-          :to="`/portal/catalog/${product.id}`"
+          :to="localePath(`/portal/catalog/${product.id}`)"
           class="card card-compact group overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
         >
           <figure class="flex h-36 items-center justify-center bg-base-200">
@@ -177,6 +177,7 @@ definePageMeta({ layout: 'portal' })
 
 const PAGE_SIZE = 12
 
+const localePath = useLocalePath()
 const { formatCents } = useFormatters()
 
 const searchInput = ref('')

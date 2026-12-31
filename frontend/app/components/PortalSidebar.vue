@@ -31,7 +31,7 @@
         <ul class="menu menu-sm gap-1">
           <li v-for="item in items" :key="item.to">
             <NuxtLink
-              :to="item.to"
+              :to="localePath(item.to)"
               class="inline-flex items-center gap-2"
               :class="isActive(item.to) ? 'menu-active' : ''"
               @click="sidebarOpen = false"
@@ -48,6 +48,7 @@
 
 <script setup lang="ts">
 const { t } = useI18n()
+const localePath = useLocalePath()
 const runtimeConfig = useRuntimeConfig()
 const route = useRoute()
 const sidebarState = useState('portal-sidebar-open', () => false)

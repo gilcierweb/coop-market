@@ -11,6 +11,9 @@ const PUBLIC_ROUTES = [
   '/auth/magic-link-verify',
   '/terms',
   '/privacy',
+  // Public storefront catalog; the prefix matcher also covers the detail
+  // route /portal/catalog/:id. Member-only portal areas stay protected.
+  '/portal/catalog',
 ]
 
 const AUTH_ONLY_PAGES = [

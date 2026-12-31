@@ -18,7 +18,16 @@ import {
 } from '~~/server/utils/proxy'
 
 /** First path segments the SPA legitimately proxies to the backend. */
-const PROXIED_FIRST_SEGMENTS = new Set(['auth', 'admin', 'profile', 'health'])
+const PROXIED_FIRST_SEGMENTS = new Set([
+  'auth',
+  'admin',
+  'profile',
+  'health',
+  // Public member storefront (catalog). Protected member routes under the
+  // same segment still require their JWT at the backend; the proxy only
+  // injects the application API key.
+  'portal',
+])
 
 export default defineEventHandler(async (event) => {
   const { backendApiBases, backendApiKey } = requireBackendProxyConfig(event)

@@ -1,7 +1,7 @@
 <template>
   <section class="space-y-6">
     <NuxtLink
-      to="/portal/catalog"
+      :to="localePath('/portal/catalog')"
       class="btn btn-ghost btn-sm -ml-2"
     >
       <span class="icon-[tabler--arrow-left] size-4"></span>
@@ -24,7 +24,7 @@
       <p class="mx-auto mt-2 max-w-md text-sm text-base-content/65">
         {{ $t('portal.catalog.notFoundDescription') }}
       </p>
-      <NuxtLink to="/portal/catalog" class="btn btn-primary btn-sm mt-5">
+      <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-primary btn-sm mt-5">
         {{ $t('portal.catalog.backToCatalog') }}
       </NuxtLink>
     </div>
@@ -34,7 +34,7 @@
       class="rounded-box border border-error/30 bg-error/5 p-10 text-center"
     >
       <p class="text-sm text-error">{{ $t('portal.catalog.loadError') }}</p>
-      <NuxtLink to="/portal/catalog" class="btn btn-ghost btn-sm mt-4">
+      <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-ghost btn-sm mt-4">
         {{ $t('portal.catalog.backToCatalog') }}
       </NuxtLink>
     </div>
