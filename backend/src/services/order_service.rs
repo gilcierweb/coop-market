@@ -15,7 +15,7 @@ use uuid::Uuid;
 
 use crate::DBPool;
 use crate::DbPoolExt;
-use crate::db::schema::{members, order_items, orders, products};
+use crate::db::schema::{financial_entries, members, order_items, orders, products};
 use crate::errors::{AppError, AppResult};
 use crate::models::financial_entry::FinancialEntryType;
 use crate::models::member::Member;
@@ -24,7 +24,7 @@ use crate::models::order_item::{NewOrderItem, OrderItem};
 use crate::models::product::{Product, ProductStatus};
 use crate::models::stock_movement::StockMovementType;
 use crate::services::inventory_service::record_movement_on_conn;
-use crate::services::mutual_credit_service::post_normal_on_conn;
+use crate::services::mutual_credit_service::{post_normal_on_conn, reverse_on_conn};
 
 /// One requested line: a product and a positive quantity.
 #[derive(Debug, Clone)]
@@ -172,6 +172,115 @@ impl OrderService {
                         order,
                         items: persisted_items,
                     })
+                })
+            })
+            .await
+    }
+
+    /// Cancels an open order before pickup: returns reserved stock and, for
+    /// mutual-credit orders, reverses the purchase debit. The compensation
+    /// shares the cancellation transaction, so a failed reversal leaves the
+    /// order open.
+    pub async fn cancel_order(&self, order_id: Uuid, created_by: Uuid) -> AppResult<Order> {
+        self.db
+            .run_transaction(move |conn| {
+                Box::pin(async move {
+                    let order = orders::table
+                        .find(order_id)
+                        .for_update()
+                        .first::<Order>(conn)
+                        .await
+                        .map_err(|error| AppError::from_diesel(error, "Order"))?;
+
+                    if order.status != OrderStatus::Open {
+                        return Err(AppError::Validation(
+                            "only open orders can be cancelled".to_string(),
+                        ));
+                    }
+
+                    let items = order_items::table
+                        .filter(order_items::order_id.eq(order_id))
+                        .load::<OrderItem>(conn)
+                        .await?;
+
+                    for item in &items {
+                        record_movement_on_conn(
+                            conn,
+                            item.product_id,
+                            StockMovementType::OrderReleased,
+                            item.quantity,
+                            Some(order_id),
+                            None,
+                            created_by,
+                            Some("order cancelled".to_string()),
+                        )
+                        .await?;
+                    }
+
+                    if order.payment_method == OrderPaymentMethod::MutualCredit {
+                        let debit = financial_entries::table
+                            .filter(financial_entries::order_id.eq(order_id))
+                            .filter(
+                                financial_entries::entry_type
+                                    .eq(FinancialEntryType::PurchaseDebit.as_i16()),
+                            )
+                            .first::<crate::models::financial_entry::FinancialEntry>(conn)
+                            .await
+                            .map_err(|error| AppError::from_diesel(error, "FinancialEntry"))?;
+
+                        reverse_on_conn(
+                            conn,
+                            debit.id,
+                            created_by,
+                            Some("order cancelled".to_string()),
+                        )
+                        .await?;
+                    }
+
+                    let cancelled = diesel::update(orders::table.find(order_id))
+                        .set((
+                            orders::status.eq(OrderStatus::Cancelled),
+                            orders::updated_at.eq(OffsetDateTime::now_utc()),
+                        ))
+                        .returning(Order::as_returning())
+                        .get_result(conn)
+                        .await?;
+
+                    Ok(cancelled)
+                })
+            })
+            .await
+    }
+
+    /// Marks an open/confirmed order as picked up. Stock was already reserved
+    /// at placement, so pickup only advances the state.
+    pub async fn mark_picked_up(&self, order_id: Uuid) -> AppResult<Order> {
+        self.db
+            .run_transaction(move |conn| {
+                Box::pin(async move {
+                    let order = orders::table
+                        .find(order_id)
+                        .for_update()
+                        .first::<Order>(conn)
+                        .await
+                        .map_err(|error| AppError::from_diesel(error, "Order"))?;
+
+                    if !matches!(order.status, OrderStatus::Open | OrderStatus::Confirmed) {
+                        return Err(AppError::Validation(
+                            "only open or confirmed orders can be picked up".to_string(),
+                        ));
+                    }
+
+                    let updated = diesel::update(orders::table.find(order_id))
+                        .set((
+                            orders::status.eq(OrderStatus::PickedUp),
+                            orders::updated_at.eq(OffsetDateTime::now_utc()),
+                        ))
+                        .returning(Order::as_returning())
+                        .get_result(conn)
+                        .await?;
+
+                    Ok(updated)
                 })
             })
             .await

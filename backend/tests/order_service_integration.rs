@@ -14,7 +14,7 @@ use backend::config::test_config::test_config;
 use backend::models::category::NewCategory;
 use backend::models::credit_ledger::NewCreditLedger;
 use backend::models::member::{MemberStatus, NewMember};
-use backend::models::order::OrderPaymentMethod;
+use backend::models::order::{OrderPaymentMethod, OrderStatus};
 use backend::models::product::{NewProduct, Product, ProductStatus, UnitOfMeasure};
 use backend::models::unit::{NewUnit, UnitStatus};
 use backend::security::SecurityService;
@@ -366,6 +366,90 @@ async fn mutual_credit_order_within_limit_debits_the_ledger() {
     assert_eq!(placement.order.total_amount_cents, 800);
     assert_eq!(fixture.ledger_balance().await, -800);
     assert_eq!(fixture.financial_entry_count().await, 1);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn cancel_returns_stock_reverses_credit_and_cannot_cancel_twice() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 5).await;
+
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::MutualCredit,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 2,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("order placed");
+
+    assert_eq!(fixture.stock_of(product.id).await, 3);
+    assert_eq!(fixture.ledger_balance().await, -1600);
+
+    let cancelled = fixture
+        .service()
+        .cancel_order(placement.order.id, fixture.user_id)
+        .await
+        .expect("cancel");
+    assert_eq!(cancelled.status, OrderStatus::Cancelled);
+    assert_eq!(fixture.stock_of(product.id).await, 5, "stock is returned");
+    assert_eq!(
+        fixture.ledger_balance().await,
+        0,
+        "credit debit is reversed"
+    );
+    assert_eq!(
+        fixture.financial_entry_count().await,
+        2,
+        "debit plus reversal are stored"
+    );
+
+    let second_cancel = fixture
+        .service()
+        .cancel_order(placement.order.id, fixture.user_id)
+        .await;
+    assert!(
+        second_cancel.is_err(),
+        "a cancelled order cannot cancel again"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn picked_up_order_advances_state_and_rejects_double_pickup() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 5).await;
+
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("order placed");
+
+    let picked_up = fixture
+        .service()
+        .mark_picked_up(placement.order.id)
+        .await
+        .expect("pickup");
+    assert_eq!(picked_up.status, OrderStatus::PickedUp);
+
+    let again = fixture.service().mark_picked_up(placement.order.id).await;
+    assert!(again.is_err(), "a picked-up order cannot transition again");
 
     fixture.cleanup().await;
 }

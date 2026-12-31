@@ -137,63 +137,12 @@ impl MutualCreditService {
     ) -> AppResult<PostedEntry> {
         self.db
             .run_transaction(move |conn| {
-                Box::pin(async move {
-                    let original = financial_entries::table
-                        .find(original_entry_id)
-                        .first::<FinancialEntry>(conn)
-                        .await
-                        .map_err(|error| AppError::from_diesel(error, "FinancialEntry"))?;
-
-                    if original.entry_type == FinancialEntryType::Reversal {
-                        return Err(AppError::Validation(
-                            "a reversal cannot be reversed".to_string(),
-                        ));
-                    }
-
-                    let already_reversed = financial_entries::table
-                        .filter(financial_entries::reverses_entry_id.eq(original_entry_id))
-                        .first::<FinancialEntry>(conn)
-                        .await
-                        .optional()?;
-                    if already_reversed.is_some() {
-                        return Err(AppError::Conflict(
-                            "financial entry already reversed".to_string(),
-                        ));
-                    }
-
-                    let ledger = lock_ledger(conn, original.member_id).await?;
-
-                    let reversal_entry = NewFinancialEntry {
-                        member_id: original.member_id,
-                        order_id: original.order_id,
-                        payment_id: original.payment_id,
-                        surplus_id: original.surplus_id,
-                        reverses_entry_id: Some(original.id),
-                        entry_type: FinancialEntryType::Reversal,
-                        amount_cents: original.amount_cents,
-                        reference_note,
-                        created_by,
-                    };
-                    let entry = diesel::insert_into(financial_entries::table)
-                        .values(&reversal_entry)
-                        .returning(FinancialEntry::as_returning())
-                        .get_result(conn)
-                        .await?;
-
-                    let delta = entry
-                        .balance_delta_cents(Some(original.entry_type))
-                        .ok_or_else(|| {
-                            AppError::Internal("reversal has no balance delta".to_string())
-                        })?;
-                    let new_balance = ledger.balance_cents + delta;
-                    ensure_within_limit(&ledger, new_balance)?;
-
-                    let updated = update_balance(conn, ledger.id, new_balance).await?;
-                    Ok(PostedEntry {
-                        entry,
-                        ledger: updated,
-                    })
-                })
+                Box::pin(reverse_on_conn(
+                    conn,
+                    original_entry_id,
+                    created_by,
+                    reference_note,
+                ))
             })
             .await
     }
@@ -292,6 +241,68 @@ pub(crate) async fn post_normal_on_conn(
     let delta = entry
         .balance_delta_cents(None)
         .ok_or_else(|| AppError::Internal("entry has no balance delta".to_string()))?;
+    let new_balance = ledger.balance_cents + delta;
+    ensure_within_limit(&ledger, new_balance)?;
+
+    let updated = update_balance(conn, ledger.id, new_balance).await?;
+    Ok(PostedEntry {
+        entry,
+        ledger: updated,
+    })
+}
+
+/// Reversal core on a caller-provided connection, used by order cancellation.
+pub(crate) async fn reverse_on_conn(
+    conn: &mut diesel_async::AsyncPgConnection,
+    original_entry_id: Uuid,
+    created_by: Uuid,
+    reference_note: Option<String>,
+) -> AppResult<PostedEntry> {
+    let original = financial_entries::table
+        .find(original_entry_id)
+        .first::<FinancialEntry>(conn)
+        .await
+        .map_err(|error| AppError::from_diesel(error, "FinancialEntry"))?;
+
+    if original.entry_type == FinancialEntryType::Reversal {
+        return Err(AppError::Validation(
+            "a reversal cannot be reversed".to_string(),
+        ));
+    }
+
+    let already_reversed = financial_entries::table
+        .filter(financial_entries::reverses_entry_id.eq(original_entry_id))
+        .first::<FinancialEntry>(conn)
+        .await
+        .optional()?;
+    if already_reversed.is_some() {
+        return Err(AppError::Conflict(
+            "financial entry already reversed".to_string(),
+        ));
+    }
+
+    let ledger = lock_ledger(conn, original.member_id).await?;
+
+    let reversal_entry = NewFinancialEntry {
+        member_id: original.member_id,
+        order_id: original.order_id,
+        payment_id: original.payment_id,
+        surplus_id: original.surplus_id,
+        reverses_entry_id: Some(original.id),
+        entry_type: FinancialEntryType::Reversal,
+        amount_cents: original.amount_cents,
+        reference_note,
+        created_by,
+    };
+    let entry = diesel::insert_into(financial_entries::table)
+        .values(&reversal_entry)
+        .returning(FinancialEntry::as_returning())
+        .get_result(conn)
+        .await?;
+
+    let delta = entry
+        .balance_delta_cents(Some(original.entry_type))
+        .ok_or_else(|| AppError::Internal("reversal has no balance delta".to_string()))?;
     let new_balance = ledger.balance_cents + delta;
     ensure_within_limit(&ledger, new_balance)?;
 
