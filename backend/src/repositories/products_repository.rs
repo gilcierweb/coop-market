@@ -1,12 +1,12 @@
 use diesel::QueryResult;
-use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
+use diesel::{ExpressionMethods, PgTextExpressionMethods, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use uuid::Uuid;
 
 use crate::DBPool;
 use crate::DbPoolExt;
 use crate::db::schema::products as table;
-use crate::models::product::{NewProduct, Product};
+use crate::models::product::{NewProduct, Product, ProductStatus};
 pub use crate::repositories::traits::products_trait::IProductRepository;
 
 pub struct ProductsRepository {
@@ -53,6 +53,56 @@ impl IProductRepository for ProductsRepository {
                         .order(table::name.asc())
                         .load::<Product>(conn)
                         .await
+                })
+            })
+            .await
+    }
+
+    async fn search_catalog(
+        &self,
+        unit_id: Option<Uuid>,
+        category_id: Option<Uuid>,
+        search: Option<String>,
+        limit: i64,
+        offset: i64,
+    ) -> QueryResult<(Vec<Product>, i64)> {
+        let active_status = ProductStatus::Active.as_i16();
+        let search_term = search
+            .map(|term| term.trim().to_string())
+            .filter(|term| !term.is_empty());
+
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    // A fresh boxed query per execution: count and page cannot
+                    // share one consumed statement. The filters are identical,
+                    // so the pagination metadata describes the page rows.
+                    let filtered = || {
+                        let mut query = table::table
+                            .into_boxed()
+                            .filter(table::status.eq(active_status));
+
+                        if let Some(unit) = unit_id {
+                            query = query.filter(table::unit_id.eq(unit));
+                        }
+                        if let Some(category) = category_id {
+                            query = query.filter(table::category_id.eq(category));
+                        }
+                        if let Some(term) = search_term.as_deref() {
+                            query = query.filter(table::name.ilike(format!("%{term}%")));
+                        }
+                        query
+                    };
+
+                    let total: i64 = filtered().count().get_result(conn).await?;
+                    let items = filtered()
+                        .order(table::name.asc())
+                        .limit(limit)
+                        .offset(offset)
+                        .load::<Product>(conn)
+                        .await?;
+
+                    Ok((items, total))
                 })
             })
             .await

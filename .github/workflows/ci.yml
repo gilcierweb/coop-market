@@ -241,6 +241,7 @@ jobs:
               - user_roles_api_integration
               - admin_search_sort_integration
               - api_key_integration
+              - portal_catalog_integration
           - leg: ws-session
             run_rollback_cycle: false
             suites:
