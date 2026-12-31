@@ -344,6 +344,17 @@ Complete API endpoint reference with authentication requirements and description
 | POST | `/api/v1/auth/2fa/disable` | Yes | Disable TOTP 2FA with verification code |
 | POST | `/api/v1/auth/change-password` | Yes | Change password (requires current password) |
 
+### Portal Catalog (Public)
+
+Read-only storefront catalog for visitors and members. These routes stay behind the application `X-API-Key` check and rate limiting, but require no user JWT. Product responses use a safe projection that omits the supplier, minimum stock and exact stock quantity.
+
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| GET | `/api/v1/portal/catalog/units` | No (API key) | List active cooperative units |
+| GET | `/api/v1/portal/catalog/categories` | No (API key) | List product categories |
+| GET | `/api/v1/portal/catalog/products` | No (API key) | List active products; filters `unit_id`, `category_id`, `search`, `page`, `per_page` |
+| GET | `/api/v1/portal/catalog/products/{id}` | No (API key) | Get one active product; inactive or missing ids return 404 |
+
 ### Admin
 
 All admin endpoints require JWT authentication and appropriate RBAC permissions.
@@ -482,6 +493,8 @@ Complete frontend route structure organized by section.
 |-------|-----------|-------------|
 | `/portal` | `app/pages/portal/index.vue` | Portal index / dashboard redirect |
 | `/portal/dashboard` | `app/pages/portal/dashboard.vue` | User dashboard |
+| `/portal/catalog` | `app/pages/portal/catalog/index.vue` | Public product catalog with search, filters and pagination |
+| `/portal/catalog/:id` | `app/pages/portal/catalog/[id].vue` | Product detail with member and market prices |
 | `/portal/support` | `app/pages/portal/support/index.vue` | Support tickets / help center |
 
 ### Admin Panel
