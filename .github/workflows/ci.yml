@@ -77,8 +77,9 @@ jobs:
     runs-on: ubuntu-latest
     # Compiles the workspace from a cold cache whenever a dependency or
     # feature changes (which invalidates the Cargo cache), and on the shared
-    # 8-minute budget that cancelled this job before. Keep it wide.
-    timeout-minutes: 15
+    # A cold run measured 14 minutes. Keep the budget wide enough that a cold
+    # run finishes and persists its cache instead of being cancelled.
+    timeout-minutes: 20
     env:
       # One shared sccache entry feeds every backend job: identical rustc
       # invocations (same flags, same lockfile) hit across jobs and runs
@@ -139,7 +140,11 @@ jobs:
   backend-unit-tests:
     name: Backend Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A cold run measured 15+ minutes and GitHub's timeout cancellation kills
+    # the cache-save step, which would leave this job cold on every future
+    # run (it never saved its cache in the d9bda83 run for exactly this
+    # reason). Give it headroom to finish once and persist its base.
+    timeout-minutes: 25
     env:
       # One shared sccache entry feeds every backend job: identical rustc
       # invocations (same flags, same lockfile) hit across jobs and runs
@@ -295,6 +300,10 @@ jobs:
           # Failed or flaky test runs still persist the compiled artifacts, so
           # the next run does not pay the cold dependency compile again.
           save-always: true
+          # Matrix legs share the automatic cache key; this distinguishes them
+          # so each leg persists its own linked test binaries instead of only
+          # the first leg to finish owning one shared entry.
+          key: ${{ matrix.leg }}
 
       - name: Setup shared sccache
         uses: ./.github/actions/setup-sccache

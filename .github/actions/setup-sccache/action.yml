@@ -33,6 +33,11 @@ runs:
       uses: actions/cache@v4
       with:
         path: ${{ github.workspace }}/.sccache
-        key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}
+        # Per-commit key so every run adds its compilations to the shared
+        # entry: with a stable key the cache freezes at whichever job finishes
+        # first (the lint job saves only check artifacts, useless to builds)
+        # and all later saves are skipped. restore-keys matches on OS only, so
+        # unchanged crates still hit across lockfile changes.
+        key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}
         restore-keys: |
           sccache-${{ runner.os }}-
