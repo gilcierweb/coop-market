@@ -33,6 +33,13 @@ jobs:
     name: Backend Lint (fmt + clippy)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # One shared sccache entry feeds every backend job: identical rustc
+      # invocations (same flags, same lockfile) hit across jobs and runs
+      # instead of recompiling the dependency tree per job.
+      RUSTC_WRAPPER: sccache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
     defaults:
       run:
         working-directory: ./backend
@@ -55,6 +62,9 @@ jobs:
           # the next run does not pay the cold dependency compile again.
           save-always: true
 
+      - name: Setup shared sccache
+        uses: ./.github/actions/setup-sccache
+
       - name: Run cargo fmt
         run: cargo fmt --all -- --check
 
@@ -69,6 +79,13 @@ jobs:
     # feature changes (which invalidates the Cargo cache), and on the shared
     # 8-minute budget that cancelled this job before. Keep it wide.
     timeout-minutes: 15
+    env:
+      # One shared sccache entry feeds every backend job: identical rustc
+      # invocations (same flags, same lockfile) hit across jobs and runs
+      # instead of recompiling the dependency tree per job.
+      RUSTC_WRAPPER: sccache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
     defaults:
       run:
         working-directory: ./backend
@@ -89,6 +106,9 @@ jobs:
           # Failed or flaky test runs still persist the compiled artifacts, so
           # the next run does not pay the cold dependency compile again.
           save-always: true
+
+      - name: Setup shared sccache
+        uses: ./.github/actions/setup-sccache
 
       - name: Build backend (debug)
         run: cargo build --locked --bin backend
@@ -120,6 +140,13 @@ jobs:
     name: Backend Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # One shared sccache entry feeds every backend job: identical rustc
+      # invocations (same flags, same lockfile) hit across jobs and runs
+      # instead of recompiling the dependency tree per job.
+      RUSTC_WRAPPER: sccache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
     defaults:
       run:
         working-directory: ./backend
@@ -151,6 +178,9 @@ jobs:
           # the next run does not pay the cold dependency compile again.
           save-always: true
 
+      - name: Setup shared sccache
+        uses: ./.github/actions/setup-sccache
+
       - name: Run unit tests (parallel, no DB)
         run: |
           cargo test --locked --lib --bins \
@@ -160,21 +190,68 @@ jobs:
             --test health_integration \
             --test migration_rollback \
             --test rate_limit_integration \
+            --test serialization_rfc3339 \
             -- --test-threads=4 --skip live_migration_rollback_cycle
         env:
           REDIS_URL: redis://localhost:6379
 
-  # Integration tests (with DB) - run sequentially
+  # Integration tests (with DB), split into three parallel legs. Each leg gets
+  # its own database service and compiles only its own test binaries. Suites
+  # keep their documented order inside a leg: auth feeds the handler authz
+  # suite, the seed suite populates the catalog the RBAC suites read, and the
+  # permissions suite deletes rows the catalog suite re-seeds. The split was
+  # validated suite by suite against fresh databases. Legs are short enough to
+  # finish: the old single job kept hitting its 20-minute timeout, which meant
+  # it never saved its cache and started cold every run.
   backend-integration-tests:
-    name: Backend Integration Tests
+    name: Backend Integration (${{ matrix.leg }})
     runs-on: ubuntu-latest
-    # Compiles the test binaries, runs a migration rollback cycle, migrates and
-    # seeds, then the auth cycle. Every cargo invocation carries --features
-    # seed so the whole graph is compiled once: flipping the feature mid-job
-    # recompiled the crate from scratch at the seed step (which is what pushed
-    # this job past 15 minutes). Only the seed suite reads the feature, so the
-    # other suites behave identically. A cold cache still needs headroom.
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: auth-core
+            run_rollback_cycle: true
+            suites:
+              - auth_integration
+              - handler_authorization_integration
+              - seed_convergence_integration
+              - rbac_grants_integration
+              - auth_me_integration
+              - token_revocation_integration
+              - refresh_reuse_integration
+              - audit_log_chain_integration
+              - seed_guard_integration
+          - leg: catalog-rbac
+            run_rollback_cycle: false
+            suites:
+              - seed_convergence_integration
+              - profile_self_service_integration
+              - register_role_integration
+              - register_abuse_integration
+              - permissions_api_integration
+              - rbac_catalog_migration
+              - roles_permissions_api_integration
+              - user_roles_api_integration
+              - admin_search_sort_integration
+              - api_key_integration
+          - leg: ws-session
+            run_rollback_cycle: false
+            suites:
+              - seed_convergence_integration
+              - ws_redis_state_integration
+              - ws_handshake_revocation_integration
+              - cleanup_refresh_tokens_integration
+              - api_key_repository_integration
+              - users_repository_integration
+    env:
+      # One shared sccache entry feeds every backend job: identical rustc
+      # invocations (same flags, same lockfile) hit across jobs and runs
+      # instead of recompiling the dependency tree per job.
+      RUSTC_WRAPPER: sccache
+      SCCACHE_DIR: ${{ github.workspace }}/.sccache
+      SCCACHE_CACHE_SIZE: 2G
     defaults:
       run:
         working-directory: ./backend
@@ -219,6 +296,9 @@ jobs:
           # the next run does not pay the cold dependency compile again.
           save-always: true
 
+      - name: Setup shared sccache
+        uses: ./.github/actions/setup-sccache
+
       - name: Install diesel_cli (pre-built binary)
         shell: bash
         run: |
@@ -244,68 +324,36 @@ jobs:
           rm -rf "$TMPDIR"
           diesel --version
 
-      - name: Compile test binaries once
-        # The lib is built in the test profile a single time here, already
-        # with the seed feature on. Every suite below then runs with the same
-        # flags so the binaries are reused instead of recompiled: cargo keys
-        # its cache on the feature set, so a step without the flag would
-        # trigger a full rebuild of the crate mid-job.
-        run: cargo test --locked --features seed --no-run
+      - name: Compile this leg's test binaries
+        # Every cargo invocation carries --features seed so the whole graph is
+        # compiled once per leg: flipping the feature mid-job would recompile
+        # the crate from scratch. The auth-core leg also compiles the
+        # migration_rollback binary its rollback-cycle step runs below.
+        run: cargo test --locked --features seed --no-run --test ${{ join(matrix.suites, ' --test ') }}${{ matrix.run_rollback_cycle && ' --test migration_rollback' || '' }}
 
       - name: Run migration rollback test (clean DB)
+        if: matrix.run_rollback_cycle
         run: cargo test --locked --features seed --test migration_rollback live_migration_rollback_cycle -- --test-threads=1
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
 
-      - name: Reset database schema after rollback test
-        run: psql postgres://postgres:postgres@localhost:5432/test_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-
-      - name: Run diesel migrations
-        run: diesel migration run --database-url postgres://postgres:postgres@localhost:5432/test_db
-
-      - name: Run auth cycle tests (auth + handler authz + seed convergence)
-        # These three run in order on the same database: auth registers
-        # subjects, handler authz reads them, seed convergence populates
-        # the catalog. Combined to avoid per-invocation cargo overhead.
+      - name: Reset schema and apply migrations
         run: |
-          cargo test --locked --features seed --test auth_integration -- --test-threads=1
-          cargo test --locked --features seed --test handler_authorization_integration -- --test-threads=1
-          cargo test --locked --features seed --test seed_convergence_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
+          psql postgres://postgres:postgres@localhost:5432/test_db -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+          diesel migration run --database-url postgres://postgres:postgres@localhost:5432/test_db
 
-      - name: Run catalog-dependent tests (rbac, auth_me, profile, register)
+      - name: Run this leg's suites (sequential, shared database)
+        # One cargo invocation per suite, in matrix order: the suites share one
+        # database and document ordering constraints between them. The group
+        # markers keep each suite's log collapsible and attributable.
         run: |
-          cargo test --locked --features seed --test rbac_grants_integration -- --test-threads=1
-          cargo test --locked --features seed --test auth_me_integration -- --test-threads=1
-          cargo test --locked --features seed --test profile_self_service_integration -- --test-threads=1
-          cargo test --locked --features seed --test register_role_integration -- --test-threads=1
-          cargo test --locked --features seed --test register_abuse_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run session and WebSocket tests
-        run: |
-          cargo test --locked --features seed --test token_revocation_integration -- --test-threads=1
-          cargo test --locked --features seed --test ws_redis_state_integration -- --test-threads=1
-          cargo test --locked --features seed --test ws_handshake_revocation_integration -- --test-threads=1
-          cargo test --locked --test cleanup_refresh_tokens_integration -- --test-threads=1
-          cargo test --locked --features seed --test refresh_reuse_integration -- --test-threads=1
-        env:
-          DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
-
-      - name: Run audit and permissions admin tests
-        run: |
-          cargo test --locked --features seed --test audit_log_chain_integration -- --test-threads=1
-          cargo test --locked --features seed --test permissions_api_integration -- --test-threads=1
-          cargo test --locked --features seed --test rbac_catalog_migration -- --test-threads=1
-          cargo test --locked --features seed --test roles_permissions_api_integration -- --test-threads=1
-          cargo test --locked --features seed --test user_roles_api_integration -- --test-threads=1
-          cargo test --locked --features seed --test admin_search_sort_integration -- --test-threads=1
+          set -euo pipefail
+          for suite in ${{ join(matrix.suites, ' ') }}; do
+            echo "::group::$suite"
+            cargo test --locked --features seed --test "$suite" -- --test-threads=1
+            echo "::endgroup::"
+          done
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
