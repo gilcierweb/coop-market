@@ -275,3 +275,31 @@ export interface OAuthIdentity {
   created_at: string
   updated_at: string
 }
+
+// Public portal catalog. This is the safe projection of Product served without
+// an admin session: it omits supplier, minimum stock and exact stock quantity.
+export interface CatalogProduct {
+  id: string
+  unit_id: string
+  category_id: string
+  name: string
+  unit_of_measure: UnitOfMeasure
+  market_price_cents: number
+  member_price_cents: number | null
+  discount_percent: number
+  available: boolean
+}
+
+export interface CatalogPagination {
+  page: number
+  per_page: number
+  total: number
+  total_pages: number
+  has_next: boolean
+  has_prev: boolean
+}
+
+export interface CatalogProductPage {
+  data: CatalogProduct[]
+  pagination: CatalogPagination
+}

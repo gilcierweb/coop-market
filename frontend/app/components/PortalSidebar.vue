@@ -61,10 +61,11 @@ const sidebarOpen = computed({
   },
 })
 
-const items = [
-  { to: '/portal/dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-  { to: '/portal/support', label: 'Suporte', icon: 'message-circle-exclamation' },
-]
+const items = computed(() => [
+  { to: '/portal/dashboard', label: t('portal.navbar.dashboard'), icon: 'layout-dashboard' },
+  { to: '/portal/catalog', label: t('portal.navbar.catalog'), icon: 'package' },
+  { to: '/portal/support', label: t('portal.navbar.support'), icon: 'message-circle-exclamation' },
+])
 
 function isActive(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`)
