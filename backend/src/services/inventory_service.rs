@@ -122,54 +122,16 @@ impl InventoryService {
 
         self.db
             .run_transaction(move |conn| {
-                Box::pin(async move {
-                    let product = products::table
-                        .find(product_id)
-                        .for_update()
-                        .first::<Product>(conn)
-                        .await
-                        .map_err(|error| AppError::from_diesel(error, "Product"))?;
-
-                    let new_movement = NewStockMovement {
-                        product_id,
-                        movement_type,
-                        quantity,
-                        order_id,
-                        purchase_request_id,
-                        reference_note,
-                        created_by,
-                    };
-                    let movement = diesel::insert_into(stock_movements::table)
-                        .values(&new_movement)
-                        .returning(StockMovement::as_returning())
-                        .get_result(conn)
-                        .await?;
-
-                    let new_quantity = product.stock_quantity + movement.delta_quantity();
-                    if new_quantity < 0 {
-                        return Err(AppError::Validation(
-                            "insufficient stock for the requested quantity".to_string(),
-                        ));
-                    }
-
-                    let updated_product = diesel::update(products::table.find(product_id))
-                        .set((
-                            products::stock_quantity.eq(new_quantity),
-                            products::updated_at.eq(OffsetDateTime::now_utc()),
-                        ))
-                        .returning(Product::as_returning())
-                        .get_result(conn)
-                        .await?;
-
-                    let below_minimum =
-                        updated_product.stock_quantity < updated_product.min_stock_quantity;
-
-                    Ok(StockMovementResult {
-                        movement,
-                        product: updated_product,
-                        below_minimum,
-                    })
-                })
+                Box::pin(record_movement_on_conn(
+                    conn,
+                    product_id,
+                    movement_type,
+                    quantity,
+                    order_id,
+                    purchase_request_id,
+                    created_by,
+                    reference_note,
+                ))
             })
             .await
     }
@@ -198,4 +160,65 @@ impl InventoryService {
             .await
             .map_err(AppError::Database)
     }
+}
+
+/// Movement core that runs on a caller-provided connection. The order service
+/// calls this inside its own transaction so an order, its items, stock
+/// movements and the credit posting commit or roll back together.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn record_movement_on_conn(
+    conn: &mut diesel_async::AsyncPgConnection,
+    product_id: Uuid,
+    movement_type: StockMovementType,
+    quantity: i32,
+    order_id: Option<Uuid>,
+    purchase_request_id: Option<Uuid>,
+    created_by: Uuid,
+    reference_note: Option<String>,
+) -> AppResult<StockMovementResult> {
+    let product = products::table
+        .find(product_id)
+        .for_update()
+        .first::<Product>(conn)
+        .await
+        .map_err(|error| AppError::from_diesel(error, "Product"))?;
+
+    let new_movement = NewStockMovement {
+        product_id,
+        movement_type,
+        quantity,
+        order_id,
+        purchase_request_id,
+        reference_note,
+        created_by,
+    };
+    let movement = diesel::insert_into(stock_movements::table)
+        .values(&new_movement)
+        .returning(StockMovement::as_returning())
+        .get_result(conn)
+        .await?;
+
+    let new_quantity = product.stock_quantity + movement.delta_quantity();
+    if new_quantity < 0 {
+        return Err(AppError::Validation(
+            "insufficient stock for the requested quantity".to_string(),
+        ));
+    }
+
+    let updated_product = diesel::update(products::table.find(product_id))
+        .set((
+            products::stock_quantity.eq(new_quantity),
+            products::updated_at.eq(OffsetDateTime::now_utc()),
+        ))
+        .returning(Product::as_returning())
+        .get_result(conn)
+        .await?;
+
+    let below_minimum = updated_product.stock_quantity < updated_product.min_stock_quantity;
+
+    Ok(StockMovementResult {
+        movement,
+        product: updated_product,
+        below_minimum,
+    })
 }

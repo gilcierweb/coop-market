@@ -11,6 +11,7 @@ pub mod http_client;
 pub mod inventory_service;
 pub mod metrics_service;
 pub mod mutual_credit_service;
+pub mod order_service;
 pub mod rbac_catalog_service;
 pub mod token;
 pub mod token_service;

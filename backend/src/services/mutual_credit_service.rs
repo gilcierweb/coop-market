@@ -112,38 +112,16 @@ impl MutualCreditService {
 
         self.db
             .run_transaction(move |conn| {
-                Box::pin(async move {
-                    let ledger = lock_ledger(conn, member_id).await?;
-
-                    let new_entry = NewFinancialEntry {
-                        member_id,
-                        order_id,
-                        payment_id,
-                        surplus_id: None,
-                        reverses_entry_id: None,
-                        entry_type,
-                        amount_cents,
-                        reference_note,
-                        created_by,
-                    };
-                    let entry = diesel::insert_into(financial_entries::table)
-                        .values(&new_entry)
-                        .returning(FinancialEntry::as_returning())
-                        .get_result(conn)
-                        .await?;
-
-                    let delta = entry.balance_delta_cents(None).ok_or_else(|| {
-                        AppError::Internal("entry has no balance delta".to_string())
-                    })?;
-                    let new_balance = ledger.balance_cents + delta;
-                    ensure_within_limit(&ledger, new_balance)?;
-
-                    let updated = update_balance(conn, ledger.id, new_balance).await?;
-                    Ok(PostedEntry {
-                        entry,
-                        ledger: updated,
-                    })
-                })
+                Box::pin(post_normal_on_conn(
+                    conn,
+                    member_id,
+                    entry_type,
+                    amount_cents,
+                    order_id,
+                    payment_id,
+                    created_by,
+                    reference_note,
+                ))
             })
             .await
     }
@@ -276,6 +254,52 @@ impl MutualCreditService {
             matches: ledger.balance_cents == computed_balance,
         })
     }
+}
+
+/// Normal (non-reversal) posting core on a caller-provided connection. The
+/// order service calls this inside its own transaction so the order, stock
+/// movements and credit posting commit together.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn post_normal_on_conn(
+    conn: &mut diesel_async::AsyncPgConnection,
+    member_id: Uuid,
+    entry_type: FinancialEntryType,
+    amount_cents: i64,
+    order_id: Option<Uuid>,
+    payment_id: Option<Uuid>,
+    created_by: Uuid,
+    reference_note: Option<String>,
+) -> AppResult<PostedEntry> {
+    let ledger = lock_ledger(conn, member_id).await?;
+
+    let new_entry = NewFinancialEntry {
+        member_id,
+        order_id,
+        payment_id,
+        surplus_id: None,
+        reverses_entry_id: None,
+        entry_type,
+        amount_cents,
+        reference_note,
+        created_by,
+    };
+    let entry = diesel::insert_into(financial_entries::table)
+        .values(&new_entry)
+        .returning(FinancialEntry::as_returning())
+        .get_result(conn)
+        .await?;
+
+    let delta = entry
+        .balance_delta_cents(None)
+        .ok_or_else(|| AppError::Internal("entry has no balance delta".to_string()))?;
+    let new_balance = ledger.balance_cents + delta;
+    ensure_within_limit(&ledger, new_balance)?;
+
+    let updated = update_balance(conn, ledger.id, new_balance).await?;
+    Ok(PostedEntry {
+        entry,
+        ledger: updated,
+    })
 }
 
 /// Locks the member's ledger row for the duration of the transaction so
