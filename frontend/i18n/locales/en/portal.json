@@ -18,6 +18,7 @@
       "viewDetails": "View details",
       "previousPage": "Previous page",
       "nextPage": "Next page",
+      "paginationLabel": "Catalog pagination",
       "pageInfo": "Page {page} of {totalPages}",
       "emptyTitle": "No products found",
       "emptyDescription": "Try adjusting your search or filters.",

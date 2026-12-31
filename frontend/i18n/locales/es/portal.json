@@ -18,6 +18,7 @@
       "viewDetails": "Ver detalles",
       "previousPage": "Página anterior",
       "nextPage": "Página siguiente",
+      "paginationLabel": "Paginación del catálogo",
       "pageInfo": "Página {page} de {totalPages}",
       "emptyTitle": "No se encontraron productos",
       "emptyDescription": "Intente ajustar la búsqueda o los filtros.",

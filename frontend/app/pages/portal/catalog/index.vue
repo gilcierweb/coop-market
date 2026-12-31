@@ -21,7 +21,12 @@
         <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-md">
           <div>
             <label for="catalog-category" class="sr-only">{{ $t('portal.catalog.categoryLabel') }}</label>
-            <select id="catalog-category" v-model="categoryId" class="select select-bordered w-full">
+            <select
+              id="catalog-category"
+              :value="categoryId"
+              class="select select-bordered w-full"
+              @change="onCategoryChange"
+            >
               <option value="">{{ $t('portal.catalog.allCategories') }}</option>
               <option v-for="category in categories ?? []" :key="category.id" :value="category.id">
                 {{ category.name }}
@@ -31,7 +36,12 @@
 
           <div v-if="(units ?? []).length > 1">
             <label for="catalog-unit" class="sr-only">{{ $t('portal.catalog.unitLabel') }}</label>
-            <select id="catalog-unit" v-model="unitId" class="select select-bordered w-full">
+            <select
+              id="catalog-unit"
+              :value="unitId || resolvedUnitId"
+              class="select select-bordered w-full"
+              @change="onUnitChange"
+            >
               <option value="">{{ $t('portal.catalog.defaultUnit') }}</option>
               <option v-for="unit in units ?? []" :key="unit.id" :value="unit.id">
                 {{ unit.name }} - {{ unit.city }}
@@ -65,7 +75,7 @@
       </div>
 
       <div
-        v-else-if="pending && products.length === 0"
+        v-if="pending && products.length === 0"
         class="rounded-box border border-base-content/10 bg-base-100 p-10 text-center text-sm text-base-content/65"
         aria-busy="true"
       >
@@ -73,7 +83,7 @@
       </div>
 
       <div
-        v-else-if="products.length === 0"
+        v-else-if="products.length === 0 && !error"
         class="rounded-box border border-base-content/10 bg-base-100 p-10 text-center"
       >
         <h2 class="text-lg font-semibold">{{ $t('portal.catalog.emptyTitle') }}</h2>
@@ -89,7 +99,7 @@
       </div>
 
       <div
-        v-else
+        v-if="products.length > 0"
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
       >
         <NuxtLink
@@ -143,6 +153,7 @@
     <nav
       v-if="pagination && pagination.total_pages > 1"
       class="flex items-center justify-center gap-4"
+      :aria-label="$t('portal.catalog.paginationLabel')"
     >
       <button
         type="button"
@@ -152,7 +163,7 @@
       >
         {{ $t('portal.catalog.previousPage') }}
       </button>
-      <span class="text-sm text-base-content/70">
+      <span class="text-sm text-base-content/70" aria-live="polite">
         {{ $t('portal.catalog.pageInfo', { page: pagination.page, totalPages: pagination.total_pages }) }}
       </span>
       <button
@@ -219,10 +230,21 @@ const pagination = computed(() => productsPage.value?.pagination)
 const hasActiveFilters = computed(
   () => Boolean(appliedSearch.value || categoryId.value || unitId.value),
 )
+// The server resolves the default unit while the selector shows its
+// "default" option; reflect that id without forcing an extra request.
+const resolvedUnitId = computed(() => productsPage.value?.unit_id ?? '')
 
-watch([categoryId, unitId], () => {
+// Reset to page 1 in the same update as the filter change, so a stale
+// high-page request cannot race the reset request.
+function onCategoryChange(event: Event) {
+  categoryId.value = (event.target as HTMLSelectElement).value
   page.value = 1
-})
+}
+
+function onUnitChange(event: Event) {
+  unitId.value = (event.target as HTMLSelectElement).value
+  page.value = 1
+}
 
 function memberPrice(product: CatalogProduct): number {
   return product.member_price_cents ?? product.market_price_cents

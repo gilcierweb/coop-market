@@ -302,4 +302,5 @@ export interface CatalogPagination {
 export interface CatalogProductPage {
   data: CatalogProduct[]
   pagination: CatalogPagination
+  unit_id: string | null
 }
