@@ -67,9 +67,12 @@ impl IProductRepository for ProductsRepository {
         offset: i64,
     ) -> QueryResult<(Vec<Product>, i64)> {
         let active_status = ProductStatus::Active.as_i16();
+        // Cap the term length and escape LIKE metacharacters so a visitor
+        // searching for "100%" matches the literal text instead of every row.
         let search_term = search
-            .map(|term| term.trim().to_string())
-            .filter(|term| !term.is_empty());
+            .map(|term| term.trim().chars().take(100).collect::<String>())
+            .filter(|term| !term.is_empty())
+            .map(|term| escape_like_pattern(&term));
 
         self.db
             .run(move |conn| {
@@ -124,5 +127,32 @@ impl IProductRepository for ProductsRepository {
     }
 }
 
+/// Escapes `%`, `_` and the escape character itself so an ILIKE pattern
+/// matches user input literally. PostgreSQL's default LIKE escape is `\`.
+pub(crate) fn escape_like_pattern(term: &str) -> String {
+    let mut escaped = String::with_capacity(term.len());
+    for character in term.chars() {
+        if matches!(character, '\\' | '%' | '_') {
+            escaped.push('\\');
+        }
+        escaped.push(character);
+    }
+    escaped
+}
+
 #[cfg(test)]
 pub use crate::repositories::traits::products_trait::MockIProductRepository;
+
+#[cfg(test)]
+mod like_pattern_tests {
+    use super::escape_like_pattern;
+
+    #[test]
+    fn escapes_wildcards_and_backslash_but_keeps_plain_text() {
+        assert_eq!(escape_like_pattern("arroz"), "arroz");
+        assert_eq!(
+            escape_like_pattern("100%_off\\sale"),
+            "100\\%\\_off\\\\sale"
+        );
+    }
+}

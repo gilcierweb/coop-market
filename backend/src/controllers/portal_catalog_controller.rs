@@ -71,6 +71,16 @@ impl From<Product> for CatalogProductDto {
     }
 }
 
+/// Paginated catalog page carrying the unit the server resolved, so the
+/// client can reflect the default in its unit selector without a second
+/// request or guessing the oldest unit.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CatalogProductListResponse {
+    pub data: Vec<CatalogProductDto>,
+    pub pagination: crate::utils::pagination::PaginationMeta,
+    pub unit_id: Option<Uuid>,
+}
+
 /// Picks the unit a visitor browses when no `unit_id` is supplied.
 ///
 /// Units are regional and few, so the list is already loaded by the caller.
@@ -79,10 +89,16 @@ impl From<Product> for CatalogProductDto {
 /// the frontend renders a selector and always sends `unit_id`; revisit this
 /// default in the multi-unit phase.
 fn default_unit_id(units: &[Unit]) -> Option<Uuid> {
+    // `created_at` can tie for units seeded in one transaction, so break ties
+    // by id to keep the default stable across requests and list ordering.
     units
         .iter()
         .filter(|unit| unit.status == UnitStatus::Active)
-        .min_by_key(|unit| unit.created_at)
+        .min_by(|a, b| {
+            a.created_at
+                .cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
+        })
         .map(|unit| unit.id)
 }
 
@@ -122,7 +138,7 @@ pub async fn list_categories(container: web::Data<AppContainer>) -> AppResult<Ht
     get,
     path = "/api/v1/portal/catalog/products",
     tag = "portal_catalog",
-    responses((status = 200, description = "Paginated active products", body = PaginatedResponse<CatalogProductDto>))
+    responses((status = 200, description = "Paginated active products", body = CatalogProductListResponse))
 )]
 #[get("/portal/catalog/products")]
 pub async fn list_products(
@@ -132,10 +148,22 @@ pub async fn list_products(
     let query = query.into_inner();
     let pagination = PaginationParams::new(query.page, query.per_page);
 
-    // Resolve the browsed unit: an explicit query wins; otherwise fall back to
-    // the default active unit; with no active unit the catalog is empty.
+    // Resolve the browsed unit. An explicit id must reference an active unit:
+    // an inactive or missing unit is invisible to visitors and answers 404,
+    // matching the units list. Without an explicit id the oldest active unit
+    // is the deterministic default; with no active unit the catalog is empty.
     let unit_id = match query.unit_id {
-        Some(unit_id) => Some(unit_id),
+        Some(requested_unit_id) => {
+            let unit = container
+                .units
+                .find(&requested_unit_id)
+                .await
+                .map_err(|error| AppError::from_diesel(error, "Unit"))?;
+            if unit.status != UnitStatus::Active {
+                return Err(AppError::NotFound("Unit".to_string()));
+            }
+            Some(unit.id)
+        },
         None => {
             let units = container.units.all().await.map_err(AppError::Database)?;
             default_unit_id(&units)
@@ -143,10 +171,10 @@ pub async fn list_products(
     };
 
     let (products, total) = match unit_id {
-        Some(unit_id) => container
+        Some(resolved_unit_id) => container
             .products
             .search_catalog(
-                Some(unit_id),
+                Some(resolved_unit_id),
                 query.category_id,
                 query.search,
                 pagination.limit(),
@@ -158,12 +186,12 @@ pub async fn list_products(
     };
 
     let data: Vec<CatalogProductDto> = products.into_iter().map(Into::into).collect();
-    Ok(HttpResponse::Ok().json(PaginatedResponse::new(
-        data,
-        total,
-        pagination.page,
-        pagination.per_page,
-    )))
+    let paginated = PaginatedResponse::new(data, total, pagination.page, pagination.per_page);
+    Ok(HttpResponse::Ok().json(CatalogProductListResponse {
+        data: paginated.data,
+        pagination: paginated.pagination,
+        unit_id,
+    }))
 }
 
 #[utoipa::path(
@@ -188,8 +216,17 @@ pub async fn find_product(
         .map_err(|error| AppError::from_diesel(error, "Product"))?;
 
     // An inactive product is invisible to visitors, not a distinguishable
-    // state, so it answers 404 like a missing id.
+    // state, so it answers 404 like a missing id. The same applies when its
+    // unit was deactivated after the product was created.
     if product.status != ProductStatus::Active {
+        return Err(AppError::NotFound("Product".to_string()));
+    }
+    let unit = container
+        .units
+        .find(&product.unit_id)
+        .await
+        .map_err(|error| AppError::from_diesel(error, "Unit"))?;
+    if unit.status != UnitStatus::Active {
         return Err(AppError::NotFound("Product".to_string()));
     }
 
@@ -238,6 +275,19 @@ mod tests {
         ];
 
         assert_eq!(default_unit_id(&units), Some(oldest));
+    }
+
+    #[test]
+    fn default_unit_breaks_equal_timestamps_by_id() {
+        let lower_id = Uuid::from_u128(10);
+        let higher_id = Uuid::from_u128(20);
+        let now = OffsetDateTime::now_utc();
+        let units = vec![
+            unit_with(higher_id, UnitStatus::Active, now),
+            unit_with(lower_id, UnitStatus::Active, now),
+        ];
+
+        assert_eq!(default_unit_id(&units), Some(lower_id.min(higher_id)));
     }
 
     #[test]

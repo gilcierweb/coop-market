@@ -499,3 +499,135 @@ async fn product_detail_returns_active_and_404_for_inactive_or_missing() {
 
     cleanup(db.pool(), unit.id, &[category.id]).await;
 }
+
+#[actix_web::test]
+async fn products_list_rejects_an_inactive_or_missing_unit_filter() {
+    let db = TestDb::new().await;
+    let tag = &Uuid::new_v4().to_string()[..8];
+    let active_unit = create_unit(db.pool(), tag, UnitStatus::Active).await;
+    let category = create_category(db.pool(), tag).await;
+    create_product(
+        db.pool(),
+        active_unit.id,
+        category.id,
+        &format!("Arroz {tag}"),
+        1000,
+        20,
+        3,
+        ProductStatus::Active,
+    )
+    .await;
+    let inactive_unit = create_unit(db.pool(), tag, UnitStatus::Inactive).await;
+    let app = catalog_app!(&db);
+
+    let inactive_uri = format!(
+        "/api/v1/portal/catalog/products?unit_id={}",
+        inactive_unit.id
+    );
+    let request = test::TestRequest::get().uri(&inactive_uri).to_request();
+    let response = test::call_service(&app, request).await;
+    assert_eq!(
+        response.status(),
+        StatusCode::NOT_FOUND,
+        "an inactive unit is invisible, so its catalog answers 404"
+    );
+
+    let missing_uri = format!("/api/v1/portal/catalog/products?unit_id={}", Uuid::new_v4());
+    let request = test::TestRequest::get().uri(&missing_uri).to_request();
+    let response = test::call_service(&app, request).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+    cleanup(db.pool(), active_unit.id, &[category.id]).await;
+    cleanup(db.pool(), inactive_unit.id, &[]).await;
+}
+
+#[actix_web::test]
+async fn product_detail_hides_a_product_belonging_to_an_inactive_unit() {
+    let db = TestDb::new().await;
+    let tag = &Uuid::new_v4().to_string()[..8];
+    let unit = create_unit(db.pool(), tag, UnitStatus::Active).await;
+    let category = create_category(db.pool(), tag).await;
+    let product = create_product(
+        db.pool(),
+        unit.id,
+        category.id,
+        &format!("Cafe {tag}"),
+        1200,
+        25,
+        4,
+        ProductStatus::Active,
+    )
+    .await;
+
+    // Deactivate the unit after the product exists: the product row stays
+    // active, but its unit is no longer publicly browsable.
+    let mut conn = db.pool().get().await.expect("db connection");
+    diesel::update(backend::db::schema::units::table.find(unit.id))
+        .set(backend::db::schema::units::status.eq(UnitStatus::Inactive.as_i16()))
+        .execute(&mut *conn)
+        .await
+        .expect("deactivate unit");
+
+    let app = catalog_app!(&db);
+    let uri = format!("/api/v1/portal/catalog/products/{}", product.id);
+    let request = test::TestRequest::get().uri(&uri).to_request();
+    let response = test::call_service(&app, request).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+    cleanup(db.pool(), unit.id, &[category.id]).await;
+}
+
+#[actix_web::test]
+async fn default_unit_is_the_oldest_active_and_is_reported_in_the_response() {
+    let db = TestDb::new().await;
+    let app = catalog_app!(&db);
+
+    // The units endpoint returns active units newest-first (repository order),
+    // so the last element is the oldest active unit the server defaults to.
+    let units_request = test::TestRequest::get()
+        .uri("/api/v1/portal/catalog/units")
+        .to_request();
+    let (units_status, units_body) =
+        json_response(test::call_service(&app, units_request).await).await;
+    assert_eq!(units_status, StatusCode::OK);
+    let units = units_body.as_array().expect("units array");
+    assert!(!units.is_empty(), "the seeded database has active units");
+    // Mirror the server rule: oldest created_at, ties broken by id. The units
+    // endpoint order alone cannot decide ties because seeded units can share
+    // one transaction timestamp.
+    let oldest = units
+        .iter()
+        .min_by(|a, b| {
+            let time_a = a["created_at"].as_str().unwrap_or("");
+            let time_b = b["created_at"].as_str().unwrap_or("");
+            time_a.cmp(time_b).then_with(|| {
+                let id_a = a["id"].as_str().unwrap_or("");
+                let id_b = b["id"].as_str().unwrap_or("");
+                id_a.cmp(id_b)
+            })
+        })
+        .expect("oldest unit");
+    let oldest_id = oldest
+        .get("id")
+        .and_then(|value| value.as_str())
+        .expect("unit id")
+        .to_string();
+
+    let products_request = test::TestRequest::get()
+        .uri("/api/v1/portal/catalog/products?per_page=50")
+        .to_request();
+    let (status, body) = json_response(test::call_service(&app, products_request).await).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        body["unit_id"].as_str(),
+        Some(oldest_id.as_str()),
+        "the response reports the resolved default unit"
+    );
+    for item in body["data"].as_array().expect("data array") {
+        assert_eq!(
+            item["unit_id"].as_str(),
+            Some(oldest_id.as_str()),
+            "every product of the default catalog belongs to the resolved unit"
+        );
+    }
+}
