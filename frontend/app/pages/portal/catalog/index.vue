@@ -203,7 +203,7 @@
             <div class="mt-1 flex items-center gap-2 border-t border-base-content/5 pt-3">
               <NuxtLink
                 :to="localePath(`/portal/catalog/${product.id}`)"
-                class="btn btn-outline btn-sm min-h-10 flex-1 gap-1.5"
+                class="btn btn-outline btn-primary btn-sm min-h-10 flex-1 gap-1.5"
               >
                 <span class="icon-[tabler--eye] size-4" aria-hidden="true"></span>
                 {{ $t('portal.catalog.viewDetails') }}
@@ -238,7 +238,7 @@
       <div class="order-1 flex w-full items-center justify-between gap-2 sm:order-2 sm:w-auto sm:justify-end">
         <button
           type="button"
-          class="btn btn-sm min-h-10 gap-1"
+          class="btn btn-outline btn-sm min-h-10 gap-1"
           :disabled="!pagination.has_prev"
           @click="goToPage(page - 1)"
         >
@@ -247,7 +247,7 @@
         </button>
         <button
           type="button"
-          class="btn btn-sm min-h-10 gap-1"
+          class="btn btn-outline btn-sm min-h-10 gap-1"
           :disabled="!pagination.has_next"
           @click="goToPage(page + 1)"
         >

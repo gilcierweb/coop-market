@@ -39,7 +39,7 @@
 [data-theme='corporate'] {
   --color-primary: oklch(0.55 0.19 258.5);
   --color-primary-content: oklch(0.985 0.012 250);
-  --color-success: oklch(0.55 0.15 150);
+  --color-success: oklch(0.53 0.15 150);
   --color-success-content: oklch(0.985 0.015 150);
   --color-error: oklch(0.585 0.21 22);
   --color-error-content: oklch(0.98 0.015 22);
@@ -98,6 +98,12 @@
    the 10% tint. Mix toward the theme foreground to keep hue and pass AA. */
 .badge-soft {
   --badge-fg: color-mix(in oklab, var(--badge-color, var(--color-neutral)) 70%, var(--color-base-content));
+}
+
+/* Soft buttons have the same raw-color foreground issue; apply the same
+   theme-aware deepening so quiet actions stay readable in both themes. */
+.btn-soft {
+  color: color-mix(in oklab, var(--btn-color, var(--color-neutral)) 72%, var(--color-base-content));
 }
 
 /* Selectable bordered option cards (payment method, address, ...) reflect
