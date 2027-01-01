@@ -35,6 +35,7 @@ globalScope.useLocalePath = () => (path: string) => path
 globalScope.navigateTo = async () => {}
 
 import { useAuthStore } from '@/app/stores/auth'
+import { useCartStore } from '~/stores/cart'
 
 function freshStore() {
   setActivePinia(createPinia())
@@ -58,14 +59,25 @@ describe('auth store confirmation resend', () => {
 })
 
 describe('auth store logout', () => {
-  it('clears cached page data so the next subject cannot inherit it', async () => {
+  it('clears cached page data and cart so the next subject cannot inherit it', async () => {
     const clearNuxtData = vi.fn()
     ;(globalThis as any).clearNuxtData = clearNuxtData
 
     const store = freshStore()
+    const cart = useCartStore()
+    cart.addProduct({
+      id: 'p1',
+      unit_id: 'u1',
+      name: 'Arroz',
+      member_price_cents: 1000,
+      market_price_cents: 1200,
+      unit_of_measure: 'Kg',
+    })
+
     await store.logout()
 
     expect(clearNuxtData).toHaveBeenCalledTimes(1)
+    expect(cart.isEmpty).toBe(true)
   })
 })
 

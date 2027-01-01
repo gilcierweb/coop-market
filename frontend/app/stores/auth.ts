@@ -243,8 +243,8 @@ export const useAuthStore = defineStore('auth', {
       this._clear()
       // The cart is local to this browser; keep it from following the next
       // subject that signs in on the same device.
+      useCartStore().clear()
       if (import.meta.client) {
-        useCartStore().clear()
         try {
           const toast = useToast()
           const { t } = useI18n()
