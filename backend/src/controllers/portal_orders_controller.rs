@@ -39,9 +39,10 @@ pub struct OrderDetailResponse {
     pub pix: Option<PortalPixPayment>,
 }
 
-/// Resolves the authenticated user to its member record. Portal order
-/// endpoints are only available to associated cooperative members.
-async fn require_member(container: &AppContainer, user_id: Uuid) -> AppResult<Member> {
+/// Resolves the authenticated user to its member record. Portal member
+/// endpoints are only available to associated cooperative members; shared
+/// with the other portal controllers so the rule lives in one place.
+pub(crate) async fn require_member(container: &AppContainer, user_id: Uuid) -> AppResult<Member> {
     container
         .members
         .find_by_user_id(&user_id)

@@ -174,26 +174,7 @@ impl MutualCreditService {
             .await?;
 
         let ledger = ledger.ok_or_else(|| AppError::NotFound("CreditLedger".to_string()))?;
-
-        let original_types: HashMap<Uuid, FinancialEntryType> = entries
-            .iter()
-            .map(|entry| (entry.id, entry.entry_type))
-            .collect();
-
-        let mut computed_balance = 0_i64;
-        for entry in &entries {
-            let original_type = if entry.entry_type == FinancialEntryType::Reversal {
-                entry
-                    .reverses_entry_id
-                    .and_then(|original_id| original_types.get(&original_id).copied())
-            } else {
-                None
-            };
-            let delta = entry.balance_delta_cents(original_type).ok_or_else(|| {
-                AppError::Internal("financial entry has an inconsistent reversal chain".to_string())
-            })?;
-            computed_balance += delta;
-        }
+        let computed_balance = computed_balance_cents(&entries)?;
 
         Ok(ReconciliationReport {
             member_id,
@@ -203,6 +184,33 @@ impl MutualCreditService {
             matches: ledger.balance_cents == computed_balance,
         })
     }
+}
+
+/// Sums every entry delta into the derived credit balance. The ledger row is
+/// only a projection, so this is the single source of truth for what a member
+/// owes; the reconciliation report and the portal statement share it.
+pub fn computed_balance_cents(entries: &[FinancialEntry]) -> AppResult<i64> {
+    let original_types: HashMap<Uuid, FinancialEntryType> = entries
+        .iter()
+        .map(|entry| (entry.id, entry.entry_type))
+        .collect();
+
+    let mut computed_balance = 0_i64;
+    for entry in entries {
+        let original_type = if entry.entry_type == FinancialEntryType::Reversal {
+            entry
+                .reverses_entry_id
+                .and_then(|original_id| original_types.get(&original_id).copied())
+        } else {
+            None
+        };
+        let delta = entry.balance_delta_cents(original_type).ok_or_else(|| {
+            AppError::Internal("financial entry has an inconsistent reversal chain".to_string())
+        })?;
+        computed_balance += delta;
+    }
+
+    Ok(computed_balance)
 }
 
 /// Normal (non-reversal) posting core on a caller-provided connection. The
