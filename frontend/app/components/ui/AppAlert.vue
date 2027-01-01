@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 type AlertTone = 'warning' | 'success' | 'error' | 'info'
 type AlertVariant = 'solid' | 'soft' | 'outline'
