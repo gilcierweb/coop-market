@@ -72,6 +72,25 @@ impl INotificationRepository for NotificationsRepository {
             })
             .await
     }
+
+    async fn mark_read(&self, id: &Uuid, user_id: &Uuid) -> QueryResult<Notification> {
+        let id = *id;
+        let user_id = *user_id;
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    diesel::update(table::table.find(id).filter(table::user_id.eq(user_id)))
+                        .set((
+                            table::status.eq(crate::models::notification::NotificationStatus::Read),
+                            table::read_at.eq(Some(time::OffsetDateTime::now_utc())),
+                        ))
+                        .returning(Notification::as_returning())
+                        .get_result(conn)
+                        .await
+                })
+            })
+            .await
+    }
 }
 
 #[cfg(test)]

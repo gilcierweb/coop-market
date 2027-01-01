@@ -10,12 +10,12 @@ pub use crate::controllers::{
     kyc_documents_controller, kyc_verifications_controller, members_controller, metrics_controller,
     notifications_controller, oauth_identities_controller, order_items_controller,
     orders_controller, payments_controller, permissions_controller, portal_catalog_controller,
-    portal_orders_controller, products_controller, profile_controller,
-    purchase_request_items_controller, purchase_requests_controller, push_devices_controller,
-    roles_controller, stock_movements_controller, supplier_quote_items_controller,
-    supplier_quotes_controller, supplier_users_controller, suppliers_controller,
-    surplus_distributions_controller, surpluses_controller, units_controller, upload_controller,
-    users_controller, webhooks_controller,
+    portal_notifications_controller, portal_orders_controller, products_controller,
+    profile_controller, purchase_request_items_controller, purchase_requests_controller,
+    push_devices_controller, roles_controller, stock_movements_controller,
+    supplier_quote_items_controller, supplier_quotes_controller, supplier_users_controller,
+    suppliers_controller, surplus_distributions_controller, surpluses_controller, units_controller,
+    upload_controller, users_controller, webhooks_controller,
 };
 use crate::middleware::csrf_protection::CsrfProtection;
 use crate::middleware::pix_webhook_verifier::PixWebhookVerifier;
@@ -349,7 +349,8 @@ pub fn config(
                         crate::middleware::auth_middleware::JwtAuthConfig::new(vec![])
                             .with_token_blacklist(token_blacklist.clone()),
                     ))
-                    .configure(portal_orders_controller::config),
+                    .configure(portal_orders_controller::config)
+                    .configure(portal_notifications_controller::config),
             ),
     );
 
