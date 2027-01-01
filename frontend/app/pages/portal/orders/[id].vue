@@ -58,10 +58,13 @@
     </div>
 
     <template v-else>
-      <div v-if="justPlaced" class="alert alert-success alert-soft" role="status">
-        <span class="icon-[tabler--circle-check] size-5 shrink-0"></span>
-        <span class="text-sm">{{ $t('portal.orders.detail.placedSuccess') }}</span>
-      </div>
+      <AppAlert
+        v-if="justPlaced"
+        tone="success"
+        variant="soft"
+        :dismissible="false"
+        :message="$t('portal.orders.detail.placedSuccess')"
+      />
 
       <header class="rounded-box border border-base-content/10 bg-base-100 p-6 shadow-md shadow-base-content/5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
