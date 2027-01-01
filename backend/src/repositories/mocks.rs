@@ -105,6 +105,7 @@ pub fn mock_container() -> AppContainer {
     let order_database = crate::db::database::Database::from_config(&config);
     let order_service = Arc::new(crate::services::order_service::OrderService::new(
         order_database.pool,
+        crate::services::pix_brcode::PixSettings::from_config(&config),
     ));
 
     let users_repo = Arc::new(MockIUserRepository::new());

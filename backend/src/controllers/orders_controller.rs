@@ -1,4 +1,6 @@
 use actix_web::{HttpResponse, get, post, web};
+use serde::Deserialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
@@ -6,6 +8,12 @@ use crate::errors::{AppError, AppResult};
 use crate::models::order::{NewOrder, Order};
 use crate::repositories::container::AppContainer;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
+
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PickupByCodeRequest {
+    /// Member-facing pickup code (case-insensitive; surrounding spaces ignored).
+    pub code: String,
+}
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
     match error {
@@ -51,9 +59,12 @@ pub async fn find_order(
 pub async fn create_order(
     ability: CurrentAbility,
     container: web::Data<AppContainer>,
-    body: web::Json<NewOrder>,
+    mut body: web::Json<NewOrder>,
 ) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Create, AbilityResource::Orders)?;
+    // The pickup code is server-owned: the admin CRUD path generates one so
+    // the unique NOT NULL column never depends on the request body.
+    body.pickup_code = crate::services::order_service::generate_pickup_code();
     let created = container
         .orders
         .create(&body.into_inner())
@@ -85,9 +96,65 @@ pub async fn list_orders(
         params.per_page,
     )))
 }
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/orders/pickup-by-code",
+    tag = "orders",
+    request_body = PickupByCodeRequest,
+    responses(
+        (status = 200, description = "Order marked as picked up", body = Order),
+        (status = 400, description = "Empty or invalid pickup code"),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Missing authority"),
+        (status = 404, description = "No order with that code"),
+        (status = 422, description = "Order state does not allow pickup")
+    ),
+    security(("bearer_auth" = []))
+)]
+#[post("/orders/pickup-by-code")]
+pub async fn pickup_order_by_code(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    body: web::Json<PickupByCodeRequest>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Orders)?;
+    let order = container.order_service.pickup_by_code(&body.code).await?;
+    Ok(HttpResponse::Ok().json(order))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/admin/orders/{id}/confirm-payment",
+    tag = "orders",
+    params(("id" = Uuid, Path, description = "Order identifier")),
+    responses(
+        (status = 200, description = "Pix payment confirmed and order advanced", body = Order),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Missing authority"),
+        (status = 404, description = "Order or Pix payment not found"),
+        (status = 422, description = "Order state does not allow confirmation")
+    ),
+    security(("bearer_auth" = []))
+)]
+#[post("/orders/{id}/confirm-payment")]
+pub async fn confirm_order_payment(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    order_id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Orders)?;
+    let order = container
+        .order_service
+        .confirm_pix_payment(order_id.into_inner())
+        .await?;
+    Ok(HttpResponse::Ok().json(order))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_orders);
     cfg.service(list_orders_by_member);
     cfg.service(find_order);
     cfg.service(create_order);
+    cfg.service(pickup_order_by_code);
+    cfg.service(confirm_order_payment);
 }

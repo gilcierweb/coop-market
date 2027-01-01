@@ -286,6 +286,18 @@ pub struct AppConfig {
 
     // Pix (Brazilian instant payment)
     pub pix_webhook_secret: String,
+    /// Cooperative Pix key for the manual BR Code flow. Empty disables Pix
+    /// placement until the operator configures it.
+    pub pix_key: String,
+    /// Merchant name printed inside the generated BR Code (ASCII, max 25).
+    pub pix_merchant_name: String,
+    /// Merchant city printed inside the generated BR Code (ASCII, max 15).
+    pub pix_merchant_city: String,
+
+    // Orders
+    /// Age in hours after which an Open order is auto-cancelled by the
+    /// maintenance job (default 24).
+    pub order_open_ttl_hours: i64,
 
     // Platform settings
     pub platform_commission_percent: f64,  // e.g. 20.0
@@ -649,6 +661,14 @@ impl AppConfig {
             ),
 
             pix_webhook_secret: secret_from_env_or_file_with("PIX_WEBHOOK_SECRET", "", &read),
+            pix_key: read("PIX_KEY").unwrap_or_default(),
+            pix_merchant_name: read("PIX_MERCHANT_NAME")
+                .unwrap_or_else(|| "COOP MERCADO".to_string()),
+            pix_merchant_city: read("PIX_MERCHANT_CITY").unwrap_or_else(|| "FORTALEZA".to_string()),
+            order_open_ttl_hours: read("ORDER_OPEN_TTL_HOURS")
+                .and_then(|value| value.parse::<i64>().ok())
+                .filter(|hours| *hours > 0)
+                .unwrap_or(24),
 
             platform_commission_percent: read("PLATFORM_COMMISSION_PERCENT")
                 .unwrap_or_else(|| "20.0".to_string())

@@ -72,6 +72,7 @@ use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesR
 use crate::repositories::users_repository::{IUserRepository, UsersRepository};
 use crate::services::email_service::EmailService;
 use crate::services::order_service::OrderService;
+use crate::services::pix_brcode::PixSettings;
 
 pub struct AppContainer {
     pub config: Arc<AppConfig>,
@@ -125,7 +126,10 @@ impl AppContainer {
             std::time::Duration::from_secs(3600),
         ));
         let email_service = Arc::new(EmailService::new(&config));
-        let order_service = Arc::new(OrderService::new(pool.clone()));
+        let order_service = Arc::new(OrderService::new(
+            pool.clone(),
+            PixSettings::from_config(&config),
+        ));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 

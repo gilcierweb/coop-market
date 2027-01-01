@@ -193,6 +193,8 @@ diesel::table! {
         total_amount_cents -> Int8,
         created_at -> Timestamptz,
         updated_at -> Timestamptz,
+        #[max_length = 12]
+        pickup_code -> Varchar,
     }
 }
 

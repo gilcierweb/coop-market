@@ -243,6 +243,12 @@ impl PortalFixture {
         )
         .execute(&mut *conn)
         .await;
+        let _ = diesel::delete(
+            backend::db::schema::payments::table
+                .filter(backend::db::schema::payments::member_id.eq_any(member_ids.clone())),
+        )
+        .execute(&mut *conn)
+        .await;
         let _ = diesel::delete(orders::table.filter(orders::id.eq_any(order_ids)))
             .execute(&mut *conn)
             .await;
@@ -413,6 +419,51 @@ async fn a_member_cannot_read_another_members_order() {
     )
     .await;
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn pix_order_over_http_returns_br_code_and_detail_pix_block() {
+    let fixture = PortalFixture::new().await;
+    let app = portal_app!(&fixture);
+    let token = token_for(fixture.user_id);
+
+    let create = test::TestRequest::post()
+        .uri("/portal/orders")
+        .insert_header(("authorization", format!("Bearer {token}")))
+        .set_json(json!({
+            "payment_method": "pix",
+            "items": [{ "product_id": fixture.product_id, "quantity": 1 }]
+        }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&app, create).await).await;
+    assert_eq!(status, StatusCode::CREATED, "create body: {body}");
+
+    let order_id = body["order"]["id"].as_str().expect("order id").to_string();
+    let pickup_code = body["order"]["pickup_code"]
+        .as_str()
+        .expect("pickup code on order");
+    assert_eq!(pickup_code.len(), 8);
+
+    let br_code = body["pix"]["br_code"].as_str().expect("pix br code");
+    assert!(br_code.starts_with("000201"));
+    assert_eq!(body["pix"]["txid"], pickup_code);
+
+    let detail = test::TestRequest::get()
+        .uri(&format!("/portal/orders/{order_id}"))
+        .insert_header(("authorization", format!("Bearer {token}")))
+        .to_request();
+    let (status, detail_body) = json_body(test::call_service(&app, detail).await).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(detail_body["order"]["pickup_code"], pickup_code);
+    assert_eq!(detail_body["pix"]["status"], "Pending");
+    assert!(
+        detail_body["pix"]["br_code"]
+            .as_str()
+            .is_some_and(|code| code.starts_with("000201")),
+        "pending Pix order detail carries the payable BR Code"
+    );
 
     fixture.cleanup().await;
 }

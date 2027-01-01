@@ -15,7 +15,7 @@ use crate::middleware::auth::AuthUser;
 use crate::models::member::Member;
 use crate::models::order::{Order, OrderPaymentMethod};
 use crate::repositories::container::AppContainer;
-use crate::services::order_service::{OrderItemDetail, PlaceOrderItem};
+use crate::services::order_service::{OrderItemDetail, PlaceOrderItem, PortalPixPayment};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PlaceOrderItemRequest {
@@ -25,7 +25,8 @@ pub struct PlaceOrderItemRequest {
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PlaceOrderRequest {
-    /// Canonical payment method discriminant: `upfront` or `mutual_credit`.
+    /// Canonical payment method discriminant: `upfront`, `mutual_credit` or
+    /// `pix`.
     pub payment_method: String,
     pub items: Vec<PlaceOrderItemRequest>,
 }
@@ -34,6 +35,8 @@ pub struct PlaceOrderRequest {
 pub struct OrderDetailResponse {
     pub order: Order,
     pub items: Vec<OrderItemDetail>,
+    /// Present only for Pix orders; carries the payable BR Code while pending.
+    pub pix: Option<PortalPixPayment>,
 }
 
 /// Resolves the authenticated user to its member record. Portal order
@@ -134,8 +137,9 @@ pub async fn get_order(
     }
 
     let items = container.order_service.list_item_details(order.id).await?;
+    let pix = container.order_service.portal_pix_details(&order).await?;
 
-    Ok(HttpResponse::Ok().json(OrderDetailResponse { order, items }))
+    Ok(HttpResponse::Ok().json(OrderDetailResponse { order, items, pix }))
 }
 
 #[utoipa::path(

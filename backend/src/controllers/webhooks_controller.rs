@@ -362,29 +362,38 @@ pub async fn pix_webhook(
         );
     }
 
-    // Process Pix payment event
+    // Process Pix payment event. The manual Pix flow stores the order pickup
+    // code as the payment gateway_reference/txid, so a received event confirms
+    // the same core used by the administrative endpoint. Unknown txids (for
+    // example PSP charges unrelated to an order) are logged, not rejected.
     match event_type {
         "pix.received" | "payment.received" => {
-            tracing::info!(
-                event = "pix_webhook.payment_received",
-                transaction_id = %transaction_id,
-                "Pix payment received"
-            );
-            // TODO: Implement actual business logic
-            // - Extract amount and payer info
-            // - Find associated order/subscription
-            // - Update payment status
-            // - Grant access
+            let amount_cents = extract_pix_amount_cents(&payload_json);
+            match container
+                .order_service
+                .confirm_pix_by_txid(transaction_id, amount_cents)
+                .await
+            {
+                Ok(order) => tracing::info!(
+                    event = "pix_webhook.payment_confirmed",
+                    transaction_id = %transaction_id,
+                    order_id = %order.id,
+                    "Pix payment matched an order and confirmed it"
+                ),
+                Err(error) => tracing::warn!(
+                    event = "pix_webhook.confirmation_skipped",
+                    transaction_id = %transaction_id,
+                    error = %error,
+                    "Pix event did not confirm an order; administrative confirmation remains available"
+                ),
+            }
         },
         "pix.refund" | "payment.refunded" => {
             tracing::info!(
                 event = "pix_webhook.payment_refunded",
                 transaction_id = %transaction_id,
-                "Pix payment refunded"
+                "Pix refund event recorded; refund processing is handled by finance"
             );
-            // TODO: Implement actual business logic
-            // - Process refund
-            // - Revoke access if needed
         },
         _ => {
             tracing::info!(
@@ -404,6 +413,38 @@ pub async fn pix_webhook(
 
 pub fn stripe_config(cfg: &mut web::ServiceConfig) {
     cfg.service(stripe_webhook);
+}
+
+/// Extracts the paid amount in cents from the loose Pix/PSP payload shapes:
+/// an explicit `amount_cents` integer, a decimal string (`"24.00"`), a JSON
+/// decimal number or an integer already expressed in cents. Returns `None`
+/// when the provider omits the amount; confirmation then skips the check.
+fn extract_pix_amount_cents(payload: &serde_json::Value) -> Option<i64> {
+    if let Some(cents) = payload.get("amount_cents").and_then(|value| value.as_i64()) {
+        return Some(cents);
+    }
+    let amount = payload.get("amount")?;
+    if let Some(text) = amount.as_str() {
+        return decimal_reais_to_cents(text);
+    }
+    if let Some(cents) = amount.as_i64() {
+        return Some(cents);
+    }
+    decimal_reais_to_cents(&amount.to_string())
+}
+
+/// Parses a decimal Reais value without floating point: the integer part is
+/// multiplied by 100 and the first two fractional digits are kept.
+fn decimal_reais_to_cents(text: &str) -> Option<i64> {
+    let trimmed = text.trim();
+    let (whole, fraction) = match trimmed.split_once('.') {
+        Some(parts) => parts,
+        None => return trimmed.parse::<i64>().ok().map(|reais| reais * 100),
+    };
+    let whole_cents = whole.parse::<i64>().ok()? * 100;
+    let fraction = format!("{fraction:0<2}");
+    let fractional_cents = fraction.get(..2)?.parse::<i64>().ok()?;
+    Some(whole_cents + fractional_cents)
 }
 
 pub fn pix_config(cfg: &mut web::ServiceConfig) {

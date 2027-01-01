@@ -70,6 +70,8 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::orders_controller::find_order,
         crate::controllers::orders_controller::create_order,
         crate::controllers::orders_controller::list_orders,
+        crate::controllers::orders_controller::pickup_order_by_code,
+        crate::controllers::orders_controller::confirm_order_payment,
         crate::controllers::payments_controller::list_payments_by_member,
         crate::controllers::payments_controller::find_payment,
         crate::controllers::payments_controller::create_payment,

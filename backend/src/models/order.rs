@@ -19,6 +19,7 @@ crate::smallint_enum! {
     pub enum OrderPaymentMethod {
         Upfront = 1 => "upfront",
         MutualCredit = 2 => "mutual_credit",
+        Pix = 3 => "pix",
     }
 }
 
@@ -37,6 +38,7 @@ pub struct Order {
     pub created_at: OffsetDateTime,
     #[serde(with = "crate::utils::wire_time::datetime")]
     pub updated_at: OffsetDateTime,
+    pub pickup_code: String,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Insertable, ToSchema)]
@@ -47,6 +49,7 @@ pub struct NewOrder {
     #[serde(default)]
     pub status: OrderStatus,
     pub payment_method: OrderPaymentMethod,
+    pub pickup_code: String,
 }
 
 #[cfg(test)]
@@ -68,9 +71,14 @@ mod tests {
         assert_eq!(OrderStatus::Cancelled.as_i16(), 4);
         assert_eq!(OrderPaymentMethod::Upfront.as_i16(), 1);
         assert_eq!(OrderPaymentMethod::MutualCredit.as_i16(), 2);
+        assert_eq!(OrderPaymentMethod::Pix.as_i16(), 3);
         assert_eq!(
             OrderPaymentMethod::parse("mutual_credit"),
             Some(OrderPaymentMethod::MutualCredit)
+        );
+        assert_eq!(
+            OrderPaymentMethod::parse("pix"),
+            Some(OrderPaymentMethod::Pix)
         );
     }
 
@@ -81,6 +89,7 @@ mod tests {
             unit_id: Uuid::new_v4(),
             status: OrderStatus::Open,
             payment_method: OrderPaymentMethod::MutualCredit,
+            pickup_code: "ABC12345".to_string(),
         })
         .expect("serialize");
         assert!(value.get("total_amount_cents").is_none());

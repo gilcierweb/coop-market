@@ -15,6 +15,7 @@ use backend::models::category::NewCategory;
 use backend::models::credit_ledger::NewCreditLedger;
 use backend::models::member::{MemberStatus, NewMember};
 use backend::models::order::{OrderPaymentMethod, OrderStatus};
+use backend::models::payment::{PaymentMethod, PaymentStatus};
 use backend::models::product::{NewProduct, Product, ProductStatus, UnitOfMeasure};
 use backend::models::unit::{NewUnit, UnitStatus};
 use backend::security::SecurityService;
@@ -146,7 +147,10 @@ impl OrderFixture {
     }
 
     fn service(&self) -> OrderService {
-        OrderService::new(self.pool.clone())
+        OrderService::new(
+            self.pool.clone(),
+            backend::services::pix_brcode::PixSettings::from_config(&test_config()),
+        )
     }
 
     async fn order_count(&self) -> i64 {
@@ -189,6 +193,40 @@ impl OrderFixture {
             .expect("entry count")
     }
 
+    async fn order_status(&self, order_id: Uuid) -> OrderStatus {
+        let mut conn = self.pool.get().await.expect("connection");
+        backend::db::schema::orders::table
+            .find(order_id)
+            .select(backend::db::schema::orders::status)
+            .first(&mut *conn)
+            .await
+            .expect("order status")
+    }
+
+    async fn payment_status_for_order(&self, order_id: Uuid) -> PaymentStatus {
+        let mut conn = self.pool.get().await.expect("connection");
+        backend::db::schema::payments::table
+            .filter(backend::db::schema::payments::order_id.eq(order_id))
+            .select(backend::db::schema::payments::status)
+            .first(&mut *conn)
+            .await
+            .expect("payment status")
+    }
+
+    /// Moves an order's creation timestamp into the past so the TTL selection
+    /// treats it as expired without waiting in real time.
+    async fn backdate_order_hours(&self, order_id: Uuid, hours: i64) {
+        let mut conn = self.pool.get().await.expect("connection");
+        diesel::sql_query(
+            "UPDATE orders SET created_at = NOW() - ($2 * INTERVAL '1 hour') WHERE id = $1",
+        )
+        .bind::<diesel::sql_types::Uuid, _>(order_id)
+        .bind::<diesel::sql_types::Int8, _>(hours)
+        .execute(&mut *conn)
+        .await
+        .expect("backdate order");
+    }
+
     async fn cleanup(self) {
         let mut conn = self.pool.get().await.expect("connection");
         use backend::db::schema::{
@@ -203,6 +241,14 @@ impl OrderFixture {
         .await;
         let _ = diesel::delete(
             financial_entries::table.filter(financial_entries::member_id.eq(self.member_id)),
+        )
+        .execute(&mut *conn)
+        .await;
+        // Payments reference orders without ON DELETE CASCADE, so remove them
+        // first or the order deletion hits the payment foreign key.
+        let _ = diesel::delete(
+            backend::db::schema::payments::table
+                .filter(backend::db::schema::payments::member_id.eq(self.member_id)),
         )
         .execute(&mut *conn)
         .await;
@@ -505,6 +551,388 @@ async fn tampered_cart_with_extreme_quantity_persists_nothing() {
         "upfront placement never touches credit"
     );
     assert_eq!(fixture.financial_entry_count().await, 0);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn every_order_gets_a_unique_persisted_pickup_code() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+
+    let first = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("first order");
+    let second = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("second order");
+
+    for placement in [&first, &second] {
+        let code = &placement.order.pickup_code;
+        assert_eq!(
+            code.len(),
+            8,
+            "pickup code is eight Crockford chars: {code}"
+        );
+        assert!(
+            code.chars()
+                .all(|character| { "0123456789ABCDEFGHJKMNPQRSTVWXYZ".contains(character) }),
+            "code uses the Crockford alphabet: {code}"
+        );
+    }
+    assert_ne!(first.order.pickup_code, second.order.pickup_code);
+
+    let mut conn = fixture.pool.get().await.expect("connection");
+    let stored: String = backend::db::schema::orders::table
+        .find(first.order.id)
+        .select(backend::db::schema::orders::pickup_code)
+        .first(&mut *conn)
+        .await
+        .expect("stored pickup code");
+    assert_eq!(stored, first.order.pickup_code);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn pix_order_creates_pending_payment_and_br_code() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    // market 1000 with 20% discount -> cooperative price 800.
+    let product = fixture.create_product(1000, 20, 10).await;
+
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Pix,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("pix order");
+
+    let pix = placement.pix.expect("pix charge info");
+    assert_eq!(pix.txid, placement.order.pickup_code);
+    assert_eq!(pix.amount_cents, 800);
+    assert!(
+        pix.br_code.starts_with("000201"),
+        "br code: {}",
+        pix.br_code
+    );
+    assert!(
+        pix.br_code.contains("54048.00"),
+        "amount field missing in {}",
+        pix.br_code
+    );
+    assert!(
+        pix.br_code
+            .contains(&format!("0508{}", placement.order.pickup_code)),
+        "txid field missing in {}",
+        pix.br_code
+    );
+
+    let mut conn = fixture.pool.get().await.expect("connection");
+    let payment = backend::db::schema::payments::table
+        .filter(backend::db::schema::payments::order_id.eq(placement.order.id))
+        .first::<backend::models::payment::Payment>(&mut *conn)
+        .await
+        .expect("payment row");
+    assert_eq!(payment.method, PaymentMethod::Pix);
+    assert_eq!(payment.status, PaymentStatus::Pending);
+    assert_eq!(payment.amount_cents, 800);
+    assert_eq!(
+        payment.gateway_reference.as_deref(),
+        Some(placement.order.pickup_code.as_str())
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn confirm_pix_payment_advances_order_and_is_idempotent() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Pix,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("pix order");
+
+    let confirmed = fixture
+        .service()
+        .confirm_pix_payment(placement.order.id)
+        .await
+        .expect("confirmation");
+    assert_eq!(confirmed.status, OrderStatus::Confirmed);
+    assert_eq!(
+        fixture.payment_status_for_order(placement.order.id).await,
+        PaymentStatus::Confirmed
+    );
+
+    let again = fixture
+        .service()
+        .confirm_pix_payment(placement.order.id)
+        .await
+        .expect("repeat confirmation is idempotent");
+    assert_eq!(again.status, OrderStatus::Confirmed);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn webhook_reconciliation_checks_txid_and_amount() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Pix,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("pix order");
+    let code = placement.order.pickup_code.clone();
+
+    let mismatch = fixture
+        .service()
+        .confirm_pix_by_txid(&code, Some(999))
+        .await;
+    assert!(mismatch.is_err(), "a divergent amount must not confirm");
+    assert_eq!(
+        fixture.order_status(placement.order.id).await,
+        OrderStatus::Open
+    );
+    assert_eq!(
+        fixture.payment_status_for_order(placement.order.id).await,
+        PaymentStatus::Pending
+    );
+
+    // The provider may echo the txid in lower case; the core normalizes it.
+    let confirmed = fixture
+        .service()
+        .confirm_pix_by_txid(&code.to_lowercase(), Some(800))
+        .await
+        .expect("matching amount confirms");
+    assert_eq!(confirmed.status, OrderStatus::Confirmed);
+
+    assert!(
+        fixture
+            .service()
+            .confirm_pix_by_txid("UNKNOWN0", None)
+            .await
+            .is_err(),
+        "unknown txid must not confirm anything"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn pickup_by_code_normalizes_input_and_transitions() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("order");
+    let code = placement.order.pickup_code.clone();
+
+    let picked_up = fixture
+        .service()
+        .pickup_by_code(&format!("  {} ", code.to_lowercase()))
+        .await
+        .expect("pickup by code");
+    assert_eq!(picked_up.status, OrderStatus::PickedUp);
+
+    assert!(
+        fixture.service().pickup_by_code(&code).await.is_err(),
+        "a second pickup must be rejected"
+    );
+    assert!(
+        fixture.service().pickup_by_code("ZZNOPE99").await.is_err(),
+        "an unknown code must be rejected"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn cancelling_a_pix_order_marks_the_pending_payment_failed() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+    let placement = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Pix,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("pix order");
+
+    fixture
+        .service()
+        .cancel_order(placement.order.id, fixture.user_id)
+        .await
+        .expect("cancel");
+
+    assert_eq!(
+        fixture.payment_status_for_order(placement.order.id).await,
+        PaymentStatus::Failed
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn ttl_job_cancels_only_expired_open_orders_and_reverses_everything() {
+    let mut fixture = OrderFixture::new(100_000).await;
+    let rice = fixture.create_product(1000, 20, 10).await;
+    let beans = fixture.create_product(1000, 20, 10).await;
+
+    let old_upfront = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: rice.id,
+                quantity: 2,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("old upfront order");
+    let recent_upfront = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: rice.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("recent upfront order");
+    let old_credit = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::MutualCredit,
+            vec![PlaceOrderItem {
+                product_id: beans.id,
+                quantity: 1,
+            }],
+            fixture.user_id,
+        )
+        .await
+        .expect("old credit order");
+
+    assert_eq!(fixture.stock_of(rice.id).await, 7);
+    assert_eq!(fixture.stock_of(beans.id).await, 9);
+    assert_eq!(fixture.ledger_balance().await, -800);
+
+    fixture.backdate_order_hours(old_upfront.order.id, 25).await;
+    fixture.backdate_order_hours(old_credit.order.id, 25).await;
+
+    let cancelled = fixture
+        .service()
+        .cancel_expired_open_orders(time::Duration::hours(24))
+        .await
+        .expect("ttl run");
+    // The job also sweeps expired Open orders left in the shared test
+    // database by interrupted runs of other suites, so only assert the
+    // minimum: both backdated orders of this fixture must be cancelled.
+    assert!(
+        cancelled >= 2,
+        "the two backdated orders must be cancelled, got {cancelled}"
+    );
+
+    assert_eq!(
+        fixture.order_status(old_upfront.order.id).await,
+        OrderStatus::Cancelled
+    );
+    assert_eq!(
+        fixture.order_status(old_credit.order.id).await,
+        OrderStatus::Cancelled
+    );
+    assert_eq!(
+        fixture.order_status(recent_upfront.order.id).await,
+        OrderStatus::Open
+    );
+    assert_eq!(
+        fixture.stock_of(rice.id).await,
+        9,
+        "old quantity returns, recent reservation stays"
+    );
+    assert_eq!(
+        fixture.stock_of(beans.id).await,
+        10,
+        "credit order stock is returned"
+    );
+    assert_eq!(
+        fixture.ledger_balance().await,
+        0,
+        "the TTL cancellation reverses the credit debit"
+    );
+
+    let second_run = fixture
+        .service()
+        .cancel_expired_open_orders(time::Duration::hours(24))
+        .await
+        .expect("second ttl run");
+    assert_eq!(second_run, 0, "no expired order remains");
 
     fixture.cleanup().await;
 }
