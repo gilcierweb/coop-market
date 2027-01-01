@@ -23,7 +23,8 @@
       "roles": "Roles",
       "auditLogs": "Logs de Auditoria",
       "portal": "Portal",
-      "core": "Principal"
+      "core": "Principal",
+      "membershipRequests": "Solicitudes de asociación"
     },
     "statusLabels": {
       "active": "Activo",
@@ -382,6 +383,30 @@
     "units": {
       "title": "Unidades",
       "description": "Unidades regionales de la cooperativa."
+    },
+    "membershipRequests": {
+      "title": "Solicitudes de asociación",
+      "description": "Gestión de las solicitudes de asociación enviadas por candidatos.",
+      "columns": {
+        "fullName": "Nombre completo",
+        "unit": "Unidad",
+        "createdAt": "Enviada en"
+      },
+      "status": {
+        "pending": "Pendiente",
+        "approved": "Aprobada",
+        "rejected": "Rechazada"
+      },
+      "approve": "Aprobar",
+      "approveTitle": "Aprobar solicitud",
+      "approveMessage": "¿Aprobar la solicitud de {name}? El registro de socio se completa en el flujo de miembros.",
+      "reject": "Rechazar",
+      "rejectTitle": "Rechazar solicitud",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Explica el motivo del rechazo...",
+      "approvedToast": "Solicitud aprobada.",
+      "rejectedToast": "Solicitud rechazada.",
+      "actionError": "No se pudo completar la acción."
     }
   }
 }

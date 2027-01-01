@@ -23,7 +23,8 @@
       "roles": "Roles",
       "auditLogs": "Audit Logs",
       "portal": "Portal",
-      "core": "Core"
+      "core": "Core",
+      "membershipRequests": "Membership requests"
     },
     "statusLabels": {
       "active": "Active",
@@ -427,6 +428,30 @@
     "units": {
       "title": "Units",
       "description": "Cooperative regional units."
+    },
+    "membershipRequests": {
+      "title": "Membership requests",
+      "description": "Manage the membership applications submitted by candidates.",
+      "columns": {
+        "fullName": "Full name",
+        "unit": "Unit",
+        "createdAt": "Submitted at"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "approve": "Approve",
+      "approveTitle": "Approve application",
+      "approveMessage": "Approve the application from {name}? The member record is completed in the members flow.",
+      "reject": "Reject",
+      "rejectTitle": "Reject application",
+      "reasonLabel": "Reason (optional)",
+      "reasonPlaceholder": "Explain the reason for the rejection...",
+      "approvedToast": "Application approved.",
+      "rejectedToast": "Application rejected.",
+      "actionError": "The action could not be completed."
     }
   }
 }

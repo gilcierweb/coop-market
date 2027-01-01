@@ -23,7 +23,8 @@
       "roles": "Cargos",
       "auditLogs": "Logs de Auditoria",
       "portal": "Portal",
-      "core": "Principal"
+      "core": "Principal",
+      "membershipRequests": "Solicitações de associação"
     },
     "statusLabels": {
       "active": "Ativo",
@@ -382,6 +383,30 @@
     "units": {
       "title": "Unidades",
       "description": "Unidades regionais da cooperativa."
+    },
+    "membershipRequests": {
+      "title": "Solicitações de associação",
+      "description": "Gestão das solicitações de associação enviadas por candidatos.",
+      "columns": {
+        "fullName": "Nome completo",
+        "unit": "Unidade",
+        "createdAt": "Enviado em"
+      },
+      "status": {
+        "pending": "Pendente",
+        "approved": "Aprovada",
+        "rejected": "Recusada"
+      },
+      "approve": "Aprovar",
+      "approveTitle": "Aprovar solicitação",
+      "approveMessage": "Aprovar a solicitação de {name}? O cadastro do cooperado é concluído no fluxo de membros.",
+      "reject": "Recusar",
+      "rejectTitle": "Recusar solicitação",
+      "reasonLabel": "Motivo (opcional)",
+      "reasonPlaceholder": "Explique o motivo da recusa...",
+      "approvedToast": "Solicitação aprovada.",
+      "rejectedToast": "Solicitação recusada.",
+      "actionError": "Não foi possível concluir a ação."
     }
   }
 }
