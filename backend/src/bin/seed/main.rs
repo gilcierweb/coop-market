@@ -1339,6 +1339,8 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
                     orders::unit_id.eq(unit_id),
                     orders::status.eq(OrderStatus::Confirmed),
                     orders::payment_method.eq(OrderPaymentMethod::Upfront),
+                    orders::pickup_code
+                        .eq(backend::services::order_service::generate_pickup_code()),
                 ))
                 .returning(orders::id)
                 .get_result(conn)?
@@ -1688,6 +1690,8 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
                         orders::unit_id.eq(unit_id),
                         orders::status.eq(OrderStatus::Open),
                         orders::payment_method.eq(OrderPaymentMethod::MutualCredit),
+                        orders::pickup_code
+                            .eq(backend::services::order_service::generate_pickup_code()),
                     ))
                     .returning(orders::id)
                     .get_result(conn)?

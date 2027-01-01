@@ -36,9 +36,9 @@ const PICKUP_CODE_LENGTH: usize = 8;
 /// unique index from surfacing as a raw 500.
 const PICKUP_CODE_MAX_ATTEMPTS: usize = 5;
 
-/// Generates a fresh pickup code. Shared with the raw admin CRUD create so
-/// the unique NOT NULL column never depends on the client.
-pub(crate) fn generate_pickup_code() -> String {
+/// Generates a fresh pickup code. Shared with the raw admin CRUD create and
+/// the seeder so the unique NOT NULL column never depends on the client.
+pub fn generate_pickup_code() -> String {
     use rand::Rng;
     let mut rng = rand::thread_rng();
     (0..PICKUP_CODE_LENGTH)
@@ -687,6 +687,15 @@ impl OrderService {
         let mut cancelled = 0_u64;
         for (order_id, member_id) in expired {
             let Some(actor) = owner_by_member.get(&member_id).copied() else {
+                // The audit rows reference `users`, so an order whose member
+                // has no user row cannot be cancelled here. Surface it instead
+                // of skipping silently so finance can reconcile the orphan.
+                tracing::warn!(
+                    event = "order_ttl.owner_missing",
+                    order_id = %order_id,
+                    member_id = %member_id,
+                    "expired order skipped: member has no user row"
+                );
                 continue;
             };
             match self

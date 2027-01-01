@@ -49,6 +49,9 @@ pub struct NewOrder {
     #[serde(default)]
     pub status: OrderStatus,
     pub payment_method: OrderPaymentMethod,
+    // Server-owned: the admin CRUD path overwrites this with a generated code,
+    // so the field is optional on the wire and never trusted from the client.
+    #[serde(default)]
     pub pickup_code: String,
 }
 
