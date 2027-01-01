@@ -3,6 +3,7 @@
     <PortalNavbar />
     <PortalSidebar />
     <PortalCartDrawer />
+    <PortalCartUnitConflict />
 
     <div class="lg:pl-72 flex grow flex-col">
       <main class="mx-auto w-full max-w-[1280px] flex-1 grow space-y-6 p-6">

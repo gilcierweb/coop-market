@@ -271,14 +271,7 @@ const PAGE_SIZE = 12
 
 const localePath = useLocalePath()
 const { formatCents } = useFormatters()
-const { t } = useI18n()
-const cart = useCartStore()
-const toast = useToast()
-
-function addToCart(product: CatalogProduct) {
-  cart.addProduct(product, 1)
-  toast.success(t('portal.cart.addedToast', { name: product.name }))
-}
+const { tryAdd: addToCart } = useCartAdd()
 
 const searchInput = ref('')
 const appliedSearch = ref('')

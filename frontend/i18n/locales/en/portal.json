@@ -196,8 +196,14 @@
       "paymentLabel": "Payment method",
       "payment": {
         "upfront": "Pay upfront",
-        "mutualCredit": "Mutual credit"
+        "mutualCredit": "Mutual credit",
+        "pix": "Pix",
+        "pixHint": "After placing the order you will see the Pix copy-and-paste code. The order stays open until payment is confirmed."
       },
+      "unitConflictTitle": "Different cooperative unit",
+      "unitConflictDescription": "\"{name}\" belongs to a different cooperative unit. Your cart can only contain products from one unit. You can keep the current cart or clear it to add this product.",
+      "unitConflictKeep": "Keep cart",
+      "unitConflictReplace": "Clear and add",
       "checkout": "Place order",
       "loginToCheckout": "Sign in to checkout",
       "orderPlaced": "Order placed successfully!",
@@ -233,6 +239,7 @@
       "payment": {
         "Upfront": "Upfront",
         "MutualCredit": "Mutual credit",
+        "Pix": "Pix",
         "Unknown": "Unknown"
       },
       "detail": {
@@ -242,6 +249,8 @@
         "quantity": "Qty {quantity}",
         "total": "Total",
         "placedAt": "Placed at {date}",
+        "placedSuccess": "Order placed! Keep your pickup code and, for Pix, complete the payment below.",
+        "pickupCodeLabel": "Pickup code:",
         "productFallback": "Product unavailable",
         "cancel": "Cancel order",
         "cancelTitle": "Cancel this order?",
@@ -252,6 +261,15 @@
         "keepOrder": "Keep order",
         "cancelSuccess": "Order cancelled successfully.",
         "cancelError": "We could not cancel the order.",
+        "pixTitle": "Pix payment",
+        "pixPendingHint": "Pay using the copy-and-paste code in your bank app. The order will be confirmed once payment is identified.",
+        "pixConfirmedHint": "Pix payment confirmed.",
+        "pixCodeLabel": "Pix copy and paste",
+        "pixCopy": "Copy Pix code",
+        "pixCopied": "Code copied",
+        "pixCopyError": "Could not copy the code. Please copy it manually.",
+        "pixAmount": "Amount: {amount}",
+        "pixPaidAt": "Paid at {date}",
         "notFoundTitle": "Order not found",
         "notFoundDescription": "The order may have been removed or does not belong to your account.",
         "loadError": "We could not load the order details.",

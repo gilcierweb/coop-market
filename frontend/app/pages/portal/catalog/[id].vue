@@ -151,9 +151,7 @@ definePageMeta({ layout: 'portal' })
 const route = useRoute()
 const localePath = useLocalePath()
 const { formatCents } = useFormatters()
-const { t } = useI18n()
-const cart = useCartStore()
-const toast = useToast()
+const { tryAdd } = useCartAdd()
 
 const quantity = ref(1)
 
@@ -167,8 +165,7 @@ function decreaseQuantity() {
 
 function addCurrentProduct() {
   if (!product.value || !product.value.available) return
-  cart.addProduct(product.value, quantity.value)
-  toast.success(t('portal.cart.addedToast', { name: product.value.name }))
+  tryAdd(product.value, quantity.value)
 }
 
 const productId = computed(() => String(route.params.id ?? ''))

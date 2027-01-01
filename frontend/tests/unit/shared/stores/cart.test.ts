@@ -9,6 +9,7 @@ import { useCartStore, type CartProductInput } from '~/stores/cart'
 
 const rice: CartProductInput = {
   id: 'prod-rice',
+  unit_id: 'unit-a',
   name: 'Arroz 5kg',
   member_price_cents: 2400,
   market_price_cents: 3000,
@@ -17,10 +18,20 @@ const rice: CartProductInput = {
 
 const beans: CartProductInput = {
   id: 'prod-beans',
+  unit_id: 'unit-a',
   name: 'Feijao 1kg',
   member_price_cents: null,
   market_price_cents: 900,
   unit_of_measure: 'Unit',
+}
+
+const otherUnit: CartProductInput = {
+  id: 'prod-other',
+  unit_id: 'unit-b',
+  name: 'Cafe 500g',
+  member_price_cents: 1800,
+  market_price_cents: 2200,
+  unit_of_measure: 'Pack',
 }
 
 beforeEach(() => {
@@ -30,13 +41,26 @@ beforeEach(() => {
 describe('cart store', () => {
   it('adds a product with the cooperative price and accumulates quantity', () => {
     const cart = useCartStore()
-    cart.addProduct(rice)
-    cart.addProduct(rice, 2)
+    expect(cart.addProduct(rice)).toBe(true)
+    expect(cart.addProduct(rice, 2)).toBe(true)
 
     expect(cart.lines).toHaveLength(1)
     expect(cart.lines[0].quantity).toBe(3)
     expect(cart.lines[0].unit_price_cents).toBe(2400)
+    expect(cart.unitId).toBe('unit-a')
     expect(cart.itemsCount).toBe(3)
+  })
+
+  it('refuses a product from a different cooperative unit', () => {
+    const cart = useCartStore()
+    cart.addProduct(rice)
+
+    const accepted = cart.addProduct(otherUnit)
+
+    expect(accepted).toBe(false)
+    expect(cart.lines).toHaveLength(1)
+    expect(cart.lines[0].product_id).toBe(rice.id)
+    expect(cart.unitId).toBe('unit-a')
   })
 
   it('falls back to market price when the member price is absent', () => {

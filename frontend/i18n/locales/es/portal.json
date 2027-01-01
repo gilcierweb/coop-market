@@ -196,8 +196,14 @@
       "paymentLabel": "Forma de pago",
       "payment": {
         "upfront": "Al contado",
-        "mutualCredit": "Crédito mutuo"
+        "mutualCredit": "Crédito mutuo",
+        "pix": "Pix",
+        "pixHint": "Después de finalizar verás el código Pix copia y pega para pagar. El pedido queda abierto hasta que se confirme el pago."
       },
+      "unitConflictTitle": "Producto de otra unidad",
+      "unitConflictDescription": "\"{name}\" pertenece a otra unidad de la cooperativa. El carrito solo puede tener productos de una misma unidad. Puedes mantener el carrito actual o vaciarlo para agregar este producto.",
+      "unitConflictKeep": "Mantener carrito",
+      "unitConflictReplace": "Vaciar y agregar",
       "checkout": "Realizar pedido",
       "loginToCheckout": "Inicia sesión para finalizar",
       "orderPlaced": "¡Pedido realizado con éxito!",
@@ -233,6 +239,7 @@
       "payment": {
         "Upfront": "Al contado",
         "MutualCredit": "Crédito mutuo",
+        "Pix": "Pix",
         "Unknown": "Indefinido"
       },
       "detail": {
@@ -242,6 +249,8 @@
         "quantity": "Cant {quantity}",
         "total": "Total",
         "placedAt": "Realizado el {date}",
+        "placedSuccess": "¡Pedido realizado! Guarda tu código de retiro y, si es Pix, completa el pago abajo.",
+        "pickupCodeLabel": "Código de retiro:",
         "productFallback": "Producto no disponible",
         "cancel": "Cancelar pedido",
         "cancelTitle": "¿Cancelar este pedido?",
@@ -252,6 +261,15 @@
         "keepOrder": "Mantener pedido",
         "cancelSuccess": "Pedido cancelado con éxito.",
         "cancelError": "No se pudo cancelar el pedido.",
+        "pixTitle": "Pago Pix",
+        "pixPendingHint": "Paga con el código copia y pega en la app de tu banco. El pedido se confirmará cuando se identifique el pago.",
+        "pixConfirmedHint": "Pago Pix confirmado.",
+        "pixCodeLabel": "Pix copia y pega",
+        "pixCopy": "Copiar código Pix",
+        "pixCopied": "Código copiado",
+        "pixCopyError": "No se pudo copiar el código. Cópialo manualmente.",
+        "pixAmount": "Valor: {amount}",
+        "pixPaidAt": "Pagado el {date}",
         "notFoundTitle": "Pedido no encontrado",
         "notFoundDescription": "El pedido puede haber sido eliminado o no pertenece a tu cuenta.",
         "loadError": "No se pudieron cargar los detalles del pedido.",

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useCartStore } from '~/stores/cart'
 
 function isBackendUnavailable(err: unknown): boolean {
   const anyErr = err as any
@@ -240,7 +241,10 @@ export const useAuthStore = defineStore('auth', {
         method: 'POST',
       }).catch(() => {}) // ignore logout errors
       this._clear()
+      // The cart is local to this browser; keep it from following the next
+      // subject that signs in on the same device.
       if (import.meta.client) {
+        useCartStore().clear()
         try {
           const toast = useToast()
           const { t } = useI18n()
