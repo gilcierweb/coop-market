@@ -2,11 +2,11 @@
 # Entrypoint for the backend container.
 #
 # Modes:
-#   migrate                — Apply pending Diesel migrations, then exit (CI/init-container use)
-#   cleanup                — Run the refresh-token cleanup job once, then exit (cron/CronJob use)
-#   cancel-expired-orders  — Cancel open orders past the TTL once, then exit (cron/CronJob use)
-#   backend                — Start the HTTP API server (default)
-#   <other>                — Passed through to exec as a shell fallback (debug only)
+#   migrate                - Apply pending Diesel migrations, then exit (CI/init-container use)
+#   cleanup                - Run the refresh-token cleanup job once, then exit (cron/CronJob use)
+#   cancel-expired-orders  - Cancel open orders past the TTL once, then exit (cron/CronJob use)
+#   backend                - Start the HTTP API server (default)
+#   <other>                - Passed through to exec as a shell fallback (debug only)
 #
 # SECURITY_AUDIT.md I6: Migrations are intentionally NOT coupled to the
 # backend startup. The `migrate` command exits when done; failures are
@@ -45,7 +45,7 @@ case "$MODE" in
             echo "[entrypoint] FATAL: ./migrations directory not found" >&2
             exit 1
         fi
-        # `diesel migration run` is idempotent — re-running on an up-to-date
+        # `diesel migration run` is idempotent - re-running on an up-to-date
         # DB exits 0 without applying any changes.
         ./diesel migration run
         echo "[entrypoint] Migrations complete."
