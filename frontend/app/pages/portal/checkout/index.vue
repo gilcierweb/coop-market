@@ -131,7 +131,20 @@
             >
             <span class="text-sm">{{ $t('portal.cart.payment.mutualCredit') }}</span>
           </label>
+          <label class="label cursor-pointer justify-start gap-2 rounded-field border border-base-content/15 px-3 py-2.5">
+            <input
+              v-model="paymentMethod"
+              type="radio"
+              name="portal-payment-method"
+              value="pix"
+              class="radio radio-primary radio-sm"
+            >
+            <span class="text-sm">{{ $t('portal.cart.payment.pix') }}</span>
+          </label>
         </fieldset>
+        <p v-if="paymentMethod === 'pix'" class="text-xs leading-relaxed text-base-content/60">
+          {{ $t('portal.cart.payment.pixHint') }}
+        </p>
 
         <div v-if="checkoutError" class="alert alert-error alert-sm" role="alert">
           <span class="icon-[tabler--alert-circle] size-4 shrink-0"></span>

@@ -58,6 +58,11 @@
     </div>
 
     <template v-else>
+      <div v-if="justPlaced" class="alert alert-success alert-soft" role="status">
+        <span class="icon-[tabler--circle-check] size-5 shrink-0"></span>
+        <span class="text-sm">{{ $t('portal.orders.detail.placedSuccess') }}</span>
+      </div>
+
       <header class="rounded-box border border-base-content/10 bg-base-100 p-6 shadow-md shadow-base-content/5">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div class="space-y-2">
@@ -74,6 +79,10 @@
             </div>
             <p class="text-xs text-base-content/60">
               {{ $t('portal.orders.detail.placedAt', { date: formatDateTime(detail.order.created_at) }) }}
+            </p>
+            <p class="text-sm text-base-content/80">
+              <span class="font-medium">{{ $t('portal.orders.detail.pickupCodeLabel') }}</span>
+              <span class="ml-2 rounded bg-base-200 px-2 py-0.5 font-mono text-sm tracking-wider">{{ detail.order.pickup_code }}</span>
             </p>
           </div>
 
@@ -94,6 +103,47 @@
           </div>
         </div>
       </header>
+
+      <section
+        v-if="detail.order.payment_method === 'Pix' && pix"
+        class="rounded-box border border-primary/20 bg-primary/5 p-5"
+      >
+        <div class="flex items-start gap-3">
+          <span class="icon-[tabler--qrcode] mt-0.5 size-6 shrink-0 text-primary"></span>
+          <div class="min-w-0 flex-1 space-y-3">
+            <div>
+              <h2 class="text-base font-semibold">{{ $t('portal.orders.detail.pixTitle') }}</h2>
+              <p class="mt-1 text-sm text-base-content/70">
+                {{ pixPending ? $t('portal.orders.detail.pixPendingHint') : $t('portal.orders.detail.pixConfirmedHint') }}
+              </p>
+            </div>
+
+            <div v-if="pixPending && pix.br_code" class="space-y-2">
+              <label class="label-text text-xs font-medium" for="pix-brcode">{{ $t('portal.orders.detail.pixCodeLabel') }}</label>
+              <textarea
+                id="pix-brcode"
+                readonly
+                class="textarea textarea-bordered w-full font-mono text-xs leading-relaxed"
+                rows="4"
+                :value="pix.br_code"
+              ></textarea>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="btn btn-primary btn-sm" @click="copyPixCode">
+                  <span :class="copied ? 'icon-[tabler--check]' : 'icon-[tabler--copy]'" class="size-4"></span>
+                  {{ copied ? $t('portal.orders.detail.pixCopied') : $t('portal.orders.detail.pixCopy') }}
+                </button>
+                <p class="text-xs text-base-content/55">
+                  {{ $t('portal.orders.detail.pixAmount', { amount: formatCents(pix.amount_cents, true) }) }}
+                </p>
+              </div>
+            </div>
+
+            <p v-else class="text-sm font-medium text-success">
+              {{ $t('portal.orders.detail.pixPaidAt', { date: pix.paid_at ? formatDateTime(pix.paid_at) : '' }) }}
+            </p>
+          </div>
+        </div>
+      </section>
 
       <div class="rounded-box border border-base-content/10 bg-base-100 shadow-sm">
         <h2 class="border-b border-base-content/10 px-5 py-4 text-base font-semibold">
@@ -216,6 +266,13 @@ const { data, pending, error, refresh } = useApiFetch<PortalOrderDetail>(
 )
 
 const detail = computed(() => data.value)
+const justPlaced = computed(() => route.query.placed === '1')
+const copied = ref(false)
+
+const pix = computed(() => detail.value?.pix ?? null)
+const pixPending = computed(
+  () => detail.value?.order.payment_method === 'Pix' && pix.value?.status === 'Pending',
+)
 
 const notFound = computed(() => {
   const fetchError = error.value as { statusCode?: number; status?: number } | null
@@ -253,6 +310,20 @@ async function cancelOrder() {
     toast.error(cancelError.value)
   } finally {
     cancelling.value = false
+  }
+}
+
+async function copyPixCode() {
+  const code = pix.value?.br_code
+  if (!code) return
+  try {
+    await navigator.clipboard.writeText(code)
+    copied.value = true
+    window.setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  } catch {
+    toast.error(t('portal.orders.detail.pixCopyError'))
   }
 }
 </script>

@@ -37,6 +37,11 @@ describe('buildOrderPayload', () => {
     const payload = buildOrderPayload([{ product_id: 'p', quantity: 1 }], 'upfront')
     expect(payload.payment_method).toBe('upfront')
   })
+
+  it('accepts the Pix payment method discriminant', () => {
+    const payload = buildOrderPayload([{ product_id: 'p', quantity: 1 }], 'pix')
+    expect(payload.payment_method).toBe('pix')
+  })
 })
 
 describe('order status presentation', () => {
@@ -65,6 +70,7 @@ describe('payment method presentation', () => {
     expect(paymentMethodLabelKey('MutualCredit')).toBe(
       'portal.orders.payment.MutualCredit',
     )
+    expect(paymentMethodLabelKey('Pix')).toBe('portal.orders.payment.Pix')
     expect(paymentMethodLabelKey('Whatever')).toBe('portal.orders.payment.Unknown')
   })
 })

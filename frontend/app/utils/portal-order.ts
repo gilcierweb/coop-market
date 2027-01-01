@@ -57,6 +57,7 @@ export function orderStatusBadgeClass(status: OrderStatus | string): string {
 export const ORDER_PAYMENT_LABEL_KEYS: Record<OrderPaymentMethod, string> = {
   Upfront: 'portal.orders.payment.Upfront',
   MutualCredit: 'portal.orders.payment.MutualCredit',
+  Pix: 'portal.orders.payment.Pix',
 }
 
 export function paymentMethodLabelKey(method: OrderPaymentMethod | string): string {

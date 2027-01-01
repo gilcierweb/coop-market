@@ -5,7 +5,7 @@ export type SupplierStatus = 'Active' | 'Inactive'
 export type UnitOfMeasure = 'Kg' | 'G' | 'Literal' | 'Milliliter' | 'Unit' | 'Pack' | 'Dozen' | 'Box'
 export type ProductStatus = 'Active' | 'Inactive'
 export type OrderStatus = 'Open' | 'Confirmed' | 'PickedUp' | 'Cancelled'
-export type OrderPaymentMethod = 'Upfront' | 'MutualCredit'
+export type OrderPaymentMethod = 'Upfront' | 'MutualCredit' | 'Pix'
 export type PaymentPurpose = 'CapitalShare' | 'CreditSettlement' | 'Order'
 export type PaymentMethod = 'Pix' | 'Card' | 'Cash' | 'BankTransfer'
 export type PaymentStatus = 'Pending' | 'Confirmed' | 'Failed' | 'Refunded'
@@ -108,6 +108,7 @@ export interface Order {
   total_amount_cents: number
   created_at: string
   updated_at: string
+  pickup_code: string
 }
 
 export interface OrderItem {
@@ -316,16 +317,26 @@ export interface PortalOrderItem {
   line_total_cents: number
 }
 
+export interface PortalPixPayment {
+  payment_id: string
+  status: PaymentStatus
+  txid: string
+  br_code: string | null
+  amount_cents: number
+  paid_at: string | null
+}
+
 export interface PortalOrderDetail {
   order: Order
   items: PortalOrderItem[]
+  pix: PortalPixPayment | null
 }
 
 // The create endpoint parses the smallint enum from its lowercase wire labels
 // (OrderPaymentMethod::parse), while Order.payment_method serializes as the
 // Rust variant name. The request discriminant therefore differs from the
 // response type above.
-export type PortalPaymentMethodInput = 'upfront' | 'mutual_credit'
+export type PortalPaymentMethodInput = 'upfront' | 'mutual_credit' | 'pix'
 
 export interface CreatePortalOrderItem {
   product_id: string
@@ -341,4 +352,5 @@ export interface CreatePortalOrderPayload {
 export interface PortalOrderPlacement {
   order: Order
   items: OrderItem[]
+  pix: PortalPixPayment | null
 }
