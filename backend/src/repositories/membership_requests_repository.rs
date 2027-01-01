@@ -92,6 +92,7 @@ impl IMembershipRequestRepository for MembershipRequestsRepository {
                     // The `status = Pending` guard lives in the UPDATE itself so
                     // the decision is atomic: a concurrent or repeat decision
                     // matches no row and surfaces as NotFound.
+                    let now = OffsetDateTime::now_utc();
                     diesel::update(
                         table::table
                             .find(id)
@@ -100,9 +101,9 @@ impl IMembershipRequestRepository for MembershipRequestsRepository {
                     .set((
                         table::status.eq(status),
                         table::reviewed_by.eq(reviewed_by),
-                        table::reviewed_at.eq(Some(OffsetDateTime::now_utc())),
+                        table::reviewed_at.eq(Some(now)),
                         table::rejection_reason.eq(rejection_reason),
-                        table::updated_at.eq(OffsetDateTime::now_utc()),
+                        table::updated_at.eq(now),
                     ))
                     .returning(MembershipRequest::as_returning())
                     .get_result(conn)

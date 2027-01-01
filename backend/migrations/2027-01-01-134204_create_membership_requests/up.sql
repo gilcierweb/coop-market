@@ -15,7 +15,8 @@ CREATE TABLE membership_requests (
     updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- The administration works the queue by status; the portal lists one
--- candidate's own applications.
 CREATE INDEX idx_membership_requests_status ON membership_requests (status);
 CREATE INDEX idx_membership_requests_user_id ON membership_requests (user_id);
+CREATE UNIQUE INDEX idx_membership_requests_one_pending
+    ON membership_requests (user_id)
+    WHERE status = 1;

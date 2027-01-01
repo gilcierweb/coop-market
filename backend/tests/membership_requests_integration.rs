@@ -345,8 +345,95 @@ async fn a_candidate_submits_and_the_administration_decides() {
         .to_request();
     let (status, body) = json_body(test::call_service(&admin, list).await).await;
     assert_eq!(status, StatusCode::OK);
-    let items = body.as_array().expect("array");
-    assert_eq!(items.len(), 2);
+    let items = body["data"].as_array().expect("data array");
+    let listed_ids: Vec<&str> = items
+        .iter()
+        .filter_map(|item| item["id"].as_str())
+        .collect();
+    assert!(
+        listed_ids.contains(&request_id.as_str()),
+        "the approved row is listed"
+    );
+    assert!(
+        listed_ids.contains(&second_id.as_str()),
+        "the rejected row is listed"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn refuses_blank_name_and_over_length_reason_at_the_boundary() {
+    seed_catalog();
+    let fixture = Fixture::new().await;
+    let portal = portal_app!(fixture.pool.clone());
+    let applicant = token_for(fixture.applicant_id);
+
+    // A blank full name is refused instead of being stored as empty.
+    let blank = test::TestRequest::post()
+        .uri("/portal/membership-requests")
+        .insert_header(("authorization", format!("Bearer {applicant}")))
+        .set_json(json!({
+            "unit_id": fixture.unit_id,
+            "full_name": "   ",
+            "phone": "+55 85 90000-0000"
+        }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&portal, blank).await).await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "blank name body: {body}"
+    );
+
+    // An over-length full name is refused instead of hitting the column limit.
+    let long_name = test::TestRequest::post()
+        .uri("/portal/membership-requests")
+        .insert_header(("authorization", format!("Bearer {applicant}")))
+        .set_json(json!({
+            "unit_id": fixture.unit_id,
+            "full_name": "x".repeat(121)
+        }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&portal, long_name).await).await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "long name body: {body}"
+    );
+
+    // A valid application is created, so the rejection path can be exercised.
+    let valid = test::TestRequest::post()
+        .uri("/portal/membership-requests")
+        .insert_header(("authorization", format!("Bearer {applicant}")))
+        .set_json(json!({
+            "unit_id": fixture.unit_id,
+            "full_name": "Maria Cooperada"
+        }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&portal, valid).await).await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "valid submit body: {status} {body}"
+    );
+    let request_id = body["id"].as_str().expect("request id").to_string();
+
+    // An over-length rejection reason is refused instead of surfacing a 500.
+    let admin = admin_app!(fixture.pool.clone());
+    let admin_subject = fixture.admin_subject("admin", None).await;
+    let admin_token = token_for(admin_subject);
+    let reject = test::TestRequest::post()
+        .uri(&format!("/admin/membership-requests/{request_id}/reject"))
+        .insert_header(("authorization", format!("Bearer {admin_token}")))
+        .set_json(json!({ "reason": "y".repeat(256) }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&admin, reject).await).await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "long reason body: {body}"
+    );
 
     fixture.cleanup().await;
 }
