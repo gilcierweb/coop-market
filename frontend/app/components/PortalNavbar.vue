@@ -71,7 +71,15 @@
         <!-- The subject, its role and the way out travel together: a loose
              email, a loose role label and a permanent logout button spent the
              bar on three controls and squeezed it on a phone. The menu keeps
-             the same information, named in the language of the viewer. -->
+             the same information, named in the language of the viewer.
+
+             The whole menu is client-only: the refresh cookie is scoped to
+             /api/v1/auth, so a page navigation request carries no session and
+             SSR cannot know the subject. Rendering the identity-dependent menu
+             on the server too would hydrate a mismatch (generic fallback on
+             the server, real subject on the client); the cart badge already
+             follows this same ClientOnly pattern. -->
+        <ClientOnly>
         <div class="dropdown relative inline-flex [--offset:21]" data-allow-mismatch="class">
           <button
             id="portal-profile-dropdown"
@@ -150,6 +158,7 @@
             </li>
           </ul>
         </div>
+        </ClientOnly>
       </div>
     </div>
   </header>
