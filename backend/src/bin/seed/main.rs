@@ -1149,6 +1149,55 @@ fn seed_domain(conn: &mut PgConnection, seeded_user_ids: &[Uuid]) -> SeedResult<
         }
     }
 
+    // The canonical admin login (the first seeded user) also tests the member
+    // portal. The loop above skips offset 0 because its five members own the
+    // demo orders; this separate idempotent profile grants the admin account
+    // portal access without joining `member_ids`, so seeded order ownership
+    // and totals stay unchanged.
+    {
+        use schema::credit_ledgers;
+        use schema::members;
+
+        let admin_member_id = members::table
+            .filter(
+                members::user_id
+                    .eq(admin_user_id)
+                    .and(members::unit_id.eq(unit_id)),
+            )
+            .select(members::id)
+            .first::<Uuid>(conn)
+            .optional()?;
+
+        let admin_member_id = match admin_member_id {
+            Some(existing_id) => existing_id,
+            None => diesel::insert_into(members::table)
+                .values((
+                    members::user_id.eq(admin_user_id),
+                    members::unit_id.eq(unit_id),
+                    members::membership_number.eq("M-0000"),
+                    members::status.eq(MemberStatus::Active),
+                    members::joined_at.eq(Some(date!(2026 - 01 - 10))),
+                ))
+                .returning(members::id)
+                .get_result(conn)?,
+        };
+
+        let admin_ledger_exists = credit_ledgers::table
+            .filter(credit_ledgers::member_id.eq(admin_member_id))
+            .select(credit_ledgers::id)
+            .first::<Uuid>(conn)
+            .optional()?
+            .is_some();
+        if !admin_ledger_exists {
+            diesel::insert_into(credit_ledgers::table)
+                .values((
+                    credit_ledgers::member_id.eq(admin_member_id),
+                    credit_ledgers::credit_limit_cents.eq(50000_i64),
+                ))
+                .execute(conn)?;
+        }
+    }
+
     let first_member_id = member_ids
         .first()
         .copied()
