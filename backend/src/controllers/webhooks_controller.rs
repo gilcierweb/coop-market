@@ -459,3 +459,58 @@ pub fn config(cfg: &mut web::ServiceConfig) {
 pub fn test_config(cfg: &mut web::ServiceConfig) {
     cfg.service(web::scope("/webhooks").configure(config));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{decimal_reais_to_cents, extract_pix_amount_cents};
+    use serde_json::json;
+
+    #[test]
+    fn prefers_an_explicit_amount_cents_integer() {
+        let payload = json!({ "amount_cents": 2400, "amount": "99.99" });
+        assert_eq!(extract_pix_amount_cents(&payload), Some(2400));
+    }
+
+    #[test]
+    fn parses_a_decimal_reais_string() {
+        let payload = json!({ "amount": "24.00" });
+        assert_eq!(extract_pix_amount_cents(&payload), Some(2400));
+    }
+
+    #[test]
+    fn treats_a_dotless_integer_string_as_reais() {
+        let payload = json!({ "amount": "24" });
+        assert_eq!(extract_pix_amount_cents(&payload), Some(2400));
+    }
+
+    #[test]
+    fn parses_a_json_decimal_number() {
+        let payload = json!({ "amount": 24.00 });
+        assert_eq!(extract_pix_amount_cents(&payload), Some(2400));
+    }
+
+    #[test]
+    fn pads_a_single_fraction_digit_to_cents() {
+        // "24.5" is 24.50 reais, i.e. 2450 cents, not 2405.
+        assert_eq!(decimal_reais_to_cents("24.5"), Some(2450));
+    }
+
+    #[test]
+    fn truncates_beyond_two_fraction_digits() {
+        assert_eq!(decimal_reais_to_cents("24.555"), Some(2455));
+    }
+
+    #[test]
+    fn rejects_malformed_text() {
+        assert_eq!(decimal_reais_to_cents("abc"), None);
+        assert_eq!(decimal_reais_to_cents("24.xx"), None);
+        let payload = json!({ "amount": "not-a-number" });
+        assert_eq!(extract_pix_amount_cents(&payload), None);
+    }
+
+    #[test]
+    fn returns_none_when_the_provider_omits_the_amount() {
+        let payload = json!({ "transaction_id": "tx-1" });
+        assert_eq!(extract_pix_amount_cents(&payload), None);
+    }
+}

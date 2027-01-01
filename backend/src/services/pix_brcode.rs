@@ -103,12 +103,37 @@ fn tlv(id: &str, value: &str) -> Result<String, String> {
     Ok(format!("{id}{length:02}{value}"))
 }
 
+/// Maps the accented Latin characters common in Brazilian and Spanish
+/// merchant names to their ASCII base, so "João" survives sanitizing as
+/// "JOAO" instead of collapsing to "JOO". Characters outside the map pass
+/// through and are filtered by the caller.
+fn transliterate_ascii(character: char) -> char {
+    match character {
+        'Á' | 'À' | 'Â' | 'Ã' | 'Ä' => 'A',
+        'É' | 'È' | 'Ê' | 'Ë' => 'E',
+        'Í' | 'Ì' | 'Î' | 'Ï' => 'I',
+        'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'O',
+        'Ú' | 'Ù' | 'Û' | 'Ü' => 'U',
+        'Ç' => 'C',
+        'Ñ' => 'N',
+        'á' | 'à' | 'â' | 'ã' | 'ä' => 'A',
+        'é' | 'è' | 'ê' | 'ë' => 'E',
+        'í' | 'ì' | 'î' | 'ï' => 'I',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'O',
+        'ú' | 'ù' | 'û' | 'ü' => 'U',
+        'ç' => 'C',
+        'ñ' => 'N',
+        other => other,
+    }
+}
+
 /// Keeps the EMV fields ASCII (the BR Code length counts bytes), collapses
 /// whitespace and enforces the field limit.
 fn sanitize_ascii(value: &str, max_bytes: usize, fallback: &str) -> String {
     let mut cleaned = String::with_capacity(value.len());
     let mut previous_space = false;
     for character in value.chars() {
+        let character = transliterate_ascii(character);
         if character.is_ascii_alphanumeric() {
             cleaned.push(character.to_ascii_uppercase());
             previous_space = false;
@@ -239,5 +264,12 @@ mod tests {
         assert_eq!(sanitize_ascii("!!!", 25, "COOP"), "COOP");
         let long = "A".repeat(40);
         assert_eq!(sanitize_ascii(&long, 25, "X").len(), 25);
+    }
+
+    #[test]
+    fn transliterates_accented_merchant_names() {
+        assert_eq!(sanitize_ascii("João", 25, "X"), "JOAO");
+        assert_eq!(sanitize_ascii("Açaí", 25, "X"), "ACAI");
+        assert_eq!(sanitize_ascii("Cooperativa Ñ", 25, "X"), "COOPERATIVA N");
     }
 }
