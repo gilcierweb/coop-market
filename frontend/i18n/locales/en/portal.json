@@ -39,7 +39,8 @@
         "Pack": "pack",
         "Dozen": "dozen",
         "Box": "box"
-      }
+      },
+      "quantityHint": "Quantity"
     },
     "navbar": {
       "openMenu": "Open menu",
@@ -58,7 +59,9 @@
         "support": "Support",
         "customer": "Customer"
       },
-      "fallbackName": "Customer"
+      "fallbackName": "Customer",
+      "cart": "Cart",
+      "orders": "My orders"
     },
     "common": {
       "back": "Back",
@@ -71,7 +74,7 @@
     },
     "dashboard": {
       "title": "Dashboard",
-      "description": "Track your documents, requests, and tickets in one place.",
+      "description": "Track your orders, browse the catalog and reach support in one place.",
       "openDebts": "Open debts",
       "pendingPayments": "Pending payments",
       "availableDocuments": "Available documents",
@@ -85,6 +88,20 @@
       "quickAccess": "Quick Access",
       "cards": {
         "documents": "Documents"
+      },
+      "startShopping": "Start shopping",
+      "viewOrders": "View orders",
+      "recentOrders": "Recent orders",
+      "viewAll": "View all",
+      "noOrdersTitle": "No orders yet",
+      "noOrdersDescription": "Your latest orders will appear here after your first purchase.",
+      "actions": {
+        "catalogTitle": "Catalog",
+        "catalogDescription": "Browse cooperative products at member prices.",
+        "ordersTitle": "My orders",
+        "ordersDescription": "Track status and totals and cancel open orders.",
+        "supportTitle": "Support",
+        "supportDescription": "Reach the cooperative through the support channel."
       }
     },
     "debts": {
@@ -168,6 +185,83 @@
     },
     "sidebar": {
       "clientArea": "Client area"
+    },
+    "cart": {
+      "title": "Cart",
+      "emptyTitle": "Your cart is empty",
+      "emptyDescription": "Browse the catalog and add cooperative products.",
+      "browseCatalog": "Browse catalog",
+      "subtotal": "Subtotal",
+      "priceNote": "Prices and stock are confirmed by the system at checkout.",
+      "paymentLabel": "Payment method",
+      "payment": {
+        "upfront": "Pay upfront",
+        "mutualCredit": "Mutual credit"
+      },
+      "checkout": "Place order",
+      "loginToCheckout": "Sign in to checkout",
+      "orderPlaced": "Order placed successfully!",
+      "checkoutError": "We could not place your order. Please try again.",
+      "addedToast": "{name} added to cart",
+      "add": "Add",
+      "addProduct": "Add {name} to cart",
+      "increase": "Increase quantity of {name}",
+      "decrease": "Decrease quantity of {name}",
+      "increaseQuantity": "Increase quantity",
+      "decreaseQuantity": "Decrease quantity",
+      "remove": "Remove {name}"
+    },
+    "orders": {
+      "title": "My orders",
+      "subtitle": "Track your purchases, totals and the status of each order.",
+      "newOrder": "New order",
+      "emptyTitle": "You have no orders yet",
+      "emptyDescription": "Once you place an order it will appear here for tracking.",
+      "browseCatalog": "Go to catalog",
+      "loadError": "We could not load your orders.",
+      "retry": "Try again",
+      "loading": "Loading orders...",
+      "orderLabel": "Order {id}",
+      "placedOn": "Placed on {date}",
+      "status": {
+        "Open": "Open",
+        "Confirmed": "Confirmed",
+        "PickedUp": "Picked up",
+        "Cancelled": "Cancelled",
+        "Unknown": "Unknown"
+      },
+      "payment": {
+        "Upfront": "Upfront",
+        "MutualCredit": "Mutual credit",
+        "Unknown": "Unknown"
+      },
+      "detail": {
+        "back": "Back to orders",
+        "itemsTitle": "Order items",
+        "unitPrice": "Unit price {price}",
+        "quantity": "Qty {quantity}",
+        "total": "Total",
+        "placedAt": "Placed at {date}",
+        "productFallback": "Product unavailable",
+        "cancel": "Cancel order",
+        "cancelTitle": "Cancel this order?",
+        "cancelDescription": "Reserved stock is returned and any credit debit is reversed.",
+        "cancelConfirm": "Confirm cancellation?",
+        "cancelConfirmHint": "This action cannot be undone.",
+        "confirmCancel": "Yes, cancel order",
+        "keepOrder": "Keep order",
+        "cancelSuccess": "Order cancelled successfully.",
+        "cancelError": "We could not cancel the order.",
+        "notFoundTitle": "Order not found",
+        "notFoundDescription": "The order may have been removed or does not belong to your account.",
+        "loadError": "We could not load the order details."
+      }
+    },
+    "membership": {
+      "title": "Members only",
+      "description": "Your account is not linked to a cooperative member profile at a unit yet. Portal orders become available after this link is created. Contact the cooperative through support to complete your registration.",
+      "contactSupport": "Contact support",
+      "checkoutBlocked": "Your account is not linked to a member profile yet. Contact support to place orders."
     }
   }
 }

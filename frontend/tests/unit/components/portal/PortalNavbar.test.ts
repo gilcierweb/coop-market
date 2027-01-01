@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { computed, ref } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
+
+// ClientOnly only gates hydration; in the unit suite its slot renders directly.
+const ClientOnlyStub = defineComponent({
+  name: 'ClientOnly',
+  setup: (_props, { slots }) => () => slots.default?.(),
+})
 
 // The shared setup replaces `vue` with non reactive shims for the utility
 // tests. A mounted menu needs the real reactivity of its computed labels.
@@ -38,7 +44,10 @@ let store: {
   logout: ReturnType<typeof vi.fn>
 }
 
+let cartStore: { itemsCount: number }
+
 globalScope.useAuthStore = () => store
+globalScope.useCartStore = () => cartStore
 globalScope.useRuntimeConfig = () => ({ public: { appName: 'Test App' } })
 
 const mountNavbar = () =>
@@ -53,6 +62,7 @@ const mountNavbar = () =>
         NuxtLink: true,
         ThemeToggle: true,
         LanguageSwitcher: true,
+        ClientOnly: ClientOnlyStub,
       },
     },
   })
@@ -64,6 +74,7 @@ describe('PortalNavbar', () => {
       user: { email: 'user06@example.com', roles: ['customer'] },
       logout: vi.fn(),
     }
+    cartStore = { itemsCount: 0 }
   })
 
   it('names the subject and its role in the language of the viewer', () => {
@@ -118,6 +129,25 @@ describe('PortalNavbar', () => {
     const wrapper = mountNavbar()
 
     expect(wrapper.findAll('a')).toHaveLength(0) // NuxtLink is stubbed
-    expect(wrapper.findAllComponents({ name: 'NuxtLink' })).toHaveLength(3)
+    // Dashboard, orders, support and the back-to-site link.
+    expect(wrapper.findAllComponents({ name: 'NuxtLink' })).toHaveLength(4)
+  })
+
+  it('opens the cart drawer through the FlyonUI overlay trigger', () => {
+    const wrapper = mountNavbar()
+
+    const trigger = wrapper.find('button[data-overlay="#portal-cart-drawer"]')
+    expect(trigger.exists()).toBe(true)
+    expect(trigger.attributes('aria-controls')).toBe('portal-cart-drawer')
+    expect(trigger.attributes('aria-label')).toBe('portal.navbar.cart')
+  })
+
+  it('shows the cart item count badge only when the cart has items', () => {
+    cartStore = { itemsCount: 3 }
+    const wrapper = mountNavbar()
+
+    const badge = wrapper.find('.badge')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('3')
   })
 })

@@ -1,5 +1,10 @@
-<script setup lang="ts">
+<template>
+  <div class="flex min-h-[60vh] items-center justify-center" aria-busy="true">
+    <span class="loading loading-spinner loading-lg text-primary" :aria-label="$t('portal.common.loading')"></span>
+  </div>
+</template>
 
+<script setup lang="ts">
 // Unique component name: NuxtPage collects keepalive page names globally, so
 // two pages sharing the inferred filename name break KeepAlive routing.
 defineOptions({ name: 'PortalLandingPage' })

@@ -81,16 +81,43 @@
           </p>
         </div>
 
-        <div class="mt-auto">
-          <NuxtLink
-            v-if="!auth.isAuthenticated"
-            :to="loginPath"
+        <div class="mt-auto space-y-3">
+          <div class="flex items-center gap-3">
+            <div class="join">
+              <button
+                type="button"
+                class="btn btn-sm join-item"
+                :aria-label="$t('portal.cart.decreaseQuantity')"
+                :disabled="quantity <= 1"
+                @click="decreaseQuantity"
+              >
+                <span class="icon-[tabler--minus] size-4"></span>
+              </button>
+              <span class="btn btn-sm join-item pointer-events-none min-w-12" aria-live="polite">
+                {{ quantity }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm join-item"
+                :aria-label="$t('portal.cart.increaseQuantity')"
+                @click="increaseQuantity"
+              >
+                <span class="icon-[tabler--plus] size-4"></span>
+              </button>
+            </div>
+            <span class="text-sm text-base-content/60">
+              {{ $t('portal.catalog.quantityHint') }}
+            </span>
+          </div>
+
+          <button
+            type="button"
             class="btn btn-primary btn-wide"
+            :disabled="!product.available"
+            @click="addCurrentProduct"
           >
-            {{ $t('portal.catalog.loginToBuy') }}
-          </NuxtLink>
-          <button v-else type="button" class="btn btn-primary btn-wide" disabled>
-            {{ $t('portal.catalog.cartComingSoon') }}
+            <span class="icon-[tabler--cart-plus] size-5"></span>
+            {{ $t('portal.cart.add') }}
           </button>
         </div>
       </div>
@@ -108,8 +135,26 @@ definePageMeta({ layout: 'portal' })
 
 const route = useRoute()
 const localePath = useLocalePath()
-const auth = useAuthStore()
 const { formatCents } = useFormatters()
+const { t } = useI18n()
+const cart = useCartStore()
+const toast = useToast()
+
+const quantity = ref(1)
+
+function increaseQuantity() {
+  quantity.value += 1
+}
+
+function decreaseQuantity() {
+  if (quantity.value > 1) quantity.value -= 1
+}
+
+function addCurrentProduct() {
+  if (!product.value || !product.value.available) return
+  cart.addProduct(product.value, quantity.value)
+  toast.success(t('portal.cart.addedToast', { name: product.value.name }))
+}
 
 const productId = computed(() => String(route.params.id ?? ''))
 
@@ -123,8 +168,6 @@ const categoryName = computed(() =>
 )
 
 const memberPrice = computed(() => product.value?.member_price_cents ?? product.value?.market_price_cents ?? 0)
-
-const loginPath = computed(() => localePath('/auth/login'))
 
 const notFound = computed(() => {
   const fetchError = error.value as { statusCode?: number; status?: number } | null

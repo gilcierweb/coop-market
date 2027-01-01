@@ -39,7 +39,8 @@
         "Pack": "pacote",
         "Dozen": "dúzia",
         "Box": "caixa"
-      }
+      },
+      "quantityHint": "Quantidade"
     },
     "navbar": {
       "openMenu": "Abrir menu",
@@ -58,13 +59,29 @@
         "support": "Suporte",
         "customer": "Cliente"
       },
-      "fallbackName": "Cliente"
+      "fallbackName": "Cliente",
+      "cart": "Carrinho",
+      "orders": "Meus pedidos"
     },
     "dashboard": {
-      "description": "Acompanhe seus documentos, solicitações e tickets em um só lugar.",
+      "description": "Acompanhe seus pedidos, acesse o catálogo e fale com o suporte em um só lugar.",
       "quickAccess": "Acesso Rápido",
       "cards": {
         "documents": "Documentos"
+      },
+      "startShopping": "Começar a comprar",
+      "viewOrders": "Ver pedidos",
+      "recentOrders": "Pedidos recentes",
+      "viewAll": "Ver todos",
+      "noOrdersTitle": "Nenhum pedido ainda",
+      "noOrdersDescription": "Seus pedidos mais recentes aparecerão aqui assim que você finalizar uma compra.",
+      "actions": {
+        "catalogTitle": "Catálogo",
+        "catalogDescription": "Navegue pelos produtos da cooperativa com preço de cooperado.",
+        "ordersTitle": "Meus pedidos",
+        "ordersDescription": "Acompanhe status e totais e cancele pedidos em aberto.",
+        "supportTitle": "Suporte",
+        "supportDescription": "Fale com a cooperativa pelo canal de atendimento."
       }
     },
     "sidebar": {
@@ -74,6 +91,86 @@
       "quickContact": "Para atendimento rápido, entre em contato via WhatsApp.",
       "openWhatsApp": "Abrir WhatsApp",
       "defaultWhatsAppText": "Olá, preciso de suporte no portal do cliente."
+    },
+    "common": {
+      "loading": "Carregando..."
+    },
+    "cart": {
+      "title": "Carrinho",
+      "emptyTitle": "Seu carrinho está vazio",
+      "emptyDescription": "Explore o catálogo e adicione produtos da cooperativa.",
+      "browseCatalog": "Ver catálogo",
+      "subtotal": "Subtotal",
+      "priceNote": "Preços e estoque são confirmados pelo sistema no fechamento do pedido.",
+      "paymentLabel": "Forma de pagamento",
+      "payment": {
+        "upfront": "À vista",
+        "mutualCredit": "Crédito mútuo"
+      },
+      "checkout": "Finalizar pedido",
+      "loginToCheckout": "Entrar para finalizar",
+      "orderPlaced": "Pedido realizado com sucesso!",
+      "checkoutError": "Não foi possível finalizar o pedido. Tente novamente.",
+      "addedToast": "{name} adicionado ao carrinho",
+      "add": "Adicionar",
+      "addProduct": "Adicionar {name} ao carrinho",
+      "increase": "Aumentar quantidade de {name}",
+      "decrease": "Diminuir quantidade de {name}",
+      "increaseQuantity": "Aumentar quantidade",
+      "decreaseQuantity": "Diminuir quantidade",
+      "remove": "Remover {name}"
+    },
+    "orders": {
+      "title": "Meus pedidos",
+      "subtitle": "Acompanhe suas compras, valores e o status de cada pedido.",
+      "newOrder": "Novo pedido",
+      "emptyTitle": "Você ainda não tem pedidos",
+      "emptyDescription": "Quando você fizer um pedido, ele aparecerá aqui para acompanhamento.",
+      "browseCatalog": "Ir ao catálogo",
+      "loadError": "Não foi possível carregar seus pedidos.",
+      "retry": "Tentar novamente",
+      "loading": "Carregando pedidos...",
+      "orderLabel": "Pedido {id}",
+      "placedOn": "Feito em {date}",
+      "status": {
+        "Open": "Aberto",
+        "Confirmed": "Confirmado",
+        "PickedUp": "Retirado",
+        "Cancelled": "Cancelado",
+        "Unknown": "Desconhecido"
+      },
+      "payment": {
+        "Upfront": "À vista",
+        "MutualCredit": "Crédito mútuo",
+        "Unknown": "Indefinido"
+      },
+      "detail": {
+        "back": "Voltar aos pedidos",
+        "itemsTitle": "Itens do pedido",
+        "unitPrice": "Preço unitário {price}",
+        "quantity": "Qtd {quantity}",
+        "total": "Total",
+        "placedAt": "Realizado em {date}",
+        "productFallback": "Produto não disponível",
+        "cancel": "Cancelar pedido",
+        "cancelTitle": "Cancelar este pedido?",
+        "cancelDescription": "O estoque reservado será devolvido e o crédito, estornado.",
+        "cancelConfirm": "Confirmar cancelamento?",
+        "cancelConfirmHint": "Esta ação não pode ser desfeita.",
+        "confirmCancel": "Sim, cancelar pedido",
+        "keepOrder": "Manter pedido",
+        "cancelSuccess": "Pedido cancelado com sucesso.",
+        "cancelError": "Não foi possível cancelar o pedido.",
+        "notFoundTitle": "Pedido não encontrado",
+        "notFoundDescription": "O pedido pode ter sido removido ou não pertence à sua conta.",
+        "loadError": "Não foi possível carregar os detalhes do pedido."
+      }
+    },
+    "membership": {
+      "title": "Acesso exclusivo para cooperados",
+      "description": "Seu usuário ainda não está vinculado a um cadastro de cooperado de uma unidade. Os pedidos do portal são liberados após essa vinculação. Fale com a cooperativa pelo suporte para concluir seu cadastro.",
+      "contactSupport": "Falar com o suporte",
+      "checkoutBlocked": "Sua conta ainda não está vinculada a um cooperado. Fale com o suporte para finalizar pedidos."
     }
   }
 }

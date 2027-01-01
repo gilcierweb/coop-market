@@ -39,7 +39,8 @@
         "Pack": "paquete",
         "Dozen": "docena",
         "Box": "caja"
-      }
+      },
+      "quantityHint": "Cantidad"
     },
     "navbar": {
       "openMenu": "Abrir menú",
@@ -58,7 +59,9 @@
         "support": "Soporte",
         "customer": "Cliente"
       },
-      "fallbackName": "Cliente"
+      "fallbackName": "Cliente",
+      "cart": "Carrito",
+      "orders": "Mis pedidos"
     },
     "common": {
       "back": "Volver",
@@ -71,7 +74,7 @@
     },
     "dashboard": {
       "title": "Panel",
-      "description": "Consulte sus documentos, solicitudes y tickets en un solo lugar.",
+      "description": "Consulta tus pedidos, explora el catálogo y contacta con soporte en un solo lugar.",
       "openDebts": "Débitos abiertos",
       "pendingPayments": "Pagos pendientes",
       "availableDocuments": "Documentos disponibles",
@@ -85,6 +88,20 @@
       "quickAccess": "Acceso Rápido",
       "cards": {
         "documents": "Documentos"
+      },
+      "startShopping": "Empezar a comprar",
+      "viewOrders": "Ver pedidos",
+      "recentOrders": "Pedidos recientes",
+      "viewAll": "Ver todos",
+      "noOrdersTitle": "Aún no hay pedidos",
+      "noOrdersDescription": "Tus pedidos más recientes aparecerán aquí después de tu primera compra.",
+      "actions": {
+        "catalogTitle": "Catálogo",
+        "catalogDescription": "Explora los productos de la cooperativa a precio de socio.",
+        "ordersTitle": "Mis pedidos",
+        "ordersDescription": "Consulta estado e importes y cancela pedidos abiertos.",
+        "supportTitle": "Soporte",
+        "supportDescription": "Habla con la cooperativa por el canal de atención."
       }
     },
     "debts": {
@@ -168,6 +185,83 @@
     },
     "sidebar": {
       "clientArea": "Área del cliente"
+    },
+    "cart": {
+      "title": "Carrito",
+      "emptyTitle": "Tu carrito está vacío",
+      "emptyDescription": "Explora el catálogo y agrega productos de la cooperativa.",
+      "browseCatalog": "Ver catálogo",
+      "subtotal": "Subtotal",
+      "priceNote": "Los precios y el stock se confirman en el sistema al finalizar el pedido.",
+      "paymentLabel": "Forma de pago",
+      "payment": {
+        "upfront": "Al contado",
+        "mutualCredit": "Crédito mutuo"
+      },
+      "checkout": "Realizar pedido",
+      "loginToCheckout": "Inicia sesión para finalizar",
+      "orderPlaced": "¡Pedido realizado con éxito!",
+      "checkoutError": "No se pudo realizar el pedido. Inténtalo de nuevo.",
+      "addedToast": "{name} agregado al carrito",
+      "add": "Agregar",
+      "addProduct": "Agregar {name} al carrito",
+      "increase": "Aumentar cantidad de {name}",
+      "decrease": "Disminuir cantidad de {name}",
+      "increaseQuantity": "Aumentar cantidad",
+      "decreaseQuantity": "Disminuir cantidad",
+      "remove": "Quitar {name}"
+    },
+    "orders": {
+      "title": "Mis pedidos",
+      "subtitle": "Consulta tus compras, importes y el estado de cada pedido.",
+      "newOrder": "Nuevo pedido",
+      "emptyTitle": "Aún no tienes pedidos",
+      "emptyDescription": "Cuando realices un pedido, aparecerá aquí para su seguimiento.",
+      "browseCatalog": "Ir al catálogo",
+      "loadError": "No se pudieron cargar tus pedidos.",
+      "retry": "Reintentar",
+      "loading": "Cargando pedidos...",
+      "orderLabel": "Pedido {id}",
+      "placedOn": "Realizado el {date}",
+      "status": {
+        "Open": "Abierto",
+        "Confirmed": "Confirmado",
+        "PickedUp": "Recogido",
+        "Cancelled": "Cancelado",
+        "Unknown": "Desconocido"
+      },
+      "payment": {
+        "Upfront": "Al contado",
+        "MutualCredit": "Crédito mutuo",
+        "Unknown": "Indefinido"
+      },
+      "detail": {
+        "back": "Volver a pedidos",
+        "itemsTitle": "Artículos del pedido",
+        "unitPrice": "Precio unitario {price}",
+        "quantity": "Cant {quantity}",
+        "total": "Total",
+        "placedAt": "Realizado el {date}",
+        "productFallback": "Producto no disponible",
+        "cancel": "Cancelar pedido",
+        "cancelTitle": "¿Cancelar este pedido?",
+        "cancelDescription": "El stock reservado se devuelve y el crédito se revierte.",
+        "cancelConfirm": "¿Confirmar cancelación?",
+        "cancelConfirmHint": "Esta acción no se puede deshacer.",
+        "confirmCancel": "Sí, cancelar pedido",
+        "keepOrder": "Mantener pedido",
+        "cancelSuccess": "Pedido cancelado con éxito.",
+        "cancelError": "No se pudo cancelar el pedido.",
+        "notFoundTitle": "Pedido no encontrado",
+        "notFoundDescription": "El pedido puede haber sido eliminado o no pertenece a tu cuenta.",
+        "loadError": "No se pudieron cargar los detalles del pedido."
+      }
+    },
+    "membership": {
+      "title": "Solo para socios",
+      "description": "Tu cuenta aún no está vinculada a un perfil de socio de la cooperativa en una unidad. Los pedidos del portal se habilitan después de esa vinculación. Habla con la cooperativa por soporte para completar tu registro.",
+      "contactSupport": "Contactar soporte",
+      "checkoutBlocked": "Tu cuenta aún no está vinculada a un socio. Contacta a soporte para realizar pedidos."
     }
   }
 }

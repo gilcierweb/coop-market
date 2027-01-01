@@ -17,6 +17,27 @@
       </div>
 
       <div class="navbar-end items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-circle btn-ghost btn-sm relative"
+          :aria-label="$t('portal.navbar.cart')"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls="portal-cart-drawer"
+          data-overlay="#portal-cart-drawer"
+        >
+          <span class="icon-[tabler--shopping-cart] size-5"></span>
+          <ClientOnly>
+            <span
+              v-if="cart.itemsCount > 0"
+              class="badge badge-primary badge-xs absolute -end-0.5 -top-0.5 min-w-4 px-1"
+              aria-hidden="true"
+            >
+              {{ cart.itemsCount }}
+            </span>
+          </ClientOnly>
+        </button>
+
         <ThemeToggle />
         <LanguageSwitcher />
 
@@ -67,6 +88,12 @@
               </NuxtLink>
             </li>
             <li>
+              <NuxtLink class="dropdown-item px-3" :to="localePath('/portal/orders')">
+                <span class="icon-[tabler--clipboard-list] size-5"></span>
+                {{ $t('portal.navbar.orders') }}
+              </NuxtLink>
+            </li>
+            <li>
               <NuxtLink class="dropdown-item px-3" :to="localePath('/portal/support')">
                 <span class="icon-[tabler--headset] size-5"></span>
                 {{ $t('portal.navbar.support') }}
@@ -104,6 +131,7 @@
 <script setup lang="ts">
 const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
+const cart = useCartStore()
 const localePath = useLocalePath()
 const { t, te } = useI18n()
 const sidebarState = useState('portal-sidebar-open', () => false)

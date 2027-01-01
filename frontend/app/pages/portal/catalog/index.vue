@@ -102,19 +102,30 @@
         v-if="products.length > 0"
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
       >
-        <NuxtLink
+        <article
           v-for="product in products"
           :key="product.id"
-          :to="localePath(`/portal/catalog/${product.id}`)"
-          class="card card-compact group overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary"
+          class="card card-compact group overflow-hidden border border-base-content/10 bg-base-100 shadow-sm transition-shadow hover:shadow-md"
         >
-          <figure class="flex h-36 items-center justify-center bg-base-200">
-            <span class="icon-[tabler--package] size-12 text-base-content/25 transition-transform group-hover:scale-105"></span>
-          </figure>
+          <NuxtLink
+            :to="localePath(`/portal/catalog/${product.id}`)"
+            class="block focus-visible:outline-2 focus-visible:outline-primary"
+            :aria-label="product.name"
+          >
+            <figure class="flex h-36 items-center justify-center bg-base-200">
+              <span class="icon-[tabler--package] size-12 text-base-content/25 transition-transform group-hover:scale-105"></span>
+            </figure>
+          </NuxtLink>
+
           <div class="card-body gap-2 p-4">
-            <h2 class="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-base-content">
-              {{ product.name }}
-            </h2>
+            <NuxtLink
+              :to="localePath(`/portal/catalog/${product.id}`)"
+              class="focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <h2 class="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-base-content">
+                {{ product.name }}
+              </h2>
+            </NuxtLink>
 
             <div class="flex flex-wrap items-center gap-2">
               <span class="badge badge-ghost badge-sm">
@@ -142,11 +153,26 @@
               </span>
             </div>
 
-            <span class="btn btn-outline btn-sm mt-2 w-full" aria-hidden="true">
-              {{ $t('portal.catalog.viewDetails') }}
-            </span>
+            <div class="mt-2 flex items-center gap-2">
+              <NuxtLink
+                :to="localePath(`/portal/catalog/${product.id}`)"
+                class="btn btn-outline btn-sm flex-1"
+              >
+                {{ $t('portal.catalog.viewDetails') }}
+              </NuxtLink>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm flex-1"
+                :disabled="!product.available"
+                :aria-label="$t('portal.cart.addProduct', { name: product.name })"
+                @click="addToCart(product)"
+              >
+                <span class="icon-[tabler--cart-plus] size-4"></span>
+                {{ $t('portal.cart.add') }}
+              </button>
+            </div>
           </div>
-        </NuxtLink>
+        </article>
       </div>
     </div>
 
@@ -190,6 +216,14 @@ const PAGE_SIZE = 12
 
 const localePath = useLocalePath()
 const { formatCents } = useFormatters()
+const { t } = useI18n()
+const cart = useCartStore()
+const toast = useToast()
+
+function addToCart(product: CatalogProduct) {
+  cart.addProduct(product, 1)
+  toast.success(t('portal.cart.addedToast', { name: product.name }))
+}
 
 const searchInput = ref('')
 const appliedSearch = ref('')

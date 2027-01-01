@@ -304,3 +304,41 @@ export interface CatalogProductPage {
   pagination: CatalogPagination
   unit_id: string | null
 }
+
+// Enriched order line returned by the portal detail endpoint: the backend
+// joins the product name so the member never renders a bare product UUID.
+export interface PortalOrderItem {
+  id: string
+  product_id: string
+  product_name: string
+  quantity: number
+  unit_price_cents: number
+  line_total_cents: number
+}
+
+export interface PortalOrderDetail {
+  order: Order
+  items: PortalOrderItem[]
+}
+
+// The create endpoint parses the smallint enum from its lowercase wire labels
+// (OrderPaymentMethod::parse), while Order.payment_method serializes as the
+// Rust variant name. The request discriminant therefore differs from the
+// response type above.
+export type PortalPaymentMethodInput = 'upfront' | 'mutual_credit'
+
+export interface CreatePortalOrderItem {
+  product_id: string
+  quantity: number
+}
+
+export interface CreatePortalOrderPayload {
+  payment_method: PortalPaymentMethodInput
+  items: CreatePortalOrderItem[]
+}
+
+// The placement response returns the raw order items (without product names).
+export interface PortalOrderPlacement {
+  order: Order
+  items: OrderItem[]
+}
