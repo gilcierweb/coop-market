@@ -13,6 +13,7 @@ use crate::repositories::kyc_documents_repository::MockIKycDocumentRepository;
 use crate::repositories::kyc_verifications_repository::MockIKycVerificationRepository;
 use crate::repositories::magic_link_token_repository::MockIMagicLinkTokenRepository;
 use crate::repositories::members_repository::MockIMemberRepository;
+use crate::repositories::membership_requests_repository::MockIMembershipRequestRepository;
 use crate::repositories::notifications_repository::MockINotificationRepository;
 use crate::repositories::oauth_identities_repository::MockIOAuthIdentityRepository;
 use crate::repositories::order_items_repository::MockIOrderItemRepository;
@@ -132,6 +133,7 @@ pub fn mock_container() -> AppContainer {
         api_keys: Arc::new(api_keys_mock),
         units: Arc::new(MockIUnitRepository::new()),
         members: Arc::new(MockIMemberRepository::new()),
+        membership_requests: Arc::new(MockIMembershipRequestRepository::new()),
         capital_shares: Arc::new(MockICapitalShareRepository::new()),
         categories: Arc::new(MockICategoryRepository::new()),
         suppliers: Arc::new(MockISupplierRepository::new()),

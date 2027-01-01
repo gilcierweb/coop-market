@@ -7,10 +7,11 @@ use crate::api_docs::ApiDoc;
 pub use crate::controllers::{
     audit_logs_controller, auth_controller, capital_shares_controller, categories_controller,
     credit_ledgers_controller, financial_entries_controller, health_controller,
-    kyc_documents_controller, kyc_verifications_controller, members_controller, metrics_controller,
-    notifications_controller, oauth_identities_controller, order_items_controller,
-    orders_controller, payments_controller, permissions_controller, portal_catalog_controller,
-    portal_member_controller, portal_notifications_controller, portal_orders_controller,
+    kyc_documents_controller, kyc_verifications_controller, members_controller,
+    membership_requests_controller, metrics_controller, notifications_controller,
+    oauth_identities_controller, order_items_controller, orders_controller, payments_controller,
+    permissions_controller, portal_catalog_controller, portal_member_controller,
+    portal_membership_controller, portal_notifications_controller, portal_orders_controller,
     products_controller, profile_controller, purchase_request_items_controller,
     purchase_requests_controller, push_devices_controller, roles_controller,
     stock_movements_controller, supplier_quote_items_controller, supplier_quotes_controller,
@@ -309,6 +310,7 @@ pub fn config(
                     .configure(categories_controller::config)
                     .configure(suppliers_controller::config)
                     .configure(members_controller::config)
+                    .configure(membership_requests_controller::config)
                     .configure(supplier_users_controller::config)
                     .configure(capital_shares_controller::config)
                     .configure(products_controller::config)
@@ -352,7 +354,8 @@ pub fn config(
                     ))
                     .configure(portal_orders_controller::config)
                     .configure(portal_notifications_controller::config)
-                    .configure(portal_member_controller::config),
+                    .configure(portal_member_controller::config)
+                    .configure(portal_membership_controller::config),
             ),
     );
 

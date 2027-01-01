@@ -10,6 +10,7 @@ pub mod kyc_document;
 pub mod kyc_verification;
 pub mod magic_link_token;
 pub mod member;
+pub mod membership_request;
 pub mod notification;
 pub mod oauth_identity;
 pub mod order;

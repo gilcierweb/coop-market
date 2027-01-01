@@ -146,6 +146,26 @@ diesel::table! {
 }
 
 diesel::table! {
+    membership_requests (id) {
+        id -> Uuid,
+        user_id -> Uuid,
+        unit_id -> Uuid,
+        #[max_length = 120]
+        full_name -> Varchar,
+        #[max_length = 30]
+        phone -> Nullable<Varchar>,
+        message -> Nullable<Text>,
+        status -> Int2,
+        reviewed_by -> Nullable<Uuid>,
+        reviewed_at -> Nullable<Timestamptz>,
+        #[max_length = 255]
+        rejection_reason -> Nullable<Varchar>,
+        created_at -> Timestamptz,
+        updated_at -> Timestamptz,
+    }
+}
+
+diesel::table! {
     notifications (id) {
         id -> Uuid,
         user_id -> Uuid,
@@ -510,6 +530,7 @@ diesel::joinable!(kyc_verifications -> users (reviewed_by));
 diesel::joinable!(magic_link_tokens -> users (user_id));
 diesel::joinable!(members -> units (unit_id));
 diesel::joinable!(members -> users (user_id));
+diesel::joinable!(membership_requests -> units (unit_id));
 diesel::joinable!(notifications -> users (user_id));
 diesel::joinable!(oauth_identities -> users (user_id));
 diesel::joinable!(order_items -> orders (order_id));
@@ -558,6 +579,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     kyc_verifications,
     magic_link_tokens,
     members,
+    membership_requests,
     notifications,
     oauth_identities,
     order_items,

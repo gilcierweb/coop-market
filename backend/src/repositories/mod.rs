@@ -11,6 +11,7 @@ pub mod kyc_documents_repository;
 pub mod kyc_verifications_repository;
 pub mod magic_link_token_repository;
 pub mod members_repository;
+pub mod membership_requests_repository;
 #[cfg(test)]
 pub(crate) mod mocks;
 pub mod notifications_repository;
@@ -49,6 +50,7 @@ mod contract_tests {
     use super::kyc_documents_repository::MockIKycDocumentRepository;
     use super::kyc_verifications_repository::MockIKycVerificationRepository;
     use super::members_repository::MockIMemberRepository;
+    use super::membership_requests_repository::MockIMembershipRequestRepository;
     use super::notifications_repository::MockINotificationRepository;
     use super::oauth_identities_repository::MockIOAuthIdentityRepository;
     use super::order_items_repository::MockIOrderItemRepository;
@@ -68,12 +70,12 @@ mod contract_tests {
     use super::traits::{
         ICapitalShareRepository, ICategoryRepository, ICreditLedgerRepository,
         IFinancialEntryRepository, IKycDocumentRepository, IKycVerificationRepository,
-        IMemberRepository, INotificationRepository, IOAuthIdentityRepository, IOrderItemRepository,
-        IOrderRepository, IPaymentRepository, IProductRepository, IPurchaseRequestItemRepository,
-        IPurchaseRequestRepository, IPushDeviceRepository, IStockMovementRepository,
-        ISupplierQuoteItemRepository, ISupplierQuoteRepository, ISupplierRepository,
-        ISupplierUserRepository, ISurplusDistributionRepository, ISurplusRepository,
-        IUnitRepository,
+        IMemberRepository, IMembershipRequestRepository, INotificationRepository,
+        IOAuthIdentityRepository, IOrderItemRepository, IOrderRepository, IPaymentRepository,
+        IProductRepository, IPurchaseRequestItemRepository, IPurchaseRequestRepository,
+        IPushDeviceRepository, IStockMovementRepository, ISupplierQuoteItemRepository,
+        ISupplierQuoteRepository, ISupplierRepository, ISupplierUserRepository,
+        ISurplusDistributionRepository, ISurplusRepository, IUnitRepository,
     };
     use super::units_repository::MockIUnitRepository;
 
@@ -83,6 +85,9 @@ mod contract_tests {
         let _ = Arc::clone(&units);
         let members: Arc<dyn IMemberRepository> = Arc::new(MockIMemberRepository::new());
         let _ = Arc::clone(&members);
+        let membership_requests: Arc<dyn IMembershipRequestRepository> =
+            Arc::new(MockIMembershipRequestRepository::new());
+        let _ = Arc::clone(&membership_requests);
         let capital_shares: Arc<dyn ICapitalShareRepository> =
             Arc::new(MockICapitalShareRepository::new());
         let _ = Arc::clone(&capital_shares);

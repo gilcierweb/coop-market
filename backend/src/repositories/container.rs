@@ -27,6 +27,9 @@ use crate::repositories::magic_link_token_repository::{
     IMagicLinkTokenRepository, MagicLinkTokenRepository,
 };
 use crate::repositories::members_repository::{IMemberRepository, MembersRepository};
+use crate::repositories::membership_requests_repository::{
+    IMembershipRequestRepository, MembershipRequestsRepository,
+};
 use crate::repositories::notifications_repository::{
     INotificationRepository, NotificationsRepository,
 };
@@ -88,6 +91,7 @@ pub struct AppContainer {
     pub api_keys: Arc<dyn IApiKeyRepository>,
     pub units: Arc<dyn IUnitRepository>,
     pub members: Arc<dyn IMemberRepository>,
+    pub membership_requests: Arc<dyn IMembershipRequestRepository>,
     pub capital_shares: Arc<dyn ICapitalShareRepository>,
     pub categories: Arc<dyn ICategoryRepository>,
     pub suppliers: Arc<dyn ISupplierRepository>,
@@ -156,6 +160,7 @@ impl AppContainer {
             api_keys: Arc::new(ApiKeysRepository::new(pool.clone())),
             units: Arc::new(UnitsRepository::new(pool.clone())),
             members: Arc::new(MembersRepository::new(pool.clone())),
+            membership_requests: Arc::new(MembershipRequestsRepository::new(pool.clone())),
             capital_shares: Arc::new(CapitalSharesRepository::new(pool.clone())),
             categories: Arc::new(CategoriesRepository::new(pool.clone())),
             suppliers: Arc::new(SuppliersRepository::new(pool.clone())),
