@@ -1,6 +1,9 @@
 <template>
   <BaseAppAlert v-bind="$props">
     <slot />
+    <template #action>
+      <slot name="action" />
+    </template>
   </BaseAppAlert>
 </template>
 

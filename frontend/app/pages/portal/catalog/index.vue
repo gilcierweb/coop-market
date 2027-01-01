@@ -80,17 +80,18 @@
     </div>
 
     <div ref="listSection" class="scroll-mt-6">
-      <div v-if="error" role="alert" class="alert alert-error">
-        <span class="icon-[tabler--alert-circle] size-5 shrink-0" aria-hidden="true"></span>
-        <span class="text-sm">{{ $t('portal.catalog.loadError') }}</span>
-        <button
-          type="button"
-          class="btn btn-outline btn-error btn-sm ms-auto"
-          @click="refresh()"
-        >
-          {{ $t('portal.catalog.retry') }}
-        </button>
-      </div>
+      <AppAlert v-if="error" tone="error" :dismissible="false">
+        {{ $t('portal.catalog.loadError') }}
+        <template #action>
+          <button
+            type="button"
+            class="btn btn-outline btn-error btn-sm"
+            @click="refresh()"
+          >
+            {{ $t('portal.catalog.retry') }}
+          </button>
+        </template>
+      </AppAlert>
 
       <div v-if="pending && products.length === 0">
         <p class="sr-only" role="status">{{ $t('portal.catalog.loading') }}</p>

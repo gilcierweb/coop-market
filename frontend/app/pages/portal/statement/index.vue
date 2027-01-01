@@ -5,13 +5,18 @@
       <p class="mt-2 text-sm text-base-content/65">{{ $t('portal.statement.subtitle') }}</p>
     </header>
 
-    <div v-if="error" class="alert alert-error">
-      <span class="icon-[tabler--alert-circle] size-5 shrink-0"></span>
-      <span>{{ $t('portal.statement.loadError') }}</span>
-      <button type="button" class="btn btn-sm btn-text" @click="refresh()">
-        {{ $t('portal.statement.retry') }}
-      </button>
-    </div>
+    <AppAlert v-if="error" tone="error" :dismissible="false">
+      {{ $t('portal.statement.loadError') }}
+      <template #action>
+        <button
+          type="button"
+          class="btn btn-outline btn-error btn-sm"
+          @click="refresh()"
+        >
+          {{ $t('portal.statement.retry') }}
+        </button>
+      </template>
+    </AppAlert>
 
     <div
       v-if="pending && !statement"

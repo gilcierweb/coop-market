@@ -16,6 +16,10 @@
         <span v-if="title" class="text-lg font-semibold">{{ title }}: </span>
         <slot>{{ message }}</slot>
       </p>
+      <!-- Optional trailing action (e.g. a retry button). Rendered inside the
+           alert so it shares the tone surface; the flex-1 message already
+           pushes it to the end. -->
+      <slot name="action" />
       <button
         v-if="dismissible"
         type="button"

@@ -5,13 +5,18 @@
       <p class="mt-2 text-sm text-base-content/65">{{ $t('portal.memberCard.subtitle') }}</p>
     </header>
 
-    <div v-if="error" class="alert alert-error">
-      <span class="icon-[tabler--alert-circle] size-5 shrink-0"></span>
-      <span>{{ $t('portal.memberCard.loadError') }}</span>
-      <button type="button" class="btn btn-sm btn-text" @click="refresh()">
-        {{ $t('portal.memberCard.retry') }}
-      </button>
-    </div>
+    <AppAlert v-if="error" tone="error" :dismissible="false">
+      {{ $t('portal.memberCard.loadError') }}
+      <template #action>
+        <button
+          type="button"
+          class="btn btn-outline btn-error btn-sm"
+          @click="refresh()"
+        >
+          {{ $t('portal.memberCard.retry') }}
+        </button>
+      </template>
+    </AppAlert>
 
     <div
       v-if="pending && !card"
