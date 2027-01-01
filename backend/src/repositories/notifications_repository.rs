@@ -1,5 +1,5 @@
 use diesel::QueryResult;
-use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
+use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use uuid::Uuid;
 
@@ -79,13 +79,34 @@ impl INotificationRepository for NotificationsRepository {
         self.db
             .run(move |conn| {
                 Box::pin(async move {
-                    diesel::update(table::table.find(id).filter(table::user_id.eq(user_id)))
-                        .set((
-                            table::status.eq(crate::models::notification::NotificationStatus::Read),
-                            table::read_at.eq(Some(time::OffsetDateTime::now_utc())),
-                        ))
-                        .returning(Notification::as_returning())
-                        .get_result(conn)
+                    // Only an unread row of the caller matches, so the first
+                    // read timestamp is never overwritten by a repeat call.
+                    let updated = diesel::update(
+                        table::table
+                            .find(id)
+                            .filter(table::user_id.eq(user_id))
+                            .filter(table::read_at.is_null()),
+                    )
+                    .set((
+                        table::status.eq(crate::models::notification::NotificationStatus::Read),
+                        table::read_at.eq(Some(time::OffsetDateTime::now_utc())),
+                    ))
+                    .returning(Notification::as_returning())
+                    .get_result::<Notification>(conn)
+                    .await
+                    .optional()?;
+
+                    if let Some(notification) = updated {
+                        return Ok(notification);
+                    }
+
+                    // Already read: return the caller's row unchanged so the
+                    // endpoint is idempotent. A foreign or missing id still
+                    // matches nothing here and surfaces as NotFound.
+                    table::table
+                        .find(id)
+                        .filter(table::user_id.eq(user_id))
+                        .first::<Notification>(conn)
                         .await
                 })
             })
