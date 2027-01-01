@@ -14,5 +14,6 @@ pub mod mutual_credit_service;
 pub mod order_service;
 pub mod pix_brcode;
 pub mod rbac_catalog_service;
+pub mod surplus_service;
 pub mod token;
 pub mod token_service;
