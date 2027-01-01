@@ -470,3 +470,41 @@ async fn empty_order_is_rejected() {
     assert_eq!(fixture.order_count().await, 0);
     fixture.cleanup().await;
 }
+
+#[actix_web::test]
+async fn tampered_cart_with_extreme_quantity_persists_nothing() {
+    // The browser cart is untrusted: an attacker can rewrite the persisted
+    // quantity to i32::MAX before checkout. Placement must reject it through
+    // the stock guard and roll the order, items, movement and totals back.
+    let mut fixture = OrderFixture::new(100_000).await;
+    let product = fixture.create_product(1000, 20, 10).await;
+
+    let result = fixture
+        .service()
+        .place_order(
+            fixture.member_id,
+            OrderPaymentMethod::Upfront,
+            vec![PlaceOrderItem {
+                product_id: product.id,
+                quantity: i32::MAX,
+            }],
+            fixture.user_id,
+        )
+        .await;
+
+    assert!(result.is_err(), "an extreme quantity must be rejected");
+    assert_eq!(fixture.order_count().await, 0, "no order survives rollback");
+    assert_eq!(
+        fixture.stock_of(product.id).await,
+        10,
+        "reserved stock is restored by rollback"
+    );
+    assert_eq!(
+        fixture.ledger_balance().await,
+        0,
+        "upfront placement never touches credit"
+    );
+    assert_eq!(fixture.financial_entry_count().await, 0);
+
+    fixture.cleanup().await;
+}

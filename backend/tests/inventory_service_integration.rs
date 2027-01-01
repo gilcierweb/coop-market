@@ -277,3 +277,30 @@ async fn crossing_minimum_stock_flags_the_product_and_appears_in_low_stock_query
 
     fixture.cleanup().await;
 }
+
+#[actix_web::test]
+async fn overflowing_receipt_quantity_fails_cleanly_without_panic_or_partial_write() {
+    // A tampered client or staff request can carry i32::MAX. Stock 1 plus
+    // i32::MAX overflows plain i32 addition: debug/test builds panic and
+    // release builds wrap. The service must reject it as a validation error
+    // and roll the movement insert back in every build profile.
+    let (fixture, _product) = InventoryFixture::new(1, 5).await;
+    let service = fixture.service();
+
+    let result = service
+        .receive_stock(fixture.product_id, i32::MAX, fixture.user_id, None)
+        .await;
+
+    assert!(
+        matches!(result, Err(backend::errors::AppError::Validation(_))),
+        "an overflowing quantity must be a validation error, got {result:?}"
+    );
+    assert_eq!(fixture.stock().await, 1, "stock stays unchanged");
+    assert_eq!(
+        fixture.movement_count().await,
+        0,
+        "the rolled-back movement must not persist"
+    );
+
+    fixture.cleanup().await;
+}

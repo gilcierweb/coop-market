@@ -198,7 +198,15 @@ pub(crate) async fn record_movement_on_conn(
         .get_result(conn)
         .await?;
 
-    let new_quantity = product.stock_quantity + movement.delta_quantity();
+    // checked_add keeps an extreme client-supplied quantity from panicking in
+    // debug builds or wrapping into a bogus balance in release builds. The
+    // movement row inserted above is rolled back with the transaction on Err.
+    let new_quantity = product
+        .stock_quantity
+        .checked_add(movement.delta_quantity())
+        .ok_or_else(|| {
+            AppError::Validation("stock quantity overflow for this movement".to_string())
+        })?;
     if new_quantity < 0 {
         return Err(AppError::Validation(
             "insufficient stock for the requested quantity".to_string(),
