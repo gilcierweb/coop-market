@@ -10,6 +10,10 @@
       <p class="mt-1 text-sm text-base-content/65">{{ $t('portal.checkout.subtitle') }}</p>
     </header>
 
+    <!-- The cart is persisted in localStorage, so its first client render can
+         differ from the empty SSR state. ClientOnly removes that hydration
+         mismatch; the fallback keeps the layout stable. -->
+    <ClientOnly>
     <div
       v-if="membershipBlocked"
       class="rounded-box border border-warning/30 bg-warning/5 p-8 text-center sm:p-12"
@@ -64,27 +68,14 @@
                 {{ $t(unitLabelKey(line.unit_of_measure)) }}
               </p>
 
-              <div class="join mt-2">
-                <button
-                  type="button"
-                  class="btn btn-outline btn-xs join-item"
-                  :aria-label="$t('portal.cart.decrease', { name: line.name })"
-                  @click="cart.decrement(line.product_id)"
-                >
-                  <span class="icon-[tabler--minus] size-3.5"></span>
-                </button>
-                <span class="btn btn-outline btn-xs join-item pointer-events-none min-w-10" aria-live="polite">
-                  {{ line.quantity }}
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-outline btn-xs join-item"
-                  :aria-label="$t('portal.cart.increase', { name: line.name })"
-                  @click="cart.increment(line.product_id)"
-                >
-                  <span class="icon-[tabler--plus] size-3.5"></span>
-                </button>
-              </div>
+              <PortalQuantityStepper
+                class="mt-2"
+                :quantity="line.quantity"
+                :decrease-label="$t('portal.cart.decrease', { name: line.name })"
+                :increase-label="$t('portal.cart.increase', { name: line.name })"
+                @decrease="cart.decrement(line.product_id)"
+                @increase="cart.increment(line.product_id)"
+              />
             </div>
 
             <div class="flex shrink-0 flex-col items-end justify-between gap-2">
@@ -163,6 +154,16 @@
         </p>
       </aside>
     </div>
+
+      <template #fallback>
+        <div
+          class="flex justify-center rounded-box border border-base-content/10 bg-base-100 p-16"
+          aria-busy="true"
+        >
+          <span class="loading loading-spinner loading-md text-primary"></span>
+        </div>
+      </template>
+    </ClientOnly>
   </section>
 </template>
 

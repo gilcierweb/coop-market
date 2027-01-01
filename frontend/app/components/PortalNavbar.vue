@@ -10,9 +10,9 @@
         >
           <span class="icon-[tabler--menu-2] size-5"></span>
         </button>
-        <div>
-          <p class="text-sm font-semibold text-base-content">{{ appName }}</p>
-          <p class="text-xs text-base-content/60">{{ $t('portal.navbar.subtitle') }}</p>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-semibold text-base-content">{{ appName }}</p>
+          <p class="truncate text-xs text-base-content/60">{{ $t('portal.navbar.subtitle') }}</p>
         </div>
       </div>
 

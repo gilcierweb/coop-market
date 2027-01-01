@@ -54,30 +54,14 @@
                 {{ $t(unitLabelKey(line.unit_of_measure)) }}
               </p>
 
-              <div class="join mt-2">
-                <button
-                  type="button"
-                  class="btn btn-outline btn-xs join-item"
-                  :aria-label="$t('portal.cart.decrease', { name: line.name })"
-                  @click="cart.decrement(line.product_id)"
-                >
-                  <span class="icon-[tabler--minus] size-3.5"></span>
-                </button>
-                <span
-                  class="btn btn-outline btn-xs join-item pointer-events-none min-w-9"
-                  aria-live="polite"
-                >
-                  {{ line.quantity }}
-                </span>
-                <button
-                  type="button"
-                  class="btn btn-outline btn-xs join-item"
-                  :aria-label="$t('portal.cart.increase', { name: line.name })"
-                  @click="cart.increment(line.product_id)"
-                >
-                  <span class="icon-[tabler--plus] size-3.5"></span>
-                </button>
-              </div>
+              <PortalQuantityStepper
+                class="mt-2"
+                :quantity="line.quantity"
+                :decrease-label="$t('portal.cart.decrease', { name: line.name })"
+                :increase-label="$t('portal.cart.increase', { name: line.name })"
+                @decrease="cart.decrement(line.product_id)"
+                @increase="cart.increment(line.product_id)"
+              />
             </div>
 
             <div class="flex shrink-0 flex-col items-end justify-between gap-2">
