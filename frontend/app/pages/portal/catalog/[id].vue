@@ -1,39 +1,45 @@
 <template>
-  <section class="space-y-6">
+  <section class="space-y-5 sm:space-y-6">
     <NuxtLink
       :to="localePath('/portal/catalog')"
-      class="btn btn-ghost btn-sm -ml-2"
+      class="btn btn-ghost btn-sm -ms-2"
     >
-      <span class="icon-[tabler--arrow-left] size-4"></span>
+      <span class="icon-[tabler--arrow-left] size-4" aria-hidden="true"></span>
       {{ $t('portal.catalog.backToCatalog') }}
     </NuxtLink>
 
     <div
       v-if="pending"
-      class="rounded-box border border-base-content/10 bg-base-100 p-10 text-center text-sm text-base-content/65"
+      class="flex flex-col items-center justify-center gap-3 rounded-box border border-base-content/10 bg-base-100 p-16 text-center"
       aria-busy="true"
     >
-      {{ $t('portal.catalog.loading') }}
+      <span class="loading loading-spinner loading-lg text-primary" aria-hidden="true"></span>
+      <p class="text-sm text-base-content/65">{{ $t('portal.catalog.loading') }}</p>
     </div>
 
     <div
       v-else-if="notFound"
-      class="rounded-box border border-base-content/10 bg-base-100 p-10 text-center"
+      class="rounded-box border border-base-content/10 bg-base-100 px-6 py-16 text-center"
     >
-      <h1 class="text-xl font-semibold">{{ $t('portal.catalog.notFoundTitle') }}</h1>
-      <p class="mx-auto mt-2 max-w-md text-sm text-base-content/65">
+      <span class="mx-auto flex size-16 items-center justify-center rounded-full bg-base-200 text-base-content/50">
+        <span class="icon-[tabler--package-off] size-8" aria-hidden="true"></span>
+      </span>
+      <h1 class="mt-4 text-xl font-bold text-base-content">{{ $t('portal.catalog.notFoundTitle') }}</h1>
+      <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-base-content/70">
         {{ $t('portal.catalog.notFoundDescription') }}
       </p>
-      <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-primary btn-sm mt-5">
+      <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-primary btn-sm mt-6">
         {{ $t('portal.catalog.backToCatalog') }}
       </NuxtLink>
     </div>
 
     <div
       v-else-if="error || !product"
+      role="alert"
       class="rounded-box border border-error/30 bg-error/5 p-10 text-center"
     >
-      <p class="text-sm text-error">{{ $t('portal.catalog.loadError') }}</p>
+      <span class="icon-[tabler--alert-circle] mx-auto size-10 text-error" aria-hidden="true"></span>
+      <p class="mt-3 text-sm font-medium text-error">{{ $t('portal.catalog.loadError') }}</p>
       <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-ghost btn-sm mt-4">
         {{ $t('portal.catalog.backToCatalog') }}
       </NuxtLink>
@@ -41,84 +47,93 @@
 
     <article
       v-else
-      class="grid gap-6 rounded-box border border-base-content/10 bg-base-100 p-6 shadow-md shadow-base-content/5 md:grid-cols-2"
+      class="grid overflow-hidden rounded-box border border-base-content/10 bg-base-100 shadow-sm lg:grid-cols-2"
     >
-      <div class="flex min-h-64 items-center justify-center rounded-box bg-base-200">
-        <span class="icon-[tabler--package] size-24 text-base-content/20"></span>
+      <div class="border-b border-base-content/10 bg-base-200/50 p-5 sm:p-8 lg:border-b-0 lg:border-e">
+        <PortalProductVisual
+          :name="product.name"
+          :category-name="categoryName"
+          variant="detail"
+        />
       </div>
 
-      <div class="flex flex-col gap-4">
-        <div>
-          <p v-if="categoryName" class="text-xs font-medium uppercase tracking-wide text-primary">
+      <div class="flex flex-col gap-5 p-5 sm:p-8">
+        <div class="space-y-2.5">
+          <span
+            v-if="categoryName"
+            class="badge badge-primary badge-soft badge-sm gap-1 font-semibold"
+          >
+            <span class="icon-[tabler--tag] size-3.5" aria-hidden="true"></span>
             {{ categoryName }}
-          </p>
-          <h1 class="mt-1 text-2xl font-semibold text-base-content">{{ product.name }}</h1>
+          </span>
+          <h1 class="text-2xl font-extrabold tracking-tight text-base-content sm:text-3xl">
+            {{ product.name }}
+          </h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="badge badge-ghost">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge badge-ghost font-semibold">
             {{ $t(unitLabelKey(product.unit_of_measure)) }}
           </span>
           <span
-            class="badge"
-            :class="product.available ? 'badge-success badge-soft' : 'badge-error badge-soft'"
+            class="badge badge-soft gap-1 font-semibold"
+            :class="product.available ? 'badge-success' : 'badge-error'"
           >
+            <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
             {{ product.available ? $t('portal.catalog.inStock') : $t('portal.catalog.outOfStock') }}
           </span>
-          <span class="badge badge-success">
+          <span
+            v-if="product.discount_percent > 0"
+            class="badge badge-success font-bold tabular-nums"
+          >
             {{ $t('portal.catalog.discountBadge', { percent: product.discount_percent }) }}
           </span>
         </div>
 
-        <div class="rounded-box bg-base-200/60 p-4">
-          <p class="text-xs text-base-content/60">{{ $t('portal.catalog.memberPrice') }}</p>
-          <p class="text-3xl font-bold text-primary">
+        <div class="rounded-box border border-primary/15 bg-primary/5 p-5">
+          <p class="text-xs font-bold uppercase tracking-wider text-primary">
+            {{ $t('portal.catalog.memberPrice') }}
+          </p>
+          <p class="mt-1 text-4xl font-extrabold tracking-tight text-primary tabular-nums">
             {{ formatCents(memberPrice, true) }}
           </p>
-          <p class="mt-1 text-sm text-base-content/55">
-            <span class="mr-2">{{ $t('portal.catalog.marketPrice') }}</span>
-            <span class="line-through">{{ formatCents(product.market_price_cents, true) }}</span>
+          <p class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-base-content/65">
+            <span>{{ $t('portal.catalog.marketPrice') }}</span>
+            <span class="line-through tabular-nums">{{ formatCents(product.market_price_cents, true) }}</span>
           </p>
         </div>
 
-        <div class="mt-auto space-y-3">
-          <div class="flex items-center gap-3">
-            <div class="join">
-              <button
-                type="button"
-                class="btn btn-sm join-item"
-                :aria-label="$t('portal.cart.decreaseQuantity')"
-                :disabled="quantity <= 1"
-                @click="decreaseQuantity"
-              >
-                <span class="icon-[tabler--minus] size-4"></span>
-              </button>
-              <span class="btn btn-sm join-item pointer-events-none min-w-12" aria-live="polite">
-                {{ quantity }}
-              </span>
-              <button
-                type="button"
-                class="btn btn-sm join-item"
-                :aria-label="$t('portal.cart.increaseQuantity')"
-                @click="increaseQuantity"
-              >
-                <span class="icon-[tabler--plus] size-4"></span>
-              </button>
-            </div>
-            <span class="text-sm text-base-content/60">
+        <div class="mt-auto space-y-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <PortalQuantityStepper
+              :quantity="quantity"
+              :decrease-label="$t('portal.cart.decreaseQuantity')"
+              :increase-label="$t('portal.cart.increaseQuantity')"
+              :group-label="$t('portal.catalog.quantityHint')"
+              :decrease-disabled="quantity <= 1"
+              size="md"
+              @decrease="decreaseQuantity"
+              @increase="increaseQuantity"
+            />
+            <span class="text-sm font-medium text-base-content/70">
               {{ $t('portal.catalog.quantityHint') }}
             </span>
           </div>
 
           <button
             type="button"
-            class="btn btn-primary btn-wide"
+            class="btn btn-primary btn-block min-h-12 text-base"
             :disabled="!product.available"
             @click="addCurrentProduct"
           >
-            <span class="icon-[tabler--cart-plus] size-5"></span>
+            <span class="icon-[tabler--cart-plus] size-5" aria-hidden="true"></span>
             {{ $t('portal.cart.add') }}
           </button>
+
+          <p class="flex items-start gap-2 text-xs leading-relaxed text-base-content/65">
+            <span class="icon-[tabler--shield-check] mt-0.5 size-4 shrink-0 text-success" aria-hidden="true"></span>
+            {{ $t('portal.cart.priceNote') }}
+          </p>
         </div>
       </div>
     </article>
@@ -164,7 +179,7 @@ const { data: product, pending, error } = useApiFetch<CatalogProduct>(
 const { data: categories } = useApiFetch<Category[]>('/portal/catalog/categories')
 
 const categoryName = computed(() =>
-  categories.value?.find((category) => category.id === product.value?.category_id)?.name,
+  categories.value?.find((category) => category.id === product.value?.category_id)?.name ?? null,
 )
 
 const memberPrice = computed(() => product.value?.member_price_cents ?? product.value?.market_price_cents ?? 0)

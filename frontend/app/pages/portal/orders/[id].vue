@@ -1,6 +1,6 @@
 <template>
   <section class="space-y-6">
-    <NuxtLink :to="localePath('/portal/orders')" class="btn btn-ghost btn-sm -ml-2">
+    <NuxtLink :to="localePath('/portal/orders')" class="btn btn-text btn-sm -ml-2">
       <span class="icon-[tabler--arrow-left] size-4"></span>
       {{ $t('portal.orders.detail.back') }}
     </NuxtLink>
@@ -28,7 +28,7 @@
           <span class="icon-[tabler--headset] size-4"></span>
           {{ $t('portal.membership.contactSupport') }}
         </NuxtLink>
-        <NuxtLink :to="localePath('/portal/orders')" class="btn btn-ghost btn-sm">
+        <NuxtLink :to="localePath('/portal/orders')" class="btn btn-text btn-sm">
           {{ $t('portal.orders.detail.back') }}
         </NuxtLink>
       </div>
@@ -52,7 +52,7 @@
       class="rounded-box border border-error/30 bg-error/5 p-10 text-center"
     >
       <p class="text-sm text-error">{{ $t('portal.orders.detail.loadError') }}</p>
-      <button type="button" class="btn btn-ghost btn-sm mt-4" @click="refresh()">
+      <button type="button" class="btn btn-text btn-sm mt-4" @click="refresh()">
         {{ $t('portal.orders.retry') }}
       </button>
     </div>
@@ -84,6 +84,13 @@
             <p class="text-2xl font-bold text-primary">
               {{ formatCents(detail.order.total_amount_cents, true) }}
             </p>
+            <NuxtLink
+              :to="localePath('/portal/catalog')"
+              class="btn btn-primary btn-sm mt-3"
+            >
+              <span class="icon-[tabler--shopping-bag] size-4"></span>
+              {{ $t('portal.orders.detail.continueShopping') }}
+            </NuxtLink>
           </div>
         </div>
       </header>
@@ -167,7 +174,7 @@
             </button>
             <button
               type="button"
-              class="btn btn-ghost btn-sm"
+              class="btn btn-text btn-sm"
               :disabled="cancelling"
               @click="confirmingCancel = false"
             >

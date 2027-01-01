@@ -50,7 +50,7 @@ globalScope.useAuthStore = () => store
 globalScope.useCartStore = () => cartStore
 globalScope.useRuntimeConfig = () => ({ public: { appName: 'Test App' } })
 
-const mountNavbar = () =>
+const mountNavbar = (stubOverrides: Record<string, unknown> = {}) =>
   mount(PortalNavbar, {
     global: {
       // The template reads $t, the same identity translation the shared setup
@@ -63,6 +63,7 @@ const mountNavbar = () =>
         ThemeToggle: true,
         LanguageSwitcher: true,
         ClientOnly: ClientOnlyStub,
+        ...stubOverrides,
       },
     },
   })
@@ -129,24 +130,30 @@ describe('PortalNavbar', () => {
     const wrapper = mountNavbar()
 
     expect(wrapper.findAll('a')).toHaveLength(0) // NuxtLink is stubbed
-    // Dashboard, orders, support and the back-to-site link.
+    // Dashboard, orders, support and back-to-site. The cart is an overlay
+    // trigger button, not a route link.
     expect(wrapper.findAllComponents({ name: 'NuxtLink' })).toHaveLength(4)
   })
 
-  it('opens the cart drawer through the FlyonUI overlay trigger', () => {
+  it('opens the cart drawer from the FlyonUI indicator tile', () => {
     const wrapper = mountNavbar()
 
     const trigger = wrapper.find('button[data-overlay="#portal-cart-drawer"]')
     expect(trigger.exists()).toBe(true)
     expect(trigger.attributes('aria-controls')).toBe('portal-cart-drawer')
     expect(trigger.attributes('aria-label')).toBe('portal.navbar.cart')
+    // The tile follows the FlyonUI primary-tinted surface pattern.
+    expect(trigger.html()).toContain('bg-primary/10')
+    expect(trigger.html()).toContain('border-primary')
+    expect(trigger.html()).toContain('tabler--shopping-cart')
   })
 
-  it('shows the cart item count badge only when the cart has items', () => {
+  it('shows the cart item count in the indicator badge', () => {
     cartStore = { itemsCount: 3 }
     const wrapper = mountNavbar()
 
-    const badge = wrapper.find('.badge')
+    const trigger = wrapper.find('button[data-overlay="#portal-cart-drawer"]')
+    const badge = trigger.find('.indicator-item.badge')
     expect(badge.exists()).toBe(true)
     expect(badge.text()).toContain('3')
   })

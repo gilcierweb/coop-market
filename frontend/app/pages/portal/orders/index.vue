@@ -25,7 +25,7 @@
           <span class="icon-[tabler--headset] size-4"></span>
           {{ $t('portal.membership.contactSupport') }}
         </NuxtLink>
-        <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-ghost btn-sm">
+        <NuxtLink :to="localePath('/portal/catalog')" class="btn btn-text btn-sm">
           {{ $t('portal.orders.browseCatalog') }}
         </NuxtLink>
       </div>
@@ -35,7 +35,7 @@
       <div v-if="error" class="alert alert-error">
         <span class="icon-[tabler--alert-circle] size-5 shrink-0"></span>
         <span>{{ $t('portal.orders.loadError') }}</span>
-        <button type="button" class="btn btn-sm btn-ghost" @click="refresh()">
+        <button type="button" class="btn btn-sm btn-text" @click="refresh()">
           {{ $t('portal.orders.retry') }}
         </button>
       </div>
@@ -90,7 +90,7 @@
             <p class="text-lg font-bold text-primary">
               {{ formatCents(order.total_amount_cents, true) }}
             </p>
-            <span class="btn btn-ghost btn-sm btn-circle" aria-hidden="true">
+            <span class="btn btn-text btn-sm btn-circle" aria-hidden="true">
               <span class="icon-[tabler--chevron-right] size-5"></span>
             </span>
           </div>

@@ -33,7 +33,7 @@ export default defineNuxtConfig({
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         { name: "description", content: "A production-ready Rust (Actix Web) + Nuxt 4 boilerplate with authentication, authorization, admin panel, and modern developer experience. Clone, configure, and ship." },
         { name: "robots", content: "noindex, nofollow" }, // keep off search engines
-        { name: "theme-color", content: "#FF6F00" },
+        { name: "theme-color", content: "#1A6CDD" },
       ],
     },
     // pageTransition: { name: 'fade', mode: 'out-in' },
@@ -49,8 +49,8 @@ export default defineNuxtConfig({
       start_url: '/?source=twa',
       scope: '/',
       display: 'standalone',
-      background_color: '#0A0A0F',
-      theme_color: '#00E5FF',
+      background_color: '#F4F6FB',
+      theme_color: '#1A6CDD',
       categories: ['saas', 'monitoring', 'industrial'],
       icons: [
         // regular icons

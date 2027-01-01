@@ -4,7 +4,7 @@
       <div class="flex items-center gap-3">
         <button
           type="button"
-          class="btn btn-square btn-ghost lg:hidden"
+          class="btn btn-square btn-text lg:hidden"
           :aria-label="$t('portal.navbar.openMenu')"
           @click="sidebarOpen = true"
         >
@@ -19,23 +19,28 @@
       <div class="navbar-end items-center gap-2">
         <button
           type="button"
-          class="btn btn-circle btn-ghost btn-sm relative"
+          class="indicator rounded-md transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary"
           :aria-label="$t('portal.navbar.cart')"
           aria-haspopup="dialog"
           aria-expanded="false"
           aria-controls="portal-cart-drawer"
           data-overlay="#portal-cart-drawer"
         >
-          <span class="icon-[tabler--shopping-cart] size-5"></span>
           <ClientOnly>
             <span
               v-if="cart.itemsCount > 0"
-              class="badge badge-primary badge-xs absolute -end-0.5 -top-0.5 min-w-4 px-1"
+              class="indicator-item badge badge-primary rounded-full font-bold"
               aria-hidden="true"
             >
-              {{ cart.itemsCount }}
+              {{ cart.itemsCount > 99 ? '99+' : cart.itemsCount }}
             </span>
           </ClientOnly>
+          <span
+            class="border-primary bg-primary/10 grid place-items-center rounded-md border p-3"
+          >
+            <span class="icon-[tabler--shopping-cart] text-primary size-5"></span>
+          </span>
+          <span class="sr-only">{{ $t('portal.navbar.cart') }}</span>
         </button>
 
         <ThemeToggle />

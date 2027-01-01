@@ -39,7 +39,7 @@
     <div class="rounded-box border border-base-content/10 bg-base-100 shadow-sm">
       <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-5 py-4">
         <h2 class="text-base font-semibold">{{ $t('portal.dashboard.recentOrders') }}</h2>
-        <NuxtLink :to="localePath('/portal/orders')" class="btn btn-ghost btn-sm">
+        <NuxtLink :to="localePath('/portal/orders')" class="btn btn-text btn-sm">
           {{ $t('portal.dashboard.viewAll') }}
           <span class="icon-[tabler--arrow-right] size-4"></span>
         </NuxtLink>
@@ -62,7 +62,7 @@
       <div v-else-if="ordersError" class="p-6">
         <div class="alert alert-error">
           <span>{{ $t('portal.orders.loadError') }}</span>
-          <button type="button" class="btn btn-sm btn-ghost" @click="refreshOrders()">
+          <button type="button" class="btn btn-sm btn-text" @click="refreshOrders()">
             {{ $t('portal.orders.retry') }}
           </button>
         </div>

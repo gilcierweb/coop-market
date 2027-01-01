@@ -19,7 +19,7 @@
         </div>
         <button
           type="button"
-          class="btn btn-circle btn-ghost btn-sm lg:hidden"
+          class="btn btn-circle btn-text btn-sm lg:hidden"
           :aria-label="t('common.close')"
           @click="sidebarOpen = false"
         >

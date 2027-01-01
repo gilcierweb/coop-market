@@ -254,7 +254,8 @@
         "cancelError": "We could not cancel the order.",
         "notFoundTitle": "Order not found",
         "notFoundDescription": "The order may have been removed or does not belong to your account.",
-        "loadError": "We could not load the order details."
+        "loadError": "We could not load the order details.",
+        "continueShopping": "Continue shopping"
       }
     },
     "membership": {
@@ -262,6 +263,14 @@
       "description": "Your account is not linked to a cooperative member profile at a unit yet. Portal orders become available after this link is created. Contact the cooperative through support to complete your registration.",
       "contactSupport": "Contact support",
       "checkoutBlocked": "Your account is not linked to a member profile yet. Contact support to place orders."
+    },
+    "checkout": {
+      "title": "Checkout",
+      "subtitle": "Review your items, choose the payment method and place the order.",
+      "continueShopping": "Continue shopping",
+      "itemsTitle": "Cart items",
+      "summaryTitle": "Order summary",
+      "secureNote": "Orders are validated on the server: member price, stock, unit and credit limit are confirmed before reservation."
     }
   }
 }

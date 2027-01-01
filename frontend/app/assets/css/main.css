@@ -22,3 +22,98 @@
 .fade-leave-active {
   opacity: 0;
 }
+
+/*
+ * Portal design foundation.
+ *
+ * FlyonUI 2.4 ships no `btn-ghost` or `badge-ghost` variant: those class
+ * names silently fall back to the default neutral solid, which made quiet
+ * icon actions render as heavy dark chips with weak icon contrast. The
+ * rules below restore the intended quiet variants and correct semantic
+ * tokens that failed WCAG AA contrast in the stock corporate/dark themes.
+ * Everything is token-driven so light and dark themes stay coherent.
+ */
+
+/* Light corporate theme: deepen primary/success/error so labels and soft
+   status text reach AA contrast on the near-white surfaces. */
+[data-theme='corporate'] {
+  --color-primary: oklch(0.55 0.19 258.5);
+  --color-primary-content: oklch(0.985 0.012 250);
+  --color-success: oklch(0.55 0.15 150);
+  --color-success-content: oklch(0.985 0.015 150);
+  --color-error: oklch(0.585 0.21 22);
+  --color-error-content: oklch(0.98 0.015 22);
+  --color-warning: oklch(0.63 0.15 70);
+  --color-warning-content: oklch(0.26 0.05 70);
+}
+
+/* Dark theme: keep the same blue brand hue as light (stock dark shifts to
+   purple), brighten it for text on dark surfaces and use dark content on
+   bright buttons. Cool the plum-tinted neutrals toward slate. */
+[data-theme='dark'] {
+  --color-primary: oklch(0.7 0.155 258);
+  --color-primary-content: oklch(0.2 0.05 262);
+  --color-base-100: oklch(0.3 0.02 268);
+  --color-base-200: oklch(0.245 0.02 268);
+  --color-base-300: oklch(0.225 0.018 268);
+  --color-neutral: oklch(0.66 0.025 268);
+  --color-neutral-content: oklch(0.18 0.02 268);
+}
+
+/* Quiet ghost button: transparent until hover/focus, foreground follows
+   the current text color so utilities such as `text-error` still win. */
+.btn-ghost {
+  --btn-fg: var(--color-base-content);
+  --btn-bg: transparent;
+  --btn-border: transparent;
+  --btn-shadow: none;
+  --btn-noise: none;
+  box-shadow: none;
+}
+
+.btn-ghost:hover {
+  --btn-bg: color-mix(in oklab, var(--color-base-content) 9%, transparent);
+  --btn-border: transparent;
+}
+
+.btn-ghost:focus-visible {
+  --btn-bg: color-mix(in oklab, var(--color-base-content) 12%, transparent);
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.btn-ghost:active,
+.btn-ghost.btn-active {
+  --btn-bg: color-mix(in oklab, var(--color-base-content) 16%, transparent);
+}
+
+/* Ghost badge: a quiet neutral chip instead of the default solid. */
+.badge-ghost {
+  --badge-fg: var(--color-base-content);
+  --badge-bg: color-mix(in oklab, var(--color-base-content) 8%, var(--color-base-100));
+  --badge-border: transparent;
+}
+
+/* Soft badges use the raw semantic color as text, which is too light on
+   the 10% tint. Mix toward the theme foreground to keep hue and pass AA. */
+.badge-soft {
+  --badge-fg: color-mix(in oklab, var(--badge-color, var(--color-neutral)) 70%, var(--color-base-content));
+}
+
+/* Selectable bordered option cards (payment method, address, ...) reflect
+   the checked radio across the whole card, not only the radio dot. */
+.label:where(.border) {
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.label:where(.border):has(> input.radio:checked, > input.checkbox:checked) {
+  border-color: var(--color-primary);
+  background-color: color-mix(in oklab, var(--color-primary) 7%, var(--color-base-100));
+}
+
+/* Branded text selection on browser surfaces. */
+::selection {
+  background: color-mix(in oklab, var(--color-primary) 26%, transparent);
+}

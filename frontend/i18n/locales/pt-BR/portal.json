@@ -163,7 +163,8 @@
         "cancelError": "Não foi possível cancelar o pedido.",
         "notFoundTitle": "Pedido não encontrado",
         "notFoundDescription": "O pedido pode ter sido removido ou não pertence à sua conta.",
-        "loadError": "Não foi possível carregar os detalhes do pedido."
+        "loadError": "Não foi possível carregar os detalhes do pedido.",
+        "continueShopping": "Continuar comprando"
       }
     },
     "membership": {
@@ -171,6 +172,14 @@
       "description": "Seu usuário ainda não está vinculado a um cadastro de cooperado de uma unidade. Os pedidos do portal são liberados após essa vinculação. Fale com a cooperativa pelo suporte para concluir seu cadastro.",
       "contactSupport": "Falar com o suporte",
       "checkoutBlocked": "Sua conta ainda não está vinculada a um cooperado. Fale com o suporte para finalizar pedidos."
+    },
+    "checkout": {
+      "title": "Finalizar pedido",
+      "subtitle": "Revise seus itens, escolha a forma de pagamento e confirme a compra.",
+      "continueShopping": "Continuar comprando",
+      "itemsTitle": "Itens do carrinho",
+      "summaryTitle": "Resumo do pedido",
+      "secureNote": "O pedido é validado no servidor: preço cooperado, estoque, unidade e limite de crédito são confirmados antes da reserva."
     }
   }
 }
