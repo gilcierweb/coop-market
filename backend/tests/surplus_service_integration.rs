@@ -1,0 +1,275 @@
+//! Integration tests for SurplusService::calculate_distribution (slice 3.2).
+//!
+//! The rateio math itself is unit-tested inside the service. These tests prove
+//! the database wiring: only active members of the unit share, the weight comes
+//! from the criterion in play (purchase debits moved in the period, or paid
+//! capital shares), and the shares sum exactly to the surplus total.
+
+use deadpool::managed::Pool;
+use diesel::prelude::*;
+use diesel_async::RunQueryDsl;
+use diesel_async::pooled_connection::AsyncDieselConnectionManager;
+use time::{Date, Month, OffsetDateTime};
+use uuid::Uuid;
+
+use backend::DBPool;
+use backend::config::test_config::test_config;
+use backend::db::schema::{capital_shares, financial_entries, members, surpluses, units, users};
+use backend::models::capital_share::{CapitalSharePaymentStatus, NewCapitalShare};
+use backend::models::financial_entry::{FinancialEntryType, NewFinancialEntry};
+use backend::models::member::{MemberStatus, NewMember};
+use backend::models::surplus::{DistributionCriteria, NewSurplus, Surplus, SurplusStatus};
+use backend::models::unit::{NewUnit, UnitStatus};
+use backend::security::SecurityService;
+use backend::services::surplus_service::SurplusService;
+
+fn database_url() -> String {
+    std::env::var("DATABASE_URL_TEST")
+        .unwrap_or_else(|_| "postgres://postgres:gil123@localhost:5432/test_db".to_string())
+}
+
+fn test_pool() -> DBPool {
+    let manager =
+        AsyncDieselConnectionManager::<diesel_async::AsyncPgConnection>::new(database_url());
+    Pool::builder(manager).max_size(4).build().expect("pool")
+}
+
+// A period wide enough to contain "now", so the seeded entries (whose
+// created_at defaults to NOW()) fall inside it.
+fn wide_period() -> (Date, Date) {
+    (
+        Date::from_calendar_date(2020, Month::January, 1).expect("date"),
+        Date::from_calendar_date(2030, Month::January, 1).expect("date"),
+    )
+}
+
+async fn insert_user(
+    conn: &mut diesel_async::AsyncPgConnection,
+    security: &SecurityService,
+) -> Uuid {
+    let email = format!("surplus-{}@example.com", Uuid::new_v4());
+    let protected = security.protect_email(&email).expect("protect");
+    diesel::insert_into(users::table)
+        .values((
+            users::email_blind_index.eq(&protected.blind_index),
+            users::email_encrypted.eq(&protected.encrypted),
+            users::encryption_key_version.eq(protected.key_version),
+            users::encrypted_password.eq("hash"),
+            users::confirmed_at.eq(Some(OffsetDateTime::now_utc())),
+        ))
+        .returning(users::id)
+        .get_result(conn)
+        .await
+        .expect("user")
+}
+
+async fn insert_member(
+    conn: &mut diesel_async::AsyncPgConnection,
+    user_id: Uuid,
+    unit_id: Uuid,
+    status: MemberStatus,
+) -> Uuid {
+    let joined = Date::from_calendar_date(2026, Month::January, 1).expect("date");
+    diesel::insert_into(members::table)
+        .values(&NewMember {
+            user_id,
+            unit_id,
+            membership_number: format!("M-{}", Uuid::new_v4()),
+            status,
+            joined_at: Some(joined),
+        })
+        .returning(members::id)
+        .get_result(conn)
+        .await
+        .expect("member")
+}
+
+/// One unit with two active members (a, c) and one suspended member (b), each
+/// with its own user, ready to receive criterion data.
+struct Fixture {
+    pool: DBPool,
+    unit_id: Uuid,
+    member_a: Uuid,
+    member_b: Uuid,
+    member_c: Uuid,
+    user_ids: Vec<Uuid>,
+}
+
+impl Fixture {
+    async fn new() -> Self {
+        let pool = test_pool();
+        let mut conn = pool.get().await.expect("conn");
+        let security = SecurityService::from_config(&test_config()).expect("security");
+        let user_a = insert_user(&mut conn, &security).await;
+        let user_b = insert_user(&mut conn, &security).await;
+        let user_c = insert_user(&mut conn, &security).await;
+
+        let unit_id: Uuid = diesel::insert_into(units::table)
+            .values(&NewUnit {
+                name: format!("Surplus Unit {}", Uuid::new_v4()),
+                city: "Fortaleza".to_string(),
+                state: "CE".to_string(),
+                status: UnitStatus::Active,
+            })
+            .returning(units::id)
+            .get_result(&mut conn)
+            .await
+            .expect("unit");
+
+        let member_a = insert_member(&mut conn, user_a, unit_id, MemberStatus::Active).await;
+        let member_b = insert_member(&mut conn, user_b, unit_id, MemberStatus::Suspended).await;
+        let member_c = insert_member(&mut conn, user_c, unit_id, MemberStatus::Active).await;
+
+        Self {
+            pool,
+            unit_id,
+            member_a,
+            member_b,
+            member_c,
+            user_ids: vec![user_a, user_b, user_c],
+        }
+    }
+
+    async fn seed_purchase_debit(&self, member_id: Uuid, amount_cents: i64) {
+        let mut conn = self.pool.get().await.expect("conn");
+        diesel::insert_into(financial_entries::table)
+            .values(&NewFinancialEntry {
+                member_id,
+                order_id: None,
+                payment_id: None,
+                surplus_id: None,
+                reverses_entry_id: None,
+                entry_type: FinancialEntryType::PurchaseDebit,
+                amount_cents,
+                reference_note: None,
+                created_by: self.user_ids[0],
+            })
+            .execute(&mut conn)
+            .await
+            .expect("purchase debit");
+    }
+
+    async fn seed_capital_share(&self, member_id: Uuid, amount_cents: i64) {
+        let mut conn = self.pool.get().await.expect("conn");
+        diesel::insert_into(capital_shares::table)
+            .values(&NewCapitalShare {
+                member_id,
+                amount_cents,
+                payment_status: CapitalSharePaymentStatus::Paid,
+                paid_at: Some(OffsetDateTime::now_utc()),
+            })
+            .execute(&mut conn)
+            .await
+            .expect("capital share");
+    }
+
+    async fn seed_surplus(&self, total_cents: i64, criterion: DistributionCriteria) -> Surplus {
+        let mut conn = self.pool.get().await.expect("conn");
+        let (period_start, period_end) = wide_period();
+        diesel::insert_into(surpluses::table)
+            .values(&NewSurplus {
+                unit_id: self.unit_id,
+                period_start,
+                period_end,
+                total_amount_cents: total_cents,
+                distribution_criteria: criterion,
+                status: SurplusStatus::Calculated,
+                assembly_minutes_reference: None,
+                approved_by: None,
+                approved_at: None,
+            })
+            .returning(Surplus::as_returning())
+            .get_result(&mut conn)
+            .await
+            .expect("surplus")
+    }
+
+    async fn cleanup(self) {
+        let mut conn = self.pool.get().await.expect("conn");
+        let member_ids = vec![self.member_a, self.member_b, self.member_c];
+        let _ = diesel::delete(
+            financial_entries::table.filter(financial_entries::member_id.eq_any(&member_ids)),
+        )
+        .execute(&mut conn)
+        .await;
+        let _ = diesel::delete(
+            capital_shares::table.filter(capital_shares::member_id.eq_any(&member_ids)),
+        )
+        .execute(&mut conn)
+        .await;
+        let _ = diesel::delete(surpluses::table.filter(surpluses::unit_id.eq(self.unit_id)))
+            .execute(&mut conn)
+            .await;
+        let _ = diesel::delete(members::table.filter(members::unit_id.eq(self.unit_id)))
+            .execute(&mut conn)
+            .await;
+        let _ = diesel::delete(units::table.find(self.unit_id))
+            .execute(&mut conn)
+            .await;
+        let _ = diesel::delete(users::table.filter(users::id.eq_any(&self.user_ids)))
+            .execute(&mut conn)
+            .await;
+    }
+}
+
+fn share_for(shares: &[backend::services::surplus_service::MemberShare], member_id: Uuid) -> i64 {
+    shares
+        .iter()
+        .find(|share| share.member_id == member_id)
+        .map(|share| share.amount_cents)
+        .unwrap_or(0)
+}
+
+#[actix_web::test]
+async fn distributes_by_transaction_volume_and_excludes_inactive_members() {
+    let fixture = Fixture::new().await;
+    // The suspended member moved the most, but only active members share.
+    fixture.seed_purchase_debit(fixture.member_a, 30_000).await;
+    fixture.seed_purchase_debit(fixture.member_b, 50_000).await;
+    fixture.seed_purchase_debit(fixture.member_c, 10_000).await;
+    let surplus = fixture
+        .seed_surplus(10_000, DistributionCriteria::TransactionVolume)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    let shares = service
+        .calculate_distribution(&surplus)
+        .await
+        .expect("distribution");
+
+    assert_eq!(share_for(&shares, fixture.member_a), 7_500);
+    assert_eq!(share_for(&shares, fixture.member_c), 2_500);
+    assert_eq!(
+        shares
+            .iter()
+            .filter(|s| s.member_id == fixture.member_b)
+            .count(),
+        0,
+        "the suspended member must not share"
+    );
+    assert_eq!(shares.iter().map(|s| s.amount_cents).sum::<i64>(), 10_000);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn distributes_by_capital_share() {
+    let fixture = Fixture::new().await;
+    fixture.seed_capital_share(fixture.member_a, 30_000).await;
+    fixture.seed_capital_share(fixture.member_c, 10_000).await;
+    let surplus = fixture
+        .seed_surplus(10_000, DistributionCriteria::CapitalShare)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    let shares = service
+        .calculate_distribution(&surplus)
+        .await
+        .expect("distribution");
+
+    assert_eq!(share_for(&shares, fixture.member_a), 7_500);
+    assert_eq!(share_for(&shares, fixture.member_c), 2_500);
+    assert_eq!(shares.iter().map(|s| s.amount_cents).sum::<i64>(), 10_000);
+
+    fixture.cleanup().await;
+}

@@ -6,9 +6,21 @@
 //! service is the rateio itself: splitting an exact total across weighted
 //! members without losing or inventing a single cent.
 
+use std::collections::HashMap;
+
+use diesel::{ExpressionMethods, QueryDsl};
+use diesel_async::RunQueryDsl;
+use time::{Duration, UtcOffset};
 use uuid::Uuid;
 
+use crate::DBPool;
+use crate::DbPoolExt;
+use crate::db::schema::{capital_shares, financial_entries, members};
 use crate::errors::{AppError, AppResult};
+use crate::models::capital_share::CapitalSharePaymentStatus;
+use crate::models::financial_entry::FinancialEntryType;
+use crate::models::member::MemberStatus;
+use crate::models::surplus::{DistributionCriteria, Surplus};
 
 /// Splits `total_cents` across members proportionally to their `weights`
 /// (a `member_id` and a non-negative weight each), using the largest remainder
@@ -74,6 +86,108 @@ pub fn allocate_proportional(
         .zip(amounts)
         .map(|((id, _, _), amount)| (id, amount as i64))
         .collect())
+}
+
+/// One member's share of a surplus, in cents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberShare {
+    pub member_id: Uuid,
+    pub amount_cents: i64,
+}
+
+pub struct SurplusService {
+    db: DBPool,
+}
+
+impl SurplusService {
+    pub fn new(db: DBPool) -> Self {
+        Self { db }
+    }
+
+    /// Computes each eligible member's share of a surplus under its criterion.
+    ///
+    /// Only active members of the surplus unit share. TransactionVolume weighs
+    /// a member by the purchase debit they moved inside the period;
+    /// CapitalShare weighs them by the capital share they have paid. The exact
+    /// total is then split by `allocate_proportional`.
+    pub async fn calculate_distribution(&self, surplus: &Surplus) -> AppResult<Vec<MemberShare>> {
+        let unit_id = surplus.unit_id;
+        let criterion = surplus.distribution_criteria;
+        let period_start = surplus.period_start;
+        let period_end = surplus.period_end;
+        let total_cents = surplus.total_amount_cents;
+
+        let weights: Vec<(Uuid, i64)> = self
+            .db
+            .run(move |conn| {
+                Box::pin(async move {
+                    let member_ids = members::table
+                        .filter(members::unit_id.eq(unit_id))
+                        .filter(members::status.eq(MemberStatus::Active))
+                        .select(members::id)
+                        .load::<Uuid>(conn)
+                        .await?;
+                    if member_ids.is_empty() {
+                        return Ok(Vec::new());
+                    }
+
+                    let rows: Vec<(Uuid, i64)> = match criterion {
+                        DistributionCriteria::TransactionVolume => {
+                            let start = period_start.midnight().assume_offset(UtcOffset::UTC);
+                            let end = period_end
+                                .midnight()
+                                .assume_offset(UtcOffset::UTC)
+                                .saturating_add(Duration::days(1));
+                            financial_entries::table
+                                .filter(financial_entries::member_id.eq_any(&member_ids))
+                                .filter(
+                                    financial_entries::entry_type
+                                        .eq(FinancialEntryType::PurchaseDebit),
+                                )
+                                .filter(financial_entries::created_at.ge(start))
+                                .filter(financial_entries::created_at.lt(end))
+                                .select((
+                                    financial_entries::member_id,
+                                    financial_entries::amount_cents,
+                                ))
+                                .load::<(Uuid, i64)>(conn)
+                                .await?
+                        },
+                        DistributionCriteria::CapitalShare => {
+                            capital_shares::table
+                                .filter(capital_shares::member_id.eq_any(&member_ids))
+                                .filter(
+                                    capital_shares::payment_status
+                                        .eq(CapitalSharePaymentStatus::Paid),
+                                )
+                                .select((capital_shares::member_id, capital_shares::amount_cents))
+                                .load::<(Uuid, i64)>(conn)
+                                .await?
+                        },
+                    };
+
+                    let mut totals: HashMap<Uuid, i64> = HashMap::new();
+                    for (member_id, amount_cents) in &rows {
+                        *totals.entry(*member_id).or_insert(0) += *amount_cents;
+                    }
+                    Ok(member_ids
+                        .iter()
+                        .map(|id| (*id, totals.get(id).copied().unwrap_or(0)))
+                        .collect())
+                })
+            })
+            .await
+            .map_err(AppError::Database)?;
+
+        let allocation = allocate_proportional(total_cents, &weights)?;
+        Ok(allocation
+            .into_iter()
+            .map(|(member_id, amount_cents)| MemberShare {
+                member_id,
+                amount_cents,
+            })
+            .collect())
+    }
 }
 
 #[cfg(test)]
