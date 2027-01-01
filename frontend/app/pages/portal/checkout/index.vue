@@ -111,7 +111,7 @@
           <legend class="label-text mb-1 text-base font-medium text-base-content">
             {{ $t('portal.cart.paymentLabel') }}
           </legend>
-          <ul class="border-base-content/25 divide-base-content/25 rounded-box flex w-full flex-col border *:w-full *:cursor-pointer max-sm:divide-y sm:flex-row sm:divide-x">
+          <ul class="border-base-content/25 divide-base-content/25 rounded-box flex w-full flex-col divide-y border *:w-full *:cursor-pointer">
             <li>
               <label class="flex cursor-pointer items-center gap-2 p-3">
                 <input
