@@ -45,9 +45,13 @@ let store: {
 }
 
 let cartStore: { itemsCount: number }
+let unreadCount = ref(0)
 
 globalScope.useAuthStore = () => store
 globalScope.useCartStore = () => cartStore
+// The bell reads its unread count through the shared portal notifications
+// composable; the spec controls that count instead of fetching.
+globalScope.usePortalNotifications = () => ({ unreadCount: computed(() => unreadCount.value) })
 globalScope.useRuntimeConfig = () => ({ public: { appName: 'Test App' } })
 
 const mountNavbar = (stubOverrides: Record<string, unknown> = {}) =>
@@ -58,6 +62,9 @@ const mountNavbar = (stubOverrides: Record<string, unknown> = {}) =>
       mocks: {
         $t: (key: string) => key,
       },
+      // Stubs keep their default slot so the bell badge inside the NuxtLink
+      // renders for the count assertion.
+      renderStubDefaultSlot: true,
       stubs: {
         NuxtLink: true,
         ThemeToggle: true,
@@ -76,6 +83,7 @@ describe('PortalNavbar', () => {
       logout: vi.fn(),
     }
     cartStore = { itemsCount: 0 }
+    unreadCount = ref(0)
   })
 
   it('names the subject and its role in the language of the viewer', () => {
@@ -130,9 +138,19 @@ describe('PortalNavbar', () => {
     const wrapper = mountNavbar()
 
     expect(wrapper.findAll('a')).toHaveLength(0) // NuxtLink is stubbed
-    // Dashboard, orders, support and back-to-site. The cart is an overlay
-    // trigger button, not a route link.
-    expect(wrapper.findAllComponents({ name: 'NuxtLink' })).toHaveLength(4)
+    // Dashboard, orders, notifications, support and back-to-site. The cart is
+    // an overlay trigger button, not a route link.
+    expect(wrapper.findAllComponents({ name: 'NuxtLink' })).toHaveLength(5)
+  })
+
+  it('shows the unread notification count on the bell badge', () => {
+    unreadCount = ref(2)
+    const wrapper = mountNavbar()
+
+    // The bell is the error-tinted indicator; its badge carries the count.
+    const badge = wrapper.find('.indicator-item.badge-error')
+    expect(badge.exists()).toBe(true)
+    expect(badge.text()).toContain('2')
   })
 
   it('opens the cart drawer from the FlyonUI indicator tile', () => {

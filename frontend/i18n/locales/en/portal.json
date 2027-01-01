@@ -61,7 +61,20 @@
       },
       "fallbackName": "Customer",
       "cart": "Cart",
-      "orders": "My orders"
+      "orders": "My orders",
+      "notifications": "Notifications"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Track cooperative notices about orders, credit and your membership.",
+      "loadError": "We could not load your notifications.",
+      "retry": "Try again",
+      "loading": "Loading notifications...",
+      "emptyTitle": "No notifications",
+      "emptyDescription": "When the cooperative sends notices, they will appear here.",
+      "unread": "New",
+      "markRead": "Mark as read",
+      "receivedAt": "Received at {date}"
     },
     "common": {
       "back": "Back",

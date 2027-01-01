@@ -61,7 +61,20 @@
       },
       "fallbackName": "Cliente",
       "cart": "Carrinho",
-      "orders": "Meus pedidos"
+      "orders": "Meus pedidos",
+      "notifications": "Notificações"
+    },
+    "notifications": {
+      "title": "Notificações",
+      "subtitle": "Acompanhe os avisos da cooperativa sobre pedidos, crédito e sua associação.",
+      "loadError": "Não foi possível carregar suas notificações.",
+      "retry": "Tentar novamente",
+      "loading": "Carregando notificações...",
+      "emptyTitle": "Nenhuma notificação",
+      "emptyDescription": "Quando a cooperativa enviar avisos, eles aparecerão aqui.",
+      "unread": "Nova",
+      "markRead": "Marcar como lida",
+      "receivedAt": "Recebida em {date}"
     },
     "dashboard": {
       "description": "Acompanhe seus pedidos, acesse o catálogo e fale com o suporte em um só lugar.",

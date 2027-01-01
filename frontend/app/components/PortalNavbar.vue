@@ -17,6 +17,28 @@
       </div>
 
       <div class="navbar-end items-center gap-2">
+        <NuxtLink
+          :to="localePath('/portal/notifications')"
+          class="indicator rounded-md transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary"
+          :aria-label="$t('portal.navbar.notifications')"
+        >
+          <ClientOnly>
+            <span
+              v-if="unreadCount > 0"
+              class="indicator-item badge badge-error rounded-full font-bold"
+              aria-hidden="true"
+            >
+              {{ unreadCount > 99 ? '99+' : unreadCount }}
+            </span>
+          </ClientOnly>
+          <span
+            class="border-error bg-error/10 grid place-items-center rounded-md border p-3"
+          >
+            <span class="icon-[tabler--bell] text-error size-5"></span>
+          </span>
+          <span class="sr-only">{{ $t('portal.navbar.notifications') }}</span>
+        </NuxtLink>
+
         <button
           type="button"
           class="indicator rounded-md transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-primary"
@@ -137,6 +159,7 @@
 const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
 const cart = useCartStore()
+const { unreadCount } = usePortalNotifications()
 const localePath = useLocalePath()
 const { t, te } = useI18n()
 const sidebarState = useState('portal-sidebar-open', () => false)
