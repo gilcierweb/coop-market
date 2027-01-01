@@ -231,6 +231,7 @@
         "pixTitle": "Pagamento Pix",
         "pixPendingHint": "Pague com o código copia e cola no app do seu banco. O pedido será confirmado quando o pagamento for identificado.",
         "pixConfirmedHint": "Pagamento Pix confirmado.",
+        "pixFailedHint": "Pagamento Pix não confirmado. Se o pedido foi cancelado, o valor pago é estornado; caso contrário, procure o suporte.",
         "pixCodeLabel": "Pix copia e cola",
         "pixCopy": "Copiar código Pix",
         "pixCopied": "Código copiado",

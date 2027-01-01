@@ -117,7 +117,11 @@
             <div>
               <h2 class="text-base font-semibold">{{ $t('portal.orders.detail.pixTitle') }}</h2>
               <p class="mt-1 text-sm text-base-content/70">
-                {{ pixPending ? $t('portal.orders.detail.pixPendingHint') : $t('portal.orders.detail.pixConfirmedHint') }}
+                {{ pixPending
+                  ? $t('portal.orders.detail.pixPendingHint')
+                  : pixConfirmed
+                    ? $t('portal.orders.detail.pixConfirmedHint')
+                    : $t('portal.orders.detail.pixFailedHint') }}
               </p>
             </div>
 
@@ -141,8 +145,12 @@
               </div>
             </div>
 
-            <p v-else class="text-sm font-medium text-success">
+            <p v-else-if="pixConfirmed" class="text-sm font-medium text-success">
               {{ $t('portal.orders.detail.pixPaidAt', { date: pix.paid_at ? formatDateTime(pix.paid_at) : '' }) }}
+            </p>
+
+            <p v-else class="text-sm font-medium text-error">
+              {{ $t('portal.orders.detail.pixFailedHint') }}
             </p>
           </div>
         </div>
@@ -275,6 +283,9 @@ const copied = ref(false)
 const pix = computed(() => detail.value?.pix ?? null)
 const pixPending = computed(
   () => detail.value?.order.payment_method === 'Pix' && pix.value?.status === 'Pending',
+)
+const pixConfirmed = computed(
+  () => detail.value?.order.payment_method === 'Pix' && pix.value?.status === 'Confirmed',
 )
 
 const notFound = computed(() => {

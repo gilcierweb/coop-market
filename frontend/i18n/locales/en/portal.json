@@ -322,6 +322,7 @@
         "pixTitle": "Pix payment",
         "pixPendingHint": "Pay using the copy-and-paste code in your bank app. The order will be confirmed once payment is identified.",
         "pixConfirmedHint": "Pix payment confirmed.",
+        "pixFailedHint": "Pix payment not confirmed. If the order was cancelled, the amount paid is refunded; otherwise contact support.",
         "pixCodeLabel": "Pix copy and paste",
         "pixCopy": "Copy Pix code",
         "pixCopied": "Code copied",

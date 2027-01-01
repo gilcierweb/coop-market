@@ -377,21 +377,6 @@ export interface PortalMemberCard {
   }
 }
 
-// A notification row of the portal. The backend serializes the smallint
-// enums as their Rust variant names, matching Order.payment_method.
-export interface PortalNotification {
-  id: string
-  user_id: string
-  channel: NotificationChannel
-  kind: NotificationKind
-  status: NotificationStatus
-  title: string
-  body: string
-  sent_at: string | null
-  read_at: string | null
-  created_at: string
-}
-
 // The create endpoint parses the smallint enum from its lowercase wire labels
 // (OrderPaymentMethod::parse), while Order.payment_method serializes as the
 // Rust variant name. The request discriminant therefore differs from the
