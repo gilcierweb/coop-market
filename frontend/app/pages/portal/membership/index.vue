@@ -143,7 +143,9 @@ const approvedRequest = computed(() =>
 )
 const rejectionReason = computed(() => {
   const rejected = (requests.value ?? []).filter((request) => request.status === 'Rejected')
-  return rejected.length ? (rejected[rejected.length - 1].rejection_reason ?? '') : ''
+  // The list arrives newest first (created_at DESC), so the first rejected row
+  // carries the latest decision the candidate should see.
+  return rejected.length ? (rejected[0].rejection_reason ?? '') : ''
 })
 
 function fieldError(field: keyof MembershipApplicationErrors) {
