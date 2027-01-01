@@ -108,39 +108,47 @@
         <p class="text-xs leading-relaxed text-base-content/55">{{ $t('portal.cart.priceNote') }}</p>
 
         <fieldset class="space-y-2">
-          <legend class="label-text text-xs font-medium">
+          <legend class="label-text mb-1 text-base font-medium text-base-content">
             {{ $t('portal.cart.paymentLabel') }}
           </legend>
-          <label class="label cursor-pointer justify-start gap-2 rounded-field border border-base-content/15 px-3 py-2.5">
-            <input
-              v-model="paymentMethod"
-              type="radio"
-              name="portal-payment-method"
-              value="upfront"
-              class="radio radio-primary radio-sm"
-            >
-            <span class="text-sm">{{ $t('portal.cart.payment.upfront') }}</span>
-          </label>
-          <label class="label cursor-pointer justify-start gap-2 rounded-field border border-base-content/15 px-3 py-2.5">
-            <input
-              v-model="paymentMethod"
-              type="radio"
-              name="portal-payment-method"
-              value="mutual_credit"
-              class="radio radio-primary radio-sm"
-            >
-            <span class="text-sm">{{ $t('portal.cart.payment.mutualCredit') }}</span>
-          </label>
-          <label class="label cursor-pointer justify-start gap-2 rounded-field border border-base-content/15 px-3 py-2.5">
-            <input
-              v-model="paymentMethod"
-              type="radio"
-              name="portal-payment-method"
-              value="pix"
-              class="radio radio-primary radio-sm"
-            >
-            <span class="text-sm">{{ $t('portal.cart.payment.pix') }}</span>
-          </label>
+          <ul class="border-base-content/25 divide-base-content/25 rounded-box flex w-full flex-col border *:w-full *:cursor-pointer max-sm:divide-y sm:flex-row sm:divide-x">
+            <li>
+              <label class="flex cursor-pointer items-center gap-2 p-3">
+                <input
+                  v-model="paymentMethod"
+                  type="radio"
+                  name="portal-payment-method"
+                  value="upfront"
+                  class="radio radio-primary ms-3"
+                >
+                <span class="label-text text-base">{{ $t('portal.cart.payment.upfront') }}</span>
+              </label>
+            </li>
+            <li>
+              <label class="flex cursor-pointer items-center gap-2 p-3">
+                <input
+                  v-model="paymentMethod"
+                  type="radio"
+                  name="portal-payment-method"
+                  value="mutual_credit"
+                  class="radio radio-primary ms-3"
+                >
+                <span class="label-text text-base">{{ $t('portal.cart.payment.mutualCredit') }}</span>
+              </label>
+            </li>
+            <li>
+              <label class="flex cursor-pointer items-center gap-2 p-3">
+                <input
+                  v-model="paymentMethod"
+                  type="radio"
+                  name="portal-payment-method"
+                  value="pix"
+                  class="radio radio-primary ms-3"
+                >
+                <span class="label-text text-base">{{ $t('portal.cart.payment.pix') }}</span>
+              </label>
+            </li>
+          </ul>
         </fieldset>
         <p v-if="paymentMethod === 'pix'" class="text-xs leading-relaxed text-base-content/60">
           {{ $t('portal.cart.payment.pixHint') }}
