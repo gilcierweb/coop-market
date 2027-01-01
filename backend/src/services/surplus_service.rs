@@ -8,19 +8,19 @@
 
 use std::collections::HashMap;
 
-use diesel::{ExpressionMethods, QueryDsl};
+use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
-use time::{Duration, UtcOffset};
+use time::{Duration, OffsetDateTime, UtcOffset};
 use uuid::Uuid;
 
 use crate::DBPool;
 use crate::DbPoolExt;
-use crate::db::schema::{capital_shares, financial_entries, members};
+use crate::db::schema::{capital_shares, financial_entries, members, surpluses};
 use crate::errors::{AppError, AppResult};
 use crate::models::capital_share::CapitalSharePaymentStatus;
 use crate::models::financial_entry::FinancialEntryType;
 use crate::models::member::MemberStatus;
-use crate::models::surplus::{DistributionCriteria, Surplus};
+use crate::models::surplus::{DistributionCriteria, Surplus, SurplusStatus};
 
 /// Splits `total_cents` across members proportionally to their `weights`
 /// (a `member_id` and a non-negative weight each), using the largest remainder
@@ -187,6 +187,60 @@ impl SurplusService {
                 amount_cents,
             })
             .collect())
+    }
+
+    /// Moves a calculated surplus to approved-by-assembly, stamping the
+    /// reviewer, the time and the assembly minutes reference. Lei 5.764 ties
+    /// the distribution to registered minutes, so a blank reference is refused.
+    /// The transition is a single guarded UPDATE (status = Calculated), so an
+    /// already approved or distributed surplus can never be approved twice.
+    pub async fn approve_by_assembly(
+        &self,
+        surplus_id: Uuid,
+        approved_by: Uuid,
+        assembly_minutes_reference: &str,
+    ) -> AppResult<Surplus> {
+        let reference = assembly_minutes_reference.trim().to_string();
+        if reference.is_empty() {
+            return Err(AppError::Validation(
+                "the assembly minutes reference is required".to_string(),
+            ));
+        }
+
+        let now = OffsetDateTime::now_utc();
+        let decided = self
+            .db
+            .run(move |conn| {
+                Box::pin(async move {
+                    diesel::update(
+                        surpluses::table
+                            .find(surplus_id)
+                            .filter(surpluses::status.eq(SurplusStatus::Calculated)),
+                    )
+                    .set((
+                        surpluses::status.eq(SurplusStatus::ApprovedByAssembly),
+                        surpluses::assembly_minutes_reference.eq(reference),
+                        surpluses::approved_by.eq(approved_by),
+                        surpluses::approved_at.eq(Some(now)),
+                        surpluses::updated_at.eq(now),
+                    ))
+                    .returning(Surplus::as_returning())
+                    .get_result::<Surplus>(conn)
+                    .await
+                })
+            })
+            .await;
+
+        match decided {
+            Ok(surplus) => Ok(surplus),
+            // The guarded UPDATE matches no row both when the surplus is absent
+            // and when it is no longer calculated; a single UPDATE cannot tell
+            // the two apart, and both mean "this cannot be approved now".
+            Err(diesel::result::Error::NotFound) => Err(AppError::Validation(
+                "only a calculated surplus can be approved by the assembly".to_string(),
+            )),
+            Err(other) => Err(AppError::Database(other)),
+        }
     }
 }
 

@@ -253,6 +253,49 @@ async fn distributes_by_transaction_volume_and_excludes_inactive_members() {
 }
 
 #[actix_web::test]
+async fn approves_a_calculated_surplus_with_the_assembly_minutes() {
+    let fixture = Fixture::new().await;
+    let surplus = fixture
+        .seed_surplus(10_000, DistributionCriteria::TransactionVolume)
+        .await;
+    let service = SurplusService::new(fixture.pool.clone());
+    let approver = fixture.user_ids[0];
+
+    // A blank minutes reference is refused: distribution needs registered minutes.
+    let blank = service
+        .approve_by_assembly(surplus.id, approver, "   ")
+        .await;
+    assert!(
+        blank.is_err(),
+        "a blank assembly minutes reference must be refused"
+    );
+
+    // The approval stamps the reviewer, the time and the reference.
+    let approved = service
+        .approve_by_assembly(surplus.id, approver, "Ata 2027-001")
+        .await
+        .expect("approve with minutes");
+    assert_eq!(approved.status, SurplusStatus::ApprovedByAssembly);
+    assert_eq!(approved.approved_by, Some(approver));
+    assert!(approved.approved_at.is_some());
+    assert_eq!(
+        approved.assembly_minutes_reference.as_deref(),
+        Some("Ata 2027-001")
+    );
+
+    // A second approval is refused: only a calculated surplus can be approved.
+    let again = service
+        .approve_by_assembly(surplus.id, approver, "Ata 2027-002")
+        .await;
+    assert!(
+        again.is_err(),
+        "an already approved surplus cannot be approved again"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
 async fn distributes_by_capital_share() {
     let fixture = Fixture::new().await;
     fixture.seed_capital_share(fixture.member_a, 30_000).await;
