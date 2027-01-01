@@ -12,10 +12,11 @@ use uuid::Uuid;
 
 use crate::errors::{AppError, AppResult};
 use crate::middleware::auth::AuthUser;
-use crate::models::member::Member;
 use crate::models::order::{Order, OrderPaymentMethod};
 use crate::repositories::container::AppContainer;
 use crate::services::order_service::{OrderItemDetail, PlaceOrderItem, PortalPixPayment};
+
+use super::portal_common::require_member;
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PlaceOrderItemRequest {
@@ -37,18 +38,6 @@ pub struct OrderDetailResponse {
     pub items: Vec<OrderItemDetail>,
     /// Present only for Pix orders; carries the payable BR Code while pending.
     pub pix: Option<PortalPixPayment>,
-}
-
-/// Resolves the authenticated user to its member record. Portal member
-/// endpoints are only available to associated cooperative members; shared
-/// with the other portal controllers so the rule lives in one place.
-pub(crate) async fn require_member(container: &AppContainer, user_id: Uuid) -> AppResult<Member> {
-    container
-        .members
-        .find_by_user_id(&user_id)
-        .await
-        .map_err(AppError::Database)?
-        .ok_or_else(|| AppError::Forbidden("a cooperative member record is required".to_string()))
 }
 
 #[utoipa::path(

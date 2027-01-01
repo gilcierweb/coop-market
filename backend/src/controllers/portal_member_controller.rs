@@ -16,7 +16,7 @@ use crate::models::unit::Unit;
 use crate::repositories::container::AppContainer;
 use crate::services::mutual_credit_service::computed_balance_cents;
 
-use super::portal_orders_controller::require_member;
+use super::portal_common::require_member;
 
 #[derive(Serialize, ToSchema)]
 pub struct PortalStatementResponse {
