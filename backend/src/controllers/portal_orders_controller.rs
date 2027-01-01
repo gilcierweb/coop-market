@@ -14,9 +14,8 @@ use crate::errors::{AppError, AppResult};
 use crate::middleware::auth::AuthUser;
 use crate::models::member::Member;
 use crate::models::order::{Order, OrderPaymentMethod};
-use crate::models::order_item::OrderItem;
 use crate::repositories::container::AppContainer;
-use crate::services::order_service::PlaceOrderItem;
+use crate::services::order_service::{OrderItemDetail, PlaceOrderItem};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct PlaceOrderItemRequest {
@@ -34,7 +33,7 @@ pub struct PlaceOrderRequest {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct OrderDetailResponse {
     pub order: Order,
-    pub items: Vec<OrderItem>,
+    pub items: Vec<OrderItemDetail>,
 }
 
 /// Resolves the authenticated user to its member record. Portal order
@@ -134,11 +133,7 @@ pub async fn get_order(
         return Err(AppError::NotFound("Order".to_string()));
     }
 
-    let items = container
-        .order_items
-        .list_by_order_id(&order.id)
-        .await
-        .map_err(AppError::Database)?;
+    let items = container.order_service.list_item_details(order.id).await?;
 
     Ok(HttpResponse::Ok().json(OrderDetailResponse { order, items }))
 }

@@ -40,6 +40,19 @@ pub struct OrderPlacement {
     pub items: Vec<OrderItem>,
 }
 
+/// One order line enriched with the product name for member-facing receipts.
+/// The raw `OrderItem` only carries a product id, which the portal must not
+/// render to members.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct OrderItemDetail {
+    pub id: Uuid,
+    pub product_id: Uuid,
+    pub product_name: String,
+    pub quantity: i32,
+    pub unit_price_cents: i64,
+    pub line_total_cents: i64,
+}
+
 pub struct OrderService {
     db: DBPool,
 }
@@ -175,6 +188,56 @@ impl OrderService {
                 })
             })
             .await
+    }
+
+    /// Reads an order's lines with their product names in two queries: one for
+    /// the items and one batch lookup for the products. A product removed from
+    /// the catalog still keeps its order line; its name falls back to an empty
+    /// string and the frontend renders a generic label.
+    pub async fn list_item_details(&self, order_id: Uuid) -> AppResult<Vec<OrderItemDetail>> {
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    let items = order_items::table
+                        .filter(order_items::order_id.eq(order_id))
+                        .order(order_items::created_at.asc())
+                        .load::<OrderItem>(conn)
+                        .await?;
+
+                    if items.is_empty() {
+                        return Ok(Vec::new());
+                    }
+
+                    let product_ids: Vec<Uuid> = items.iter().map(|item| item.product_id).collect();
+                    let named_products = products::table
+                        .filter(products::id.eq_any(product_ids))
+                        .select((products::id, products::name))
+                        .load::<(Uuid, String)>(conn)
+                        .await?;
+                    let names: std::collections::HashMap<Uuid, String> =
+                        named_products.into_iter().collect();
+
+                    Ok(items
+                        .into_iter()
+                        .map(|item| {
+                            let line_total_cents = item.line_total_cents();
+                            OrderItemDetail {
+                                id: item.id,
+                                product_id: item.product_id,
+                                product_name: names
+                                    .get(&item.product_id)
+                                    .cloned()
+                                    .unwrap_or_default(),
+                                quantity: item.quantity,
+                                unit_price_cents: item.unit_price_cents,
+                                line_total_cents,
+                            }
+                        })
+                        .collect())
+                })
+            })
+            .await
+            .map_err(AppError::Database)
     }
 
     /// Cancels an open order before pickup: returns reserved stock and, for

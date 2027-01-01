@@ -64,6 +64,7 @@ struct PortalFixture {
     category_id: Uuid,
     member_id: Uuid,
     product_id: Uuid,
+    product_name: String,
     extra_member_id: Option<Uuid>,
     extra_user_id: Option<Uuid>,
 }
@@ -139,12 +140,13 @@ impl PortalFixture {
             .await
             .expect("ledger");
 
+        let product_name = format!("Portal Produto {}", Uuid::new_v4());
         let product = diesel::insert_into(backend::db::schema::products::table)
             .values(&NewProduct {
                 unit_id: unit.id,
                 category_id: category.id,
                 supplier_id: None,
-                name: format!("Portal Produto {}", Uuid::new_v4()),
+                name: product_name.clone(),
                 unit_of_measure: UnitOfMeasure::Unit,
                 market_price_cents: 1000,
                 discount_percent: 20,
@@ -164,6 +166,7 @@ impl PortalFixture {
             category_id: category.id,
             member_id: member.id,
             product_id: product.id,
+            product_name,
             extra_member_id: None,
             extra_user_id: None,
         }
@@ -341,7 +344,12 @@ async fn portal_order_lifecycle_over_http() {
     let (status, body) = json_body(test::call_service(&app, detail).await).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["order"]["id"], order_id);
-    assert_eq!(body["items"].as_array().map(|items| items.len()), Some(1));
+    let detail_items = body["items"].as_array().expect("detail items");
+    assert_eq!(detail_items.len(), 1);
+    // The portal detail carries the product name so the member never sees a
+    // bare product UUID, plus the line total for the receipt view.
+    assert_eq!(detail_items[0]["product_name"], fixture.product_name);
+    assert_eq!(detail_items[0]["line_total_cents"], 1600);
 
     let cancel = test::TestRequest::post()
         .uri(&format!("/portal/orders/{order_id}/cancel"))
