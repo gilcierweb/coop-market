@@ -44,6 +44,23 @@ export interface Member {
   updated_at: string
 }
 
+export type MembershipRequestStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export interface MembershipRequest {
+  id: string
+  user_id: string
+  unit_id: string
+  full_name: string
+  phone: string | null
+  message: string | null
+  status: MembershipRequestStatus
+  reviewed_by: string | null
+  reviewed_at: string | null
+  rejection_reason: string | null
+  created_at: string
+  updated_at: string
+}
+
 export interface CapitalShare {
   id: string
   member_id: string

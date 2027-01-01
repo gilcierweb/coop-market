@@ -248,7 +248,25 @@
       "title": "Acesso exclusivo para cooperados",
       "description": "Seu usuário ainda não está vinculado a um cadastro de cooperado de uma unidade. Os pedidos do portal são liberados após essa vinculação. Fale com a cooperativa pelo suporte para concluir seu cadastro.",
       "contactSupport": "Falar com o suporte",
-      "checkoutBlocked": "Sua conta ainda não está vinculada a um cooperado. Fale com o suporte para finalizar pedidos."
+      "checkoutBlocked": "Sua conta ainda não está vinculada a um cooperado. Fale com o suporte para finalizar pedidos.",
+      "applyCta": "Solicitar associação",
+      "applyTitle": "Solicitação de associação",
+      "applySubtitle": "Preencha seus dados para solicitar entrada na cooperativa. A gestão da unidade analisará seu pedido.",
+      "pendingNotice": "Sua solicitação está em análise. Avisaremos quando houver uma resposta.",
+      "approvedNotice": "Sua solicitação foi aprovada. A unidade concluirá seu cadastro em breve.",
+      "rejectedNotice": "Sua solicitação anterior foi recusada. Você pode enviar um novo pedido:",
+      "unitLabel": "Unidade",
+      "unitPlaceholder": "Selecione uma unidade",
+      "fullNameLabel": "Nome completo",
+      "phoneLabel": "Telefone",
+      "messageLabel": "Mensagem (opcional)",
+      "submit": "Enviar solicitação",
+      "submittedToast": "Solicitação enviada com sucesso.",
+      "submitError": "Não foi possível enviar sua solicitação.",
+      "validation": {
+        "required": "Campo obrigatório",
+        "too_long": "Valor muito longo"
+      }
     },
     "checkout": {
       "title": "Finalizar pedido",

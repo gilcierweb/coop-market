@@ -339,7 +339,25 @@
       "title": "Solo para socios",
       "description": "Tu cuenta aún no está vinculada a un perfil de socio de la cooperativa en una unidad. Los pedidos del portal se habilitan después de esa vinculación. Habla con la cooperativa por soporte para completar tu registro.",
       "contactSupport": "Contactar soporte",
-      "checkoutBlocked": "Tu cuenta aún no está vinculada a un socio. Contacta a soporte para realizar pedidos."
+      "checkoutBlocked": "Tu cuenta aún no está vinculada a un socio. Contacta a soporte para realizar pedidos.",
+      "applyCta": "Solicitar asociación",
+      "applyTitle": "Solicitud de asociación",
+      "applySubtitle": "Completa tus datos para solicitar el ingreso a la cooperativa. La gestión de la unidad analizará tu solicitud.",
+      "pendingNotice": "Tu solicitud está en revisión. Te avisaremos cuando haya una respuesta.",
+      "approvedNotice": "Tu solicitud fue aprobada. La unidad completará tu registro pronto.",
+      "rejectedNotice": "Tu solicitud anterior fue rechazada. Puedes enviar una nueva:",
+      "unitLabel": "Unidad",
+      "unitPlaceholder": "Selecciona una unidad",
+      "fullNameLabel": "Nombre completo",
+      "phoneLabel": "Teléfono",
+      "messageLabel": "Mensaje (opcional)",
+      "submit": "Enviar solicitud",
+      "submittedToast": "Solicitud enviada correctamente.",
+      "submitError": "No se pudo enviar tu solicitud.",
+      "validation": {
+        "required": "Campo obligatorio",
+        "too_long": "El valor es demasiado largo"
+      }
     },
     "checkout": {
       "title": "Finalizar compra",

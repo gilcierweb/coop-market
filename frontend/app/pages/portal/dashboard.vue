@@ -52,10 +52,16 @@
       <div v-else-if="ordersForbidden" class="p-6">
         <div class="flex flex-col items-start gap-3 rounded-box border border-warning/30 bg-warning/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-sm text-base-content/75">{{ $t('portal.membership.description') }}</p>
-          <NuxtLink :to="localePath('/portal/support')" class="btn btn-warning btn-sm shrink-0">
-            <span class="icon-[tabler--headset] size-4"></span>
-            {{ $t('portal.membership.contactSupport') }}
-          </NuxtLink>
+          <div class="flex shrink-0 gap-2">
+            <NuxtLink :to="localePath('/portal/membership')" class="btn btn-warning btn-sm">
+              <span class="icon-[tabler--user-plus] size-4"></span>
+              {{ $t('portal.membership.applyCta') }}
+            </NuxtLink>
+            <NuxtLink :to="localePath('/portal/support')" class="btn btn-soft btn-sm">
+              <span class="icon-[tabler--headset] size-4"></span>
+              {{ $t('portal.membership.contactSupport') }}
+            </NuxtLink>
+          </div>
         </div>
       </div>
 

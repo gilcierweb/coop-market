@@ -339,7 +339,25 @@
       "title": "Members only",
       "description": "Your account is not linked to a cooperative member profile at a unit yet. Portal orders become available after this link is created. Contact the cooperative through support to complete your registration.",
       "contactSupport": "Contact support",
-      "checkoutBlocked": "Your account is not linked to a member profile yet. Contact support to place orders."
+      "checkoutBlocked": "Your account is not linked to a member profile yet. Contact support to place orders.",
+      "applyCta": "Apply for membership",
+      "applyTitle": "Membership application",
+      "applySubtitle": "Fill in your details to request joining the cooperative. The unit management will review your application.",
+      "pendingNotice": "Your application is under review. We will notify you when there is an answer.",
+      "approvedNotice": "Your application was approved. The unit will complete your registration soon.",
+      "rejectedNotice": "Your previous application was declined. You can submit a new one:",
+      "unitLabel": "Unit",
+      "unitPlaceholder": "Select a unit",
+      "fullNameLabel": "Full name",
+      "phoneLabel": "Phone",
+      "messageLabel": "Message (optional)",
+      "submit": "Submit application",
+      "submittedToast": "Application submitted successfully.",
+      "submitError": "Could not submit your application.",
+      "validation": {
+        "required": "Required field",
+        "too_long": "Value is too long"
+      }
     },
     "checkout": {
       "title": "Checkout",
