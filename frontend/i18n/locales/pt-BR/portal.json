@@ -62,7 +62,9 @@
       "fallbackName": "Cliente",
       "cart": "Carrinho",
       "orders": "Meus pedidos",
-      "notifications": "Notificações"
+      "notifications": "Notificações",
+      "statement": "Extrato de crédito",
+      "memberCard": "Carteirinha"
     },
     "notifications": {
       "title": "Notificações",
@@ -75,6 +77,49 @@
       "unread": "Nova",
       "markRead": "Marcar como lida",
       "receivedAt": "Recebida em {date}"
+    },
+    "statement": {
+      "title": "Extrato de crédito",
+      "subtitle": "Acompanhe seu limite, saldo e todos os lançamentos do seu crédito mútuo.",
+      "loadError": "Não foi possível carregar seu extrato.",
+      "retry": "Tentar novamente",
+      "loading": "Carregando extrato...",
+      "creditLimit": "Limite de crédito",
+      "currentBalance": "Saldo atual",
+      "balanceNote": "Saldo derivado dos lançamentos; negativo indica valor devido à cooperativa.",
+      "entriesTitle": "Lançamentos",
+      "emptyTitle": "Nenhum lançamento",
+      "emptyDescription": "Quando houver movimentos de crédito, eles aparecerão aqui.",
+      "entryType": {
+        "PurchaseDebit": "Compra no crédito",
+        "PaymentCredit": "Pagamento",
+        "Reversal": "Estorno",
+        "AdjustmentCredit": "Crédito ajustado",
+        "AdjustmentDebit": "Débito ajustado",
+        "SurplusCredit": "Sobra distribuída",
+        "Unknown": "Desconhecido"
+      }
+    },
+    "memberCard": {
+      "title": "Carteirinha",
+      "subtitle": "Sua carteirinha digital de cooperado.",
+      "loadError": "Não foi possível carregar sua carteirinha.",
+      "retry": "Tentar novamente",
+      "loading": "Carregando carteirinha...",
+      "cardLabel": "Carteirinha digital",
+      "membershipNumber": "Número de matrícula",
+      "statusLabel": "Situação",
+      "joinedAt": "Associado desde",
+      "unitLocation": "Unidade",
+      "notInformed": "Não informada",
+      "status": {
+        "Pending": "Pendente",
+        "Active": "Ativa",
+        "Delinquent": "Inadimplente",
+        "Suspended": "Suspensa",
+        "Terminated": "Encerrada",
+        "Unknown": "Desconhecida"
+      }
     },
     "dashboard": {
       "description": "Acompanhe seus pedidos, acesse o catálogo e fale com o suporte em um só lugar.",

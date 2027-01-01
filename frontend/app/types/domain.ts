@@ -332,6 +332,51 @@ export interface PortalOrderDetail {
   pix: PortalPixPayment | null
 }
 
+// Ledger entry types of the portal statement, serialized by the backend as
+// their Rust variant names (the smallint_enum shape). Named apart from the
+// admin FinancialEntryType, which models a different surface.
+export type PortalStatementEntryType =
+  | 'PurchaseDebit'
+  | 'PaymentCredit'
+  | 'Reversal'
+  | 'AdjustmentCredit'
+  | 'AdjustmentDebit'
+  | 'SurplusCredit'
+
+// One append-only row of the member's credit statement.
+export interface PortalStatementEntry {
+  id: string
+  member_id: string
+  order_id: string | null
+  payment_id: string | null
+  surplus_id: string | null
+  reverses_entry_id: string | null
+  entry_type: PortalStatementEntryType
+  amount_cents: number
+  reference_note: string | null
+  created_by: string
+  created_at: string
+}
+
+export interface PortalStatement {
+  credit_limit_cents: number
+  // Derived by the backend from the append-only entries, never from the
+  // editable credit ledger projection.
+  balance_cents: number
+  entries: PortalStatementEntry[]
+}
+
+export interface PortalMemberCard {
+  membership_number: string
+  status: MemberStatus
+  joined_at: string | null
+  unit: {
+    name: string
+    city: string
+    state: string
+  }
+}
+
 // A notification row of the portal. The backend serializes the smallint
 // enums as their Rust variant names, matching Order.payment_method.
 export interface PortalNotification {

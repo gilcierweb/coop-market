@@ -62,7 +62,9 @@
       "fallbackName": "Cliente",
       "cart": "Carrito",
       "orders": "Mis pedidos",
-      "notifications": "Notificaciones"
+      "notifications": "Notificaciones",
+      "statement": "Extracto de crédito",
+      "memberCard": "Carnet"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -75,6 +77,49 @@
       "unread": "Nueva",
       "markRead": "Marcar como leída",
       "receivedAt": "Recibida el {date}"
+    },
+    "statement": {
+      "title": "Extracto de crédito",
+      "subtitle": "Sigue tu límite, saldo y todos los movimientos de tu crédito mutuo.",
+      "loadError": "No se pudo cargar tu extracto.",
+      "retry": "Reintentar",
+      "loading": "Cargando extracto...",
+      "creditLimit": "Límite de crédito",
+      "currentBalance": "Saldo actual",
+      "balanceNote": "Saldo derivado de los movimientos; negativo indica que debes a la cooperativa.",
+      "entriesTitle": "Movimientos",
+      "emptyTitle": "Sin movimientos",
+      "emptyDescription": "Cuando haya movimientos de crédito, aparecerán aquí.",
+      "entryType": {
+        "PurchaseDebit": "Compra a crédito",
+        "PaymentCredit": "Pago",
+        "Reversal": "Reversión",
+        "AdjustmentCredit": "Crédito ajustado",
+        "AdjustmentDebit": "Débito ajustado",
+        "SurplusCredit": "Sobra distribuida",
+        "Unknown": "Desconocido"
+      }
+    },
+    "memberCard": {
+      "title": "Carnet",
+      "subtitle": "Tu carnet digital de socio de la cooperativa.",
+      "loadError": "No se pudo cargar tu carnet.",
+      "retry": "Reintentar",
+      "loading": "Cargando carnet...",
+      "cardLabel": "Carnet digital",
+      "membershipNumber": "Número de matrícula",
+      "statusLabel": "Situación",
+      "joinedAt": "Socio desde",
+      "unitLocation": "Unidad",
+      "notInformed": "No informada",
+      "status": {
+        "Pending": "Pendiente",
+        "Active": "Activa",
+        "Delinquent": "Morosa",
+        "Suspended": "Suspendida",
+        "Terminated": "Finalizada",
+        "Unknown": "Desconocida"
+      }
     },
     "common": {
       "back": "Volver",

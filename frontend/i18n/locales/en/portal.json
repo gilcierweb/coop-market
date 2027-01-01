@@ -62,7 +62,9 @@
       "fallbackName": "Customer",
       "cart": "Cart",
       "orders": "My orders",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "statement": "Credit statement",
+      "memberCard": "Member card"
     },
     "notifications": {
       "title": "Notifications",
@@ -75,6 +77,49 @@
       "unread": "New",
       "markRead": "Mark as read",
       "receivedAt": "Received at {date}"
+    },
+    "statement": {
+      "title": "Credit statement",
+      "subtitle": "Track your limit, balance and every mutual credit entry.",
+      "loadError": "We could not load your statement.",
+      "retry": "Try again",
+      "loading": "Loading statement...",
+      "creditLimit": "Credit limit",
+      "currentBalance": "Current balance",
+      "balanceNote": "Balance derived from the entries; negative means you owe the cooperative.",
+      "entriesTitle": "Entries",
+      "emptyTitle": "No entries",
+      "emptyDescription": "When there are credit movements, they will appear here.",
+      "entryType": {
+        "PurchaseDebit": "Credit purchase",
+        "PaymentCredit": "Payment",
+        "Reversal": "Reversal",
+        "AdjustmentCredit": "Credit adjustment",
+        "AdjustmentDebit": "Debit adjustment",
+        "SurplusCredit": "Surplus distributed",
+        "Unknown": "Unknown"
+      }
+    },
+    "memberCard": {
+      "title": "Member card",
+      "subtitle": "Your digital cooperative member card.",
+      "loadError": "We could not load your member card.",
+      "retry": "Try again",
+      "loading": "Loading member card...",
+      "cardLabel": "Digital member card",
+      "membershipNumber": "Membership number",
+      "statusLabel": "Status",
+      "joinedAt": "Member since",
+      "unitLocation": "Unit",
+      "notInformed": "Not informed",
+      "status": {
+        "Pending": "Pending",
+        "Active": "Active",
+        "Delinquent": "Delinquent",
+        "Suspended": "Suspended",
+        "Terminated": "Terminated",
+        "Unknown": "Unknown"
+      }
     },
     "common": {
       "back": "Back",
