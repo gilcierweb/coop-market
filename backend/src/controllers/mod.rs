@@ -16,6 +16,7 @@ pub mod orders_controller;
 pub mod payments_controller;
 pub mod permissions_controller;
 pub mod portal_catalog_controller;
+pub mod portal_orders_controller;
 pub mod products_controller;
 pub mod profile_controller;
 pub mod purchase_request_items_controller;

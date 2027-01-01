@@ -245,6 +245,7 @@ jobs:
               - mutual_credit_service_integration
               - inventory_service_integration
               - order_service_integration
+              - portal_orders_http_integration
           - leg: ws-session
             run_rollback_cycle: false
             suites:

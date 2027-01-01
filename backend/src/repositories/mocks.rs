@@ -100,6 +100,12 @@ pub fn mock_container() -> AppContainer {
 
     let config = test_config();
     let email_service = Arc::new(crate::services::email_service::EmailService::new(&config));
+    // The mock container never calls order_service in handler unit tests; the
+    // pool is lazy and only connects if a test actually invokes it.
+    let order_database = crate::db::database::Database::from_config(&config);
+    let order_service = Arc::new(crate::services::order_service::OrderService::new(
+        order_database.pool,
+    ));
 
     let users_repo = Arc::new(MockIUserRepository::new());
 
@@ -151,5 +157,6 @@ pub fn mock_container() -> AppContainer {
             crate::repositories::access_token_blacklist::AccessTokenBlacklist::new(pool),
         ),
         email_service,
+        order_service,
     }
 }

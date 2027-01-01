@@ -34,7 +34,7 @@ pub struct PlaceOrderItem {
 }
 
 /// The created order with its persisted items.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
 pub struct OrderPlacement {
     pub order: Order,
     pub items: Vec<OrderItem>,

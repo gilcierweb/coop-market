@@ -71,6 +71,7 @@ use crate::repositories::units_repository::{IUnitRepository, UnitsRepository};
 use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesRepository};
 use crate::repositories::users_repository::{IUserRepository, UsersRepository};
 use crate::services::email_service::EmailService;
+use crate::services::order_service::OrderService;
 
 pub struct AppContainer {
     pub config: Arc<AppConfig>,
@@ -113,6 +114,8 @@ pub struct AppContainer {
     /// `Arc`; reuses the underlying reqwest client and template engine across
     /// requests instead of rebuilding them per handler invocation.
     pub email_service: Arc<EmailService>,
+    /// Order placement and lifecycle domain service (stock + credit in one tx).
+    pub order_service: Arc<OrderService>,
 }
 
 impl AppContainer {
@@ -122,6 +125,7 @@ impl AppContainer {
             std::time::Duration::from_secs(3600),
         ));
         let email_service = Arc::new(EmailService::new(&config));
+        let order_service = Arc::new(OrderService::new(pool.clone()));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 
@@ -172,6 +176,7 @@ impl AppContainer {
             oauth_identities: Arc::new(OAuthIdentitiesRepository::new(pool)),
             access_token_blacklist: Arc::new(AccessTokenBlacklist::new(redis_pool)),
             email_service,
+            order_service,
         }
     }
 }

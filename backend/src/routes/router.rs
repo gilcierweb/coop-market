@@ -10,12 +10,12 @@ pub use crate::controllers::{
     kyc_documents_controller, kyc_verifications_controller, members_controller, metrics_controller,
     notifications_controller, oauth_identities_controller, order_items_controller,
     orders_controller, payments_controller, permissions_controller, portal_catalog_controller,
-    products_controller, profile_controller, purchase_request_items_controller,
-    purchase_requests_controller, push_devices_controller, roles_controller,
-    stock_movements_controller, supplier_quote_items_controller, supplier_quotes_controller,
-    supplier_users_controller, suppliers_controller, surplus_distributions_controller,
-    surpluses_controller, units_controller, upload_controller, users_controller,
-    webhooks_controller,
+    portal_orders_controller, products_controller, profile_controller,
+    purchase_request_items_controller, purchase_requests_controller, push_devices_controller,
+    roles_controller, stock_movements_controller, supplier_quote_items_controller,
+    supplier_quotes_controller, supplier_users_controller, suppliers_controller,
+    surplus_distributions_controller, surpluses_controller, units_controller, upload_controller,
+    users_controller, webhooks_controller,
 };
 use crate::middleware::csrf_protection::CsrfProtection;
 use crate::middleware::pix_webhook_verifier::PixWebhookVerifier;
@@ -338,6 +338,18 @@ pub fn config(
             // WebSocket route (inside /api/v1 scope)
             .service(
                 web::resource("/ws").route(web::get().to(crate::ws::redis_handler::ws_handler)),
+            )
+            // Member portal orders. Registered after the public catalog
+            // resources: the static /portal/catalog paths are matched first,
+            // while this scope owns /portal/orders and requires a member JWT.
+            .service(
+                web::scope("/portal")
+                    .wrap(CsrfProtection::new(vec![]))
+                    .wrap(crate::middleware::auth::JwtAuth::new(
+                        crate::middleware::auth_middleware::JwtAuthConfig::new(vec![])
+                            .with_token_blacklist(token_blacklist.clone()),
+                    ))
+                    .configure(portal_orders_controller::config),
             ),
     );
 
