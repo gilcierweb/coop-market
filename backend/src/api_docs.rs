@@ -146,6 +146,8 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::surpluses_controller::list_surpluses_by_unit,
         crate::controllers::surpluses_controller::find_surplus,
         crate::controllers::surpluses_controller::create_surplus,
+        crate::controllers::surpluses_controller::approve_surplus,
+        crate::controllers::surpluses_controller::distribute_surplus,
         crate::controllers::surpluses_controller::list_surpluses,
         crate::controllers::units_controller::list_units,
         crate::controllers::units_controller::find_unit,

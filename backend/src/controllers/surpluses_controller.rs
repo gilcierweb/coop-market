@@ -1,4 +1,6 @@
 use actix_web::{HttpResponse, get, post, web};
+use serde::Deserialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
@@ -89,9 +91,53 @@ pub async fn list_surpluses(
         params.per_page,
     )))
 }
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ApproveSurplusRequest {
+    /// Reference of the assembly minutes that approved the surplus. Lei 5.764
+    /// ties the distribution to registered minutes, so it cannot be blank.
+    pub assembly_minutes_reference: String,
+}
+
+#[utoipa::path(post, path = "/api/v1/admin/surpluses/{id}/approve", tag = "surpluses", params(("id" = Uuid, Path, description = "Resource identifier")), request_body = ApproveSurplusRequest, responses((status = 200, description = "Surplus approved by the assembly", body = Surplus), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 422, description = "Surplus is not calculated or the minutes reference is blank")), security(("bearer_auth" = [])))]
+#[post("/surpluses/{id}/approve")]
+pub async fn approve_surplus(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+    body: web::Json<ApproveSurplusRequest>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Surpluses)?;
+    let surplus = container
+        .surplus_service
+        .approve_by_assembly(
+            id.into_inner(),
+            ability.subject(),
+            &body.assembly_minutes_reference,
+        )
+        .await?;
+    Ok(HttpResponse::Ok().json(surplus))
+}
+
+#[utoipa::path(post, path = "/api/v1/admin/surpluses/{id}/distribute", tag = "surpluses", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "Surplus distributed to member credit", body = Surplus), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 422, description = "Surplus is not approved by the assembly")), security(("bearer_auth" = [])))]
+#[post("/surpluses/{id}/distribute")]
+pub async fn distribute_surplus(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Surpluses)?;
+    let surplus = container
+        .surplus_service
+        .distribute(id.into_inner(), ability.subject())
+        .await?;
+    Ok(HttpResponse::Ok().json(surplus))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_surpluses);
     cfg.service(list_surpluses_by_unit);
     cfg.service(find_surplus);
     cfg.service(create_surplus);
+    cfg.service(approve_surplus);
+    cfg.service(distribute_surplus);
 }

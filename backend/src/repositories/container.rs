@@ -76,6 +76,7 @@ use crate::repositories::users_repository::{IUserRepository, UsersRepository};
 use crate::services::email_service::EmailService;
 use crate::services::order_service::OrderService;
 use crate::services::pix_brcode::PixSettings;
+use crate::services::surplus_service::SurplusService;
 
 pub struct AppContainer {
     pub config: Arc<AppConfig>,
@@ -121,6 +122,8 @@ pub struct AppContainer {
     pub email_service: Arc<EmailService>,
     /// Order placement and lifecycle domain service (stock + credit in one tx).
     pub order_service: Arc<OrderService>,
+    /// Surplus (sobra) domain service: rateio, assembly approval and credit distribution.
+    pub surplus_service: Arc<SurplusService>,
 }
 
 impl AppContainer {
@@ -134,6 +137,7 @@ impl AppContainer {
             pool.clone(),
             PixSettings::from_config(&config),
         ));
+        let surplus_service = Arc::new(SurplusService::new(pool.clone()));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 
@@ -186,6 +190,7 @@ impl AppContainer {
             access_token_blacklist: Arc::new(AccessTokenBlacklist::new(redis_pool)),
             email_service,
             order_service,
+            surplus_service,
         }
     }
 }

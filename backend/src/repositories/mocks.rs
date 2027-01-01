@@ -108,6 +108,11 @@ pub fn mock_container() -> AppContainer {
         order_database.pool,
         crate::services::pix_brcode::PixSettings::from_config(&config),
     ));
+    // The mock container never calls surplus_service in handler unit tests; the
+    // pool is lazy and only connects if a test actually invokes it.
+    let surplus_service = Arc::new(crate::services::surplus_service::SurplusService::new(
+        crate::db::database::Database::from_config(&config).pool,
+    ));
 
     let users_repo = Arc::new(MockIUserRepository::new());
 
@@ -161,5 +166,6 @@ pub fn mock_container() -> AppContainer {
         ),
         email_service,
         order_service,
+        surplus_service,
     }
 }
