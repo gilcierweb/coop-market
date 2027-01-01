@@ -116,7 +116,7 @@ async fn decide(
         // the 422 documented in the OpenAPI contract instead of a 404 that
         // would wrongly suggest the endpoint was reached with a live request.
         Err(diesel::result::Error::NotFound) => Err(AppError::Validation(
-            "only a pending membership application can be decided".to_string(),
+            t!("membership.not_pending").into_owned(),
         )),
         Err(other) => Err(AppError::Database(other)),
     }

@@ -20,14 +20,18 @@ use crate::repositories::container::AppContainer;
 use crate::utils::validation::first_validation_error_message;
 
 /// The message for the "already has a pending application" condition, shared
-/// by the controller check and the database unique-index safety net.
-const PENDING_APPLICATION_EXISTS: &str =
-    "this account already has a pending membership application";
+/// by the controller check and the database unique-index safety net. A
+/// function because the translation resolves at request time, not compile time.
+fn pending_application_exists() -> String {
+    t!("membership.pending_exists").into_owned()
+}
 
 /// The full name is required and must carry a real value: a whitespace-only
-/// name would trim to empty and be stored as such.
-fn validate_full_name_not_blank(full_name: &str) -> Result<(), validator::ValidationError> {
-    if full_name.trim().is_empty() {
+/// name would trim to empty. The length check runs on the trimmed value so it
+/// matches what the handler stores and what the client validates.
+fn validate_full_name(full_name: &str) -> Result<(), validator::ValidationError> {
+    let trimmed = full_name.trim();
+    if trimmed.is_empty() || trimmed.chars().count() > 120 {
         let mut error = validator::ValidationError::new("membership.validation.full_name_invalid");
         error.message = Some("membership.validation.full_name_invalid".into());
         return Err(error);
@@ -44,7 +48,7 @@ fn create_error(error: diesel::result::Error) -> AppError {
             diesel::result::DatabaseErrorKind::UniqueViolation,
             ref inner,
         ) if inner.constraint_name() == Some("idx_membership_requests_one_pending") => {
-            AppError::Validation(PENDING_APPLICATION_EXISTS.to_string())
+            AppError::Validation(pending_application_exists())
         },
         other => AppError::Database(other),
     }
@@ -53,13 +57,10 @@ fn create_error(error: diesel::result::Error) -> AppError {
 #[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateMembershipRequest {
     pub unit_id: Uuid,
-    #[validate(
-        custom(
-            function = "validate_full_name_not_blank",
-            message = "membership.validation.full_name_invalid"
-        ),
-        length(max = 120, message = "membership.validation.full_name_invalid")
-    )]
+    #[validate(custom(
+        function = "validate_full_name",
+        message = "membership.validation.full_name_invalid"
+    ))]
     pub full_name: String,
     #[validate(length(max = 30, message = "membership.validation.phone_invalid"))]
     pub phone: Option<String>,
@@ -98,7 +99,7 @@ pub async fn create_request(
         .is_some()
     {
         return Err(AppError::Validation(
-            "this account is already a cooperative member".to_string(),
+            t!("membership.already_member").into_owned(),
         ));
     }
 
@@ -112,7 +113,7 @@ pub async fn create_request(
         .iter()
         .any(|request| request.status == MembershipRequestStatus::Pending)
     {
-        return Err(AppError::Validation(PENDING_APPLICATION_EXISTS.to_string()));
+        return Err(AppError::Validation(pending_application_exists()));
     }
 
     let created = container
