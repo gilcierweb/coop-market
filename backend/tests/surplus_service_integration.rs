@@ -14,8 +14,12 @@ use uuid::Uuid;
 
 use backend::DBPool;
 use backend::config::test_config::test_config;
-use backend::db::schema::{capital_shares, financial_entries, members, surpluses, units, users};
+use backend::db::schema::{
+    capital_shares, credit_ledgers, financial_entries, members, surplus_distributions, surpluses,
+    units, users,
+};
 use backend::models::capital_share::{CapitalSharePaymentStatus, NewCapitalShare};
+use backend::models::credit_ledger::NewCreditLedger;
 use backend::models::financial_entry::{FinancialEntryType, NewFinancialEntry};
 use backend::models::member::{MemberStatus, NewMember};
 use backend::models::surplus::{DistributionCriteria, NewSurplus, Surplus, SurplusStatus};
@@ -184,6 +188,44 @@ impl Fixture {
             .expect("surplus")
     }
 
+    async fn seed_credit_ledger(&self, member_id: Uuid) {
+        let mut conn = self.pool.get().await.expect("conn");
+        diesel::insert_into(credit_ledgers::table)
+            .values(&NewCreditLedger {
+                member_id,
+                credit_limit_cents: 100_000,
+            })
+            .execute(&mut conn)
+            .await
+            .expect("credit ledger");
+    }
+
+    // A surplus already approved by the assembly, ready to be distributed.
+    async fn seed_approved_surplus(
+        &self,
+        total_cents: i64,
+        criterion: DistributionCriteria,
+    ) -> Surplus {
+        let mut conn = self.pool.get().await.expect("conn");
+        let (period_start, period_end) = wide_period();
+        diesel::insert_into(surpluses::table)
+            .values(&NewSurplus {
+                unit_id: self.unit_id,
+                period_start,
+                period_end,
+                total_amount_cents: total_cents,
+                distribution_criteria: criterion,
+                status: SurplusStatus::ApprovedByAssembly,
+                assembly_minutes_reference: Some("Ata 2027-001".to_string()),
+                approved_by: Some(self.user_ids[0]),
+                approved_at: Some(OffsetDateTime::now_utc()),
+            })
+            .returning(Surplus::as_returning())
+            .get_result(&mut conn)
+            .await
+            .expect("approved surplus")
+    }
+
     async fn cleanup(self) {
         let mut conn = self.pool.get().await.expect("conn");
         let member_ids = vec![self.member_a, self.member_b, self.member_c];
@@ -194,6 +236,17 @@ impl Fixture {
         .await;
         let _ = diesel::delete(
             capital_shares::table.filter(capital_shares::member_id.eq_any(&member_ids)),
+        )
+        .execute(&mut conn)
+        .await;
+        let _ = diesel::delete(
+            credit_ledgers::table.filter(credit_ledgers::member_id.eq_any(&member_ids)),
+        )
+        .execute(&mut conn)
+        .await;
+        let _ = diesel::delete(
+            surplus_distributions::table
+                .filter(surplus_distributions::member_id.eq_any(&member_ids)),
         )
         .execute(&mut conn)
         .await;
@@ -291,6 +344,54 @@ async fn approves_a_calculated_surplus_with_the_assembly_minutes() {
         again.is_err(),
         "an already approved surplus cannot be approved again"
     );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn distributes_an_approved_surplus_to_member_credit() {
+    let fixture = Fixture::new().await;
+    fixture.seed_credit_ledger(fixture.member_a).await;
+    fixture.seed_credit_ledger(fixture.member_c).await;
+    fixture.seed_capital_share(fixture.member_a, 30_000).await;
+    fixture.seed_capital_share(fixture.member_c, 10_000).await;
+    let surplus = fixture
+        .seed_approved_surplus(10_000, DistributionCriteria::CapitalShare)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    let distributed = service
+        .distribute(surplus.id, fixture.user_ids[0])
+        .await
+        .expect("distribute");
+    assert_eq!(distributed.status, SurplusStatus::Distributed);
+
+    // The share lands in each active member's credit ledger.
+    let mut conn = fixture.pool.get().await.expect("conn");
+    let balance_a: i64 = credit_ledgers::table
+        .filter(credit_ledgers::member_id.eq(fixture.member_a))
+        .select(credit_ledgers::balance_cents)
+        .first(&mut conn)
+        .await
+        .expect("ledger a");
+    let balance_c: i64 = credit_ledgers::table
+        .filter(credit_ledgers::member_id.eq(fixture.member_c))
+        .select(credit_ledgers::balance_cents)
+        .first(&mut conn)
+        .await
+        .expect("ledger c");
+    assert_eq!(balance_a, 7_500);
+    assert_eq!(balance_c, 2_500);
+
+    // The suspended member received nothing.
+    let b_rows: i64 = surplus_distributions::table
+        .filter(surplus_distributions::surplus_id.eq(surplus.id))
+        .filter(surplus_distributions::member_id.eq(fixture.member_b))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("count b");
+    assert_eq!(b_rows, 0);
 
     fixture.cleanup().await;
 }

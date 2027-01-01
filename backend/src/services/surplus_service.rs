@@ -15,12 +15,16 @@ use uuid::Uuid;
 
 use crate::DBPool;
 use crate::DbPoolExt;
-use crate::db::schema::{capital_shares, financial_entries, members, surpluses};
+use crate::db::schema::{
+    capital_shares, financial_entries, members, surplus_distributions, surpluses,
+};
 use crate::errors::{AppError, AppResult};
 use crate::models::capital_share::CapitalSharePaymentStatus;
 use crate::models::financial_entry::FinancialEntryType;
 use crate::models::member::MemberStatus;
 use crate::models::surplus::{DistributionCriteria, Surplus, SurplusStatus};
+use crate::models::surplus_distribution::NewSurplusDistribution;
+use crate::services::mutual_credit_service::post_normal_on_conn;
 
 /// Splits `total_cents` across members proportionally to their `weights`
 /// (a `member_id` and a non-negative weight each), using the largest remainder
@@ -241,6 +245,83 @@ impl SurplusService {
             )),
             Err(other) => Err(AppError::Database(other)),
         }
+    }
+
+    /// Distributes an approved surplus to its members' credit. A single
+    /// transaction writes one `surplus_distributions` row per member, posts a
+    /// `SurplusCredit` entry that moves each ledger through the shared mutual
+    /// credit posting core, and moves the surplus to `Distributed`. Only an
+    /// approved-by-assembly surplus can be distributed, and the guarded
+    /// transition refuses a second distribution.
+    pub async fn distribute(&self, surplus_id: Uuid, created_by: Uuid) -> AppResult<Surplus> {
+        let surplus = self
+            .db
+            .run(move |conn| {
+                Box::pin(async move {
+                    surpluses::table
+                        .find(surplus_id)
+                        .first::<Surplus>(conn)
+                        .await
+                })
+            })
+            .await
+            .map_err(|error| match error {
+                diesel::result::Error::NotFound => AppError::NotFound("Surplus".to_string()),
+                other => AppError::Database(other),
+            })?;
+
+        if surplus.status != SurplusStatus::ApprovedByAssembly {
+            return Err(AppError::Validation(
+                "only an approved surplus can be distributed".to_string(),
+            ));
+        }
+
+        let shares = self.calculate_distribution(&surplus).await?;
+        let now = OffsetDateTime::now_utc();
+
+        self.db
+            .run_transaction(move |conn| {
+                Box::pin(async move {
+                    for share in &shares {
+                        diesel::insert_into(surplus_distributions::table)
+                            .values(&NewSurplusDistribution {
+                                surplus_id,
+                                member_id: share.member_id,
+                                amount_cents: share.amount_cents,
+                                paid_at: Some(now),
+                            })
+                            .execute(conn)
+                            .await?;
+
+                        post_normal_on_conn(
+                            conn,
+                            share.member_id,
+                            FinancialEntryType::SurplusCredit,
+                            share.amount_cents,
+                            None,
+                            None,
+                            created_by,
+                            Some(format!("Sobra {}", surplus_id)),
+                        )
+                        .await?;
+                    }
+
+                    diesel::update(
+                        surpluses::table
+                            .find(surplus_id)
+                            .filter(surpluses::status.eq(SurplusStatus::ApprovedByAssembly)),
+                    )
+                    .set((
+                        surpluses::status.eq(SurplusStatus::Distributed),
+                        surpluses::updated_at.eq(now),
+                    ))
+                    .returning(Surplus::as_returning())
+                    .get_result::<Surplus>(conn)
+                    .await
+                    .map_err(|error| AppError::from_diesel(error, "Surplus"))
+                })
+            })
+            .await
     }
 }
 
