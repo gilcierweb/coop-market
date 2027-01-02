@@ -78,6 +78,7 @@ use crate::services::email_service::EmailService;
 use crate::services::inventory_service::InventoryService;
 use crate::services::order_service::OrderService;
 use crate::services::pix_brcode::PixSettings;
+use crate::services::purchase_request_service::PurchaseRequestService;
 use crate::services::supplier_quote_service::SupplierQuoteService;
 use crate::services::surplus_service::SurplusService;
 
@@ -134,6 +135,8 @@ pub struct AppContainer {
     pub inventory: Arc<InventoryService>,
     /// Supplier quote aggregate detail.
     pub supplier_quote_service: Arc<SupplierQuoteService>,
+    /// Purchase request aggregate detail.
+    pub purchase_request_service: Arc<PurchaseRequestService>,
 }
 
 impl AppContainer {
@@ -151,6 +154,7 @@ impl AppContainer {
         let dashboard_analytics = Arc::new(DashboardAnalyticsService::new(pool.clone()));
         let inventory = Arc::new(InventoryService::new(pool.clone()));
         let supplier_quote_service = Arc::new(SupplierQuoteService::new(pool.clone()));
+        let purchase_request_service = Arc::new(PurchaseRequestService::new(pool.clone()));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 
@@ -207,6 +211,7 @@ impl AppContainer {
             dashboard_analytics,
             inventory,
             supplier_quote_service,
+            purchase_request_service,
         }
     }
 }

@@ -42,6 +42,33 @@ pub async fn list_purchase_requests(
     )))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/purchase-requests/{id}/detail",
+    tag = "purchase_requests",
+    params(("id" = Uuid, Path, description = "Purchase request identifier")),
+    responses(
+        (status = 200, description = "Purchase request aggregate detail", body = crate::services::purchase_request_service::PurchaseRequestDetailResponse),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Missing authority"),
+        (status = 404, description = "PurchaseRequest not found")
+    ),
+    security(("bearer_auth" = []))
+)]
+#[get("/purchase-requests/{id}/detail")]
+pub async fn detail_purchase_request(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::PurchaseRequests)?;
+    let detail = container
+        .purchase_request_service
+        .detail(id.into_inner())
+        .await?;
+    Ok(HttpResponse::Ok().json(detail))
+}
+
 #[utoipa::path(get, path = "/api/v1/admin/purchase-requests/{id}", tag = "purchase_requests", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "PurchaseRequest found", body = PurchaseRequest), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "PurchaseRequest not found")), security(("bearer_auth" = [])))]
 #[get("/purchase-requests/{id}")]
 pub async fn find_purchase_request(
@@ -76,6 +103,7 @@ pub async fn create_purchase_request(
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_purchase_requests);
+    cfg.service(detail_purchase_request);
     cfg.service(find_purchase_request);
     cfg.service(create_purchase_request);
 }

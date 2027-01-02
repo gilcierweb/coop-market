@@ -132,6 +132,11 @@ pub fn mock_container() -> AppContainer {
             crate::db::database::Database::from_config(&config).pool,
         ),
     );
+    let purchase_request_service = Arc::new(
+        crate::services::purchase_request_service::PurchaseRequestService::new(
+            crate::db::database::Database::from_config(&config).pool,
+        ),
+    );
 
     let users_repo = Arc::new(MockIUserRepository::new());
 
@@ -189,5 +194,6 @@ pub fn mock_container() -> AppContainer {
         dashboard_analytics,
         inventory,
         supplier_quote_service,
+        purchase_request_service,
     }
 }

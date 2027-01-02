@@ -510,7 +510,8 @@ macro_rules! catalog_admin_app {
                     .configure(backend::controllers::products_controller::config)
                     .configure(backend::controllers::stock_movements_controller::config)
                     .configure(backend::controllers::supplier_quotes_controller::config)
-                    .configure(backend::controllers::orders_controller::config),
+                    .configure(backend::controllers::orders_controller::config)
+                    .configure(backend::controllers::purchase_requests_controller::config),
             ),
         )
         .await
@@ -1337,6 +1338,238 @@ async fn order_detail_requires_order_read_and_reports_missing() {
         .insert_header((
             actix_web::http::header::AUTHORIZATION,
             format!("Bearer {}", bearer(&config, support)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+}
+
+// ---------------------------------------------------------------------------
+// Purchase request aggregate detail.
+// ---------------------------------------------------------------------------
+
+mod purchase_request_detail_fixture {
+    use super::*;
+    use backend::models::product::{NewProduct, Product, ProductStatus, UnitOfMeasure};
+    use backend::models::profile::NewProfile;
+    use backend::models::purchase_request::{
+        NewPurchaseRequest, PurchaseRequest, PurchaseRequestStatus,
+    };
+    use backend::models::purchase_request_item::NewPurchaseRequestItem;
+
+    pub const REQUESTER_NAME: &str = "Request Owner";
+    pub const PRODUCT_NAME: &str = "Feijao 1kg";
+    pub const REQUESTED_QTY: i32 = 12;
+
+    pub struct PurchaseRequestDetailFixture {
+        pub request_id: Uuid,
+        pub unit_id: Uuid,
+        pub category_id: Uuid,
+        pub product_id: Uuid,
+        pub actor_id: Uuid,
+    }
+
+    pub async fn seed(db: &TestDb, actor: Uuid) -> PurchaseRequestDetailFixture {
+        let mut conn = db.pool().get().await.expect("db connection");
+
+        let unit = diesel::insert_into(backend::db::schema::units::table)
+            .values(&NewUnit {
+                name: format!("HTTP PR Unit {}", Uuid::new_v4()),
+                city: "Recife".to_string(),
+                state: "PE".to_string(),
+                status: UnitStatus::Active,
+            })
+            .returning(Unit::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("unit");
+
+        let category = diesel::insert_into(backend::db::schema::categories::table)
+            .values(&NewCategory {
+                slug: format!("http-pr-cat-{}", Uuid::new_v4()),
+                name: "HTTP PR Category".to_string(),
+            })
+            .returning(backend::models::category::Category::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("category");
+
+        let product = diesel::insert_into(backend::db::schema::products::table)
+            .values(&NewProduct {
+                unit_id: unit.id,
+                category_id: category.id,
+                supplier_id: None,
+                name: PRODUCT_NAME.to_string(),
+                description: None,
+                unit_of_measure: UnitOfMeasure::Kg,
+                market_price_cents: 1000,
+                cost_price_cents: None,
+                discount_percent: 0,
+                barcode: None,
+                brand: None,
+                expires_on: None,
+                stock_quantity: 0,
+                min_stock_quantity: 0,
+                status: ProductStatus::Active,
+            })
+            .returning(Product::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("product");
+
+        let purchase_request = diesel::insert_into(backend::db::schema::purchase_requests::table)
+            .values(&NewPurchaseRequest {
+                created_by: actor,
+                status: PurchaseRequestStatus::Quoting,
+            })
+            .returning(PurchaseRequest::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("purchase request");
+
+        diesel::insert_into(backend::db::schema::purchase_request_items::table)
+            .values(&NewPurchaseRequestItem {
+                purchase_request_id: purchase_request.id,
+                product_id: product.id,
+                quantity: REQUESTED_QTY,
+            })
+            .execute(&mut *conn)
+            .await
+            .expect("purchase request item");
+
+        diesel::insert_into(backend::db::schema::profiles::table)
+            .values(NewProfile {
+                full_name: Some(REQUESTER_NAME.to_string()),
+                ..NewProfile::for_user(actor, 1)
+            })
+            .execute(&mut *conn)
+            .await
+            .expect("profile");
+
+        PurchaseRequestDetailFixture {
+            request_id: purchase_request.id,
+            unit_id: unit.id,
+            category_id: category.id,
+            product_id: product.id,
+            actor_id: actor,
+        }
+    }
+
+    pub async fn cleanup(db: &TestDb, fixture: &PurchaseRequestDetailFixture) {
+        let mut conn = db.pool().get().await.expect("db connection");
+        diesel::delete(backend::db::schema::purchase_request_items::table.filter(
+            backend::db::schema::purchase_request_items::purchase_request_id.eq(fixture.request_id),
+        ))
+        .execute(&mut *conn)
+        .await
+        .expect("delete request items");
+        diesel::delete(backend::db::schema::purchase_requests::table.find(fixture.request_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete request");
+        diesel::delete(backend::db::schema::products::table.find(fixture.product_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete product");
+        diesel::delete(backend::db::schema::categories::table.find(fixture.category_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete category");
+        diesel::delete(backend::db::schema::units::table.find(fixture.unit_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete unit");
+        diesel::delete(
+            backend::db::schema::profiles::table
+                .filter(backend::db::schema::profiles::user_id.eq(fixture.actor_id)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete profile");
+    }
+}
+
+#[actix_web::test]
+async fn purchase_request_detail_aggregates_requester_and_items() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let manager = subject_with_roles(&db, &["manager"]).await;
+    let fixture = purchase_request_detail_fixture::seed(&db, manager).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/admin/purchase-requests/{}/detail",
+            fixture.request_id
+        ))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, manager)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    let status = resp.status();
+    let bytes = actix_web::body::to_bytes(resp.into_body())
+        .await
+        .expect("body bytes");
+    purchase_request_detail_fixture::cleanup(&db, &fixture).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "manager reads purchase request detail by parent authority"
+    );
+
+    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(json["request"]["id"], fixture.request_id.to_string());
+    assert_eq!(json["request"]["status"], "Quoting");
+    assert_eq!(
+        json["requester_name"],
+        purchase_request_detail_fixture::REQUESTER_NAME
+    );
+    let items = json["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 1);
+    assert_eq!(
+        items[0]["product_name"],
+        purchase_request_detail_fixture::PRODUCT_NAME
+    );
+    assert_eq!(
+        items[0]["requested_quantity"],
+        purchase_request_detail_fixture::REQUESTED_QTY
+    );
+    assert_eq!(items[0]["unit_of_measure"], "Kg");
+}
+
+#[actix_web::test]
+async fn purchase_request_detail_requires_read_and_reports_missing() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let viewer = subject_with_roles(&db, &["viewer"]).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/admin/purchase-requests/{}/detail",
+            Uuid::new_v4()
+        ))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, viewer)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    let manager = subject_with_roles(&db, &["manager"]).await;
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/admin/purchase-requests/{}/detail",
+            Uuid::new_v4()
+        ))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, manager)),
         ))
         .to_request();
     let resp = test::call_service(&app, req).await;

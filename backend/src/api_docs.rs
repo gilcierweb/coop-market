@@ -117,6 +117,7 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::purchase_request_items_controller::create_purchase_request_item,
         crate::controllers::purchase_request_items_controller::list_purchase_request_items,
         crate::controllers::purchase_requests_controller::list_purchase_requests,
+        crate::controllers::purchase_requests_controller::detail_purchase_request,
         crate::controllers::purchase_requests_controller::find_purchase_request,
         crate::controllers::purchase_requests_controller::create_purchase_request,
         crate::controllers::push_devices_controller::list_push_devices_by_user,
@@ -216,6 +217,7 @@ use utoipa::{Modify, OpenApi};
             // supplier quote detail
             crate::services::supplier_quote_service::SupplierQuoteDetailResponse,
             crate::services::order_service::OrderDetailResponse,
+            crate::services::purchase_request_service::PurchaseRequestDetailResponse,
             crate::services::supplier_quote_service::SupplierQuoteDetailItem,
             // audit logs
             crate::models::audit_log::AuditLog,
