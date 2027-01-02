@@ -391,7 +391,14 @@
     },
     "members": {
       "title": "Members",
-      "description": "Cooperative member management."
+      "description": "Cooperative member management.",
+      "status": {
+        "pending": "Pending",
+        "active": "Active",
+        "delinquent": "Delinquent",
+        "suspended": "Suspended",
+        "terminated": "Terminated"
+      }
     },
     "notifications": {
       "title": "Notifications",
@@ -407,7 +414,51 @@
     },
     "orders": {
       "title": "Orders",
-      "description": "Member orders."
+      "description": "Member orders.",
+      "status": {
+        "open": "Open",
+        "confirmed": "Confirmed",
+        "pickedUp": "Picked up",
+        "cancelled": "Cancelled"
+      },
+      "paymentMethods": {
+        "upfront": "Upfront payment",
+        "mutualCredit": "Mutual credit",
+        "pix": "Pix"
+      },
+      "detail": {
+        "title": "Order details",
+        "section": "Order",
+        "memberSection": "Member",
+        "unitSection": "Unit",
+        "itemsSection": "Order items",
+        "totalLabel": "Order total",
+        "itemCountLabel": "Item count",
+        "emptyItems": "No items found for this order.",
+        "notFound": "Order not found.",
+        "labels": {
+          "status": "Status",
+          "paymentMethod": "Payment method",
+          "total": "Total",
+          "pickupCode": "Pickup code",
+          "createdAt": "Created at",
+          "updatedAt": "Updated at",
+          "member": "Member",
+          "membershipNumber": "Membership number",
+          "memberStatus": "Member status",
+          "joinedAt": "Joined at",
+          "unit": "Unit",
+          "city": "City",
+          "state": "State",
+          "unitStatus": "Unit status"
+        },
+        "itemColumns": {
+          "product": "Product",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "lineTotal": "Subtotal"
+        }
+      }
     },
     "payments": {
       "title": "Payments",

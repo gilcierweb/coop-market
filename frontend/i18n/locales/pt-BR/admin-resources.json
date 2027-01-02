@@ -346,7 +346,14 @@
     },
     "members": {
       "title": "Cooperados",
-      "description": "Gestao dos cooperados da cooperativa."
+      "description": "Gestao dos cooperados da cooperativa.",
+      "status": {
+        "pending": "Pendente",
+        "active": "Ativo",
+        "delinquent": "Inadimplente",
+        "suspended": "Suspenso",
+        "terminated": "Desligado"
+      }
     },
     "notifications": {
       "title": "Notificacoes",
@@ -362,7 +369,51 @@
     },
     "orders": {
       "title": "Pedidos",
-      "description": "Pedidos dos cooperados."
+      "description": "Pedidos dos cooperados.",
+      "status": {
+        "open": "Em aberto",
+        "confirmed": "Confirmado",
+        "pickedUp": "Retirado",
+        "cancelled": "Cancelado"
+      },
+      "paymentMethods": {
+        "upfront": "Pagamento antecipado",
+        "mutualCredit": "Crédito mútuo",
+        "pix": "Pix"
+      },
+      "detail": {
+        "title": "Detalhes do pedido",
+        "section": "Pedido",
+        "memberSection": "Cooperado",
+        "unitSection": "Unidade",
+        "itemsSection": "Itens do pedido",
+        "totalLabel": "Total do pedido",
+        "itemCountLabel": "Quantidade de itens",
+        "emptyItems": "Nenhum item encontrado para este pedido.",
+        "notFound": "Pedido não encontrado.",
+        "labels": {
+          "status": "Status",
+          "paymentMethod": "Forma de pagamento",
+          "total": "Total",
+          "pickupCode": "Código de retirada",
+          "createdAt": "Criado em",
+          "updatedAt": "Atualizado em",
+          "member": "Cooperado",
+          "membershipNumber": "Matrícula",
+          "memberStatus": "Status do cooperado",
+          "joinedAt": "Ingresso em",
+          "unit": "Unidade",
+          "city": "Cidade",
+          "state": "UF",
+          "unitStatus": "Status da unidade"
+        },
+        "itemColumns": {
+          "product": "Produto",
+          "quantity": "Quantidade",
+          "unitPrice": "Preço unitário",
+          "lineTotal": "Subtotal"
+        }
+      }
     },
     "payments": {
       "title": "Pagamentos",

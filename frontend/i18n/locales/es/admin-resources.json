@@ -346,7 +346,14 @@
     },
     "members": {
       "title": "Asociados",
-      "description": "Gestión de asociados de la cooperativa."
+      "description": "Gestión de asociados de la cooperativa.",
+      "status": {
+        "pending": "Pendiente",
+        "active": "Activo",
+        "delinquent": "Moroso",
+        "suspended": "Suspendido",
+        "terminated": "Desvinculado"
+      }
     },
     "notifications": {
       "title": "Notificaciones",
@@ -362,7 +369,51 @@
     },
     "orders": {
       "title": "Pedidos",
-      "description": "Pedidos de los asociados."
+      "description": "Pedidos de los asociados.",
+      "status": {
+        "open": "Abierto",
+        "confirmed": "Confirmado",
+        "pickedUp": "Retirado",
+        "cancelled": "Cancelado"
+      },
+      "paymentMethods": {
+        "upfront": "Pago anticipado",
+        "mutualCredit": "Crédito mutuo",
+        "pix": "Pix"
+      },
+      "detail": {
+        "title": "Detalles del pedido",
+        "section": "Pedido",
+        "memberSection": "Asociado",
+        "unitSection": "Unidad",
+        "itemsSection": "Ítems del pedido",
+        "totalLabel": "Total del pedido",
+        "itemCountLabel": "Cantidad de ítems",
+        "emptyItems": "No se encontraron ítems para este pedido.",
+        "notFound": "Pedido no encontrado.",
+        "labels": {
+          "status": "Estado",
+          "paymentMethod": "Forma de pago",
+          "total": "Total",
+          "pickupCode": "Código de retiro",
+          "createdAt": "Creado en",
+          "updatedAt": "Actualizado en",
+          "member": "Asociado",
+          "membershipNumber": "Matrícula",
+          "memberStatus": "Estado del asociado",
+          "joinedAt": "Ingreso en",
+          "unit": "Unidad",
+          "city": "Ciudad",
+          "state": "UF",
+          "unitStatus": "Estado de la unidad"
+        },
+        "itemColumns": {
+          "product": "Producto",
+          "quantity": "Cantidad",
+          "unitPrice": "Precio unitario",
+          "lineTotal": "Subtotal"
+        }
+      }
     },
     "payments": {
       "title": "Pagos",
