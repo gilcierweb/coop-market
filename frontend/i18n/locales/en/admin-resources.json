@@ -390,11 +390,16 @@
     "products": {
       "title": "Products",
       "description": "Cooperative product catalog.",
+      "lowStockBadge": "Low stock",
+      "messages": {
+        "updateSuccess": "Product updated successfully."
+      },
       "form": {
         "placeholder": "Select...",
         "memberPrice": "Member price: {price}",
         "actions": {
           "submit": "Create product",
+          "submitEdit": "Save changes",
           "saving": "@:common.actions.saving"
         },
         "fields": {
@@ -492,7 +497,41 @@
     },
     "stockMovements": {
       "title": "Stock Movements",
-      "description": "Append-only stock movements."
+      "description": "Append-only stock movements.",
+      "form": {
+        "placeholder": "Select...",
+        "actions": {
+          "submit": "Record movement",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "productId": {
+            "label": "Product"
+          },
+          "movementType": {
+            "label": "Movement type",
+            "options": {
+              "PurchaseReceipt": "Supplier receipt",
+              "AdjustmentIn": "Stock adjustment in",
+              "AdjustmentOut": "Stock adjustment out"
+            }
+          },
+          "quantity": {
+            "label": "Quantity"
+          },
+          "referenceNote": {
+            "label": "Reference note"
+          }
+        },
+        "validation": {
+          "product_required": "Product is required.",
+          "movement_type_required": "Movement type is required.",
+          "movement_type_invalid": "Choose a manual movement type.",
+          "quantity_required": "Quantity is required.",
+          "quantity_positive": "Quantity must be a whole number of at least 1.",
+          "note_max": "Reference note must be at most 500 characters."
+        }
+      }
     },
     "supplierQuoteItems": {
       "title": "Supplier Quote Items",

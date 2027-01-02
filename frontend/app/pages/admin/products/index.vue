@@ -53,6 +53,7 @@ defineOptions({ name: 'AdminProductsIndexPage' })
 import { h, resolveComponent } from 'vue'
 import type { DataTableColumn } from '~/types/data-table'
 import { formatCentsBRL } from '~/utils/format-money'
+import { isBelowMinimum } from '~/utils/product-stock'
 
 definePageMeta({ layout: 'admin', keepalive: true })
 
@@ -174,7 +175,22 @@ const columns = computed<DataTableColumn<Row>[]>(() => [
     accessorKey: 'stock_quantity',
     header: () => t('admin.common.columns.stock'),
     enableSorting: false,
-    cell: (info) => info.getValue() ?? t('admin.common.emptyValue'),
+    cell: (info) => {
+      const row = info.row.original as Row
+      const stock = Number(row.stock_quantity ?? 0)
+      const minimum = Number(row.min_stock_quantity ?? 0)
+      const low = isBelowMinimum(stock, minimum)
+      return h('div', { class: 'flex flex-col items-end gap-1' }, [
+        h('span', { class: 'tabular-nums' }, String(info.getValue() ?? t('admin.common.emptyValue'))),
+        low
+          ? h(
+              'span',
+              { class: 'badge badge-error badge-xs' },
+              () => t('admin.products.lowStockBadge'),
+            )
+          : null,
+      ])
+    },
     meta: { align: 'right' },
   },
   {
@@ -187,6 +203,7 @@ const columns = computed<DataTableColumn<Row>[]>(() => [
       const NuxtLink = resolveComponent('NuxtLink')
       if (!rowId) return null
       return h('div', { class: 'flex justify-end gap-1.5' }, [
+        h(NuxtLink, { to: localePath(`/admin/products/${rowId}/edit`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.edit') }, () => h('span', { class: 'icon-[tabler--pencil] size-4.5' })),
         h(NuxtLink, { to: localePath(`/admin/products/${rowId}`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.details') }, () => h('span', { class: 'icon-[tabler--eye] size-4.5' })),
       ])
     },

@@ -18,6 +18,15 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
+          <NuxtLink
+            v-if="config?.canEdit"
+            :to="localePath(`/admin/products/${item?.id}/edit`)"
+            class="btn btn-primary"
+            :prefetch="false"
+          >
+            <span class="icon-[tabler--pencil] size-4.5"></span>
+            {{ $t('admin.common.edit') }}
+          </NuxtLink>
           <NuxtLink :to="localePath('/admin/products')" class="btn btn-ghost" :prefetch="false">
             <span class="icon-[tabler--arrow-left] size-4.5"></span>
             {{ $t('admin.common.back') }}

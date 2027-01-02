@@ -302,7 +302,7 @@ export const ADMIN_RESOURCES: AdminResourceConfig[] = [
     endpoint: '/admin/products',
     titleKey: 'name',
     canCreate: true,
-    canEdit: false,
+    canEdit: true,
     canDelete: false,
     canShow: true,
     fields: [
@@ -691,12 +691,9 @@ export const ADMIN_RESOURCES: AdminResourceConfig[] = [
     canShow: false,
     fields: [
       lookupField('product_id', 'Produto', 'products', { required: true }),
-      { key: 'movement_type', label: 'Tipo', required: true, type: 'text', defaultValue: 'Entry' },
+      { key: 'movement_type', label: 'Tipo', required: true, type: 'text' },
       { key: 'quantity', label: 'Quantidade', required: true, type: 'number' },
-      lookupField('order_id', 'Pedido', 'orders'),
-      lookupField('purchase_request_id', 'Requisição de compra', 'purchase_requests'),
       { key: 'reference_note', label: 'Observação', type: 'textarea' },
-      lookupField('created_by', 'Criado por', 'users', { required: true }),
     ],
     columns: [
       { key: 'product_id', label: 'Produto', lookupEntity: 'products' },

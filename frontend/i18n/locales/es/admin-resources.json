@@ -345,11 +345,16 @@
     "products": {
       "title": "Productos",
       "description": "Catálogo de productos de la cooperativa.",
+      "lowStockBadge": "Stock bajo",
+      "messages": {
+        "updateSuccess": "Producto actualizado con éxito."
+      },
       "form": {
         "placeholder": "Seleccione...",
         "memberPrice": "Precio del socio: {price}",
         "actions": {
           "submit": "Crear producto",
+          "submitEdit": "Guardar cambios",
           "saving": "@:common.actions.saving"
         },
         "fields": {
@@ -447,7 +452,41 @@
     },
     "stockMovements": {
       "title": "Movimientos de stock",
-      "description": "Movimientos de solo adición del stock."
+      "description": "Movimientos de solo adición del stock.",
+      "form": {
+        "placeholder": "Seleccione...",
+        "actions": {
+          "submit": "Registrar movimiento",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "productId": {
+            "label": "Producto"
+          },
+          "movementType": {
+            "label": "Tipo de movimiento",
+            "options": {
+              "PurchaseReceipt": "Recibo de proveedor",
+              "AdjustmentIn": "Ajuste de entrada",
+              "AdjustmentOut": "Ajuste de salida"
+            }
+          },
+          "quantity": {
+            "label": "Cantidad"
+          },
+          "referenceNote": {
+            "label": "Nota de referencia"
+          }
+        },
+        "validation": {
+          "product_required": "El producto es obligatorio.",
+          "movement_type_required": "El tipo de movimiento es obligatorio.",
+          "movement_type_invalid": "Elija un tipo de movimiento manual.",
+          "quantity_required": "La cantidad es obligatoria.",
+          "quantity_positive": "La cantidad debe ser un número entero de al menos 1.",
+          "note_max": "La nota de referencia debe tener como máximo 500 caracteres."
+        }
+      }
     },
     "supplierQuoteItems": {
       "title": "Ítems de cotización",

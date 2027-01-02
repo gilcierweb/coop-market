@@ -6,10 +6,13 @@ import {
   DISCOUNT_MIN_PERCENT,
   buildProductFormSchema,
   buildProductPayload,
+  buildProductUpdatePayload,
   computeMemberPriceCents,
   productFormInitialValues,
+  productToFormValues,
 } from '../../../app/utils/product-form'
 import type { ProductFormValues } from '../../../app/utils/product-form'
+import type { Product } from '../../../app/types/domain'
 
 // A translate function that answers the key itself, so an assertion reads the
 // key the production code chose instead of a translated string.
@@ -220,6 +223,87 @@ describe('buildProductPayload', () => {
     for (const key of ['supplier_id', 'description', 'barcode', 'brand', 'expires_on', 'cost_price_cents']) {
       expect(key in payload, key).toBe(false)
     }
+  })
+})
+
+describe('buildProductUpdatePayload', () => {
+  it('matches the create payload without the stock balance', () => {
+    const update = buildProductUpdatePayload(validValues())
+    expect('stock_quantity' in update).toBe(false)
+    expect(update).toEqual({
+      unit_id: '11111111-1111-1111-1111-111111111111',
+      category_id: '22222222-2222-2222-2222-222222222222',
+      name: 'Arroz',
+      unit_of_measure: 'Kg',
+      market_price_cents: 1000,
+      discount_percent: 20,
+      min_stock_quantity: 0,
+      status: 'Active',
+    })
+  })
+})
+
+describe('productToFormValues', () => {
+  it('turns a persisted product into all-string form inputs', () => {
+    const product: Product = {
+      id: 'p1',
+      unit_id: 'u1',
+      category_id: 'c1',
+      supplier_id: null,
+      name: 'Arroz',
+      description: null,
+      unit_of_measure: 'Kg',
+      market_price_cents: 1000,
+      cost_price_cents: null,
+      discount_percent: 20,
+      barcode: null,
+      brand: null,
+      expires_on: null,
+      stock_quantity: 7,
+      min_stock_quantity: 3,
+      status: 'Active',
+      created_at: '2027-01-01T00:00:00Z',
+      updated_at: '2027-01-02T00:00:00Z',
+    }
+
+    const values = productToFormValues(product)
+    expect(values.market_price_cents).toBe('1000')
+    expect(values.discount_percent).toBe('20')
+    expect(values.stock_quantity).toBe('7')
+    expect(values.min_stock_quantity).toBe('3')
+    expect(values.supplier_id).toBe('')
+    expect(values.cost_price_cents).toBe('')
+    expect(values.expires_on).toBe('')
+    expect(values.description).toBe('')
+  })
+
+  it('keeps nullable values as strings when present', () => {
+    const product = {
+      id: 'p1',
+      unit_id: 'u1',
+      category_id: 'c1',
+      supplier_id: 's1',
+      name: 'Feijão',
+      description: 'tipo 1',
+      unit_of_measure: 'Kg' as const,
+      market_price_cents: 800,
+      cost_price_cents: 600,
+      discount_percent: 10,
+      barcode: '7891234567890',
+      brand: 'Coop',
+      expires_on: '2027-12-31',
+      stock_quantity: 1,
+      min_stock_quantity: 1,
+      status: 'Active' as const,
+      created_at: '2027-01-01T00:00:00Z',
+      updated_at: '2027-01-02T00:00:00Z',
+    }
+
+    const values = productToFormValues(product)
+    expect(values.supplier_id).toBe('s1')
+    expect(values.cost_price_cents).toBe('600')
+    expect(values.expires_on).toBe('2027-12-31')
+    expect(values.barcode).toBe('7891234567890')
   })
 })
 

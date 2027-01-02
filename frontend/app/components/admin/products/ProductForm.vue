@@ -215,7 +215,9 @@
         </p>
       </div>
 
-      <div>
+      <!-- Initial balance only exists at creation; afterwards stock moves
+           through stock movements, so the edit form never rewrites it. -->
+      <div v-if="mode === 'create'">
         <label class="label-text font-semibold" for="productStockQuantity">
           {{ $t('admin.products.form.fields.stockQuantity.label') }}
         </label>
@@ -272,7 +274,9 @@
         {{
           saving
             ? $t('admin.products.form.actions.saving')
-            : $t('admin.products.form.actions.submit')
+            : mode === 'edit'
+              ? $t('admin.products.form.actions.submitEdit')
+              : $t('admin.products.form.actions.submit')
         }}
       </button>
     </div>
@@ -289,13 +293,24 @@ import {
   UNIT_OF_MEASURE_VALUES,
   buildProductFormSchema,
   buildProductPayload,
+  buildProductUpdatePayload,
   computeMemberPriceCents,
   productFormInitialValues,
 } from '~/utils/product-form'
+import type { ProductFormValues } from '~/utils/product-form'
 
-const props = defineProps<{
-  saving?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    saving?: boolean
+    mode?: 'create' | 'edit'
+    initialValues?: ProductFormValues
+  }>(),
+  {
+    saving: false,
+    mode: 'create',
+    initialValues: undefined,
+  },
+)
 
 const emit = defineEmits<{
   submit: [values: Record<string, unknown>]
@@ -320,7 +335,7 @@ const schema = computed(() => toTypedSchema(buildProductFormSchema(t)))
 
 const { handleSubmit, errors, defineField } = useForm({
   validationSchema: schema,
-  initialValues: productFormInitialValues(),
+  initialValues: props.initialValues ?? productFormInitialValues(),
 })
 
 const [unitId] = defineField('unit_id')
@@ -346,6 +361,11 @@ const memberPriceCents = computed(() =>
 )
 
 const submit = handleSubmit((values) => {
-  emit('submit', buildProductPayload(values))
+  emit(
+    'submit',
+    props.mode === 'edit'
+      ? buildProductUpdatePayload(values)
+      : buildProductPayload(values),
+  )
 })
 </script>

@@ -345,11 +345,16 @@
     "products": {
       "title": "Produtos",
       "description": "Catalogo de produtos da cooperativa.",
+      "lowStockBadge": "Estoque baixo",
+      "messages": {
+        "updateSuccess": "Produto atualizado com sucesso."
+      },
       "form": {
         "placeholder": "Selecione...",
         "memberPrice": "Preço do cooperado: {price}",
         "actions": {
           "submit": "Criar produto",
+          "submitEdit": "Salvar alterações",
           "saving": "@:common.actions.saving"
         },
         "fields": {
@@ -447,7 +452,41 @@
     },
     "stockMovements": {
       "title": "Movimentacoes de estoque",
-      "description": "Movimentacoes append-only do estoque."
+      "description": "Movimentacoes append-only do estoque.",
+      "form": {
+        "placeholder": "Selecione...",
+        "actions": {
+          "submit": "Registrar movimentação",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "productId": {
+            "label": "Produto"
+          },
+          "movementType": {
+            "label": "Tipo de movimentação",
+            "options": {
+              "PurchaseReceipt": "Recebimento de compra",
+              "AdjustmentIn": "Ajuste de entrada",
+              "AdjustmentOut": "Ajuste de saída"
+            }
+          },
+          "quantity": {
+            "label": "Quantidade"
+          },
+          "referenceNote": {
+            "label": "Observação de referência"
+          }
+        },
+        "validation": {
+          "product_required": "O produto é obrigatório.",
+          "movement_type_required": "O tipo de movimentação é obrigatório.",
+          "movement_type_invalid": "Escolha um tipo de movimentação manual.",
+          "quantity_required": "A quantidade é obrigatória.",
+          "quantity_positive": "A quantidade deve ser um número inteiro de pelo menos 1.",
+          "note_max": "A observação deve ter no máximo 500 caracteres."
+        }
+      }
     },
     "supplierQuoteItems": {
       "title": "Itens da cotacao",
