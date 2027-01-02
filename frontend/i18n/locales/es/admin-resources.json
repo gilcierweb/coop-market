@@ -279,6 +279,12 @@
       "chartAuditActions": "Acciones de auditoría por tipo",
       "chartAuditActivity": "Actividad de auditoría en el tiempo",
       "chartAuditActivityCumulative": "Volumen acumulado de auditoría en el tiempo",
+      "chartOrdersPerDay": "Pedidos por día",
+      "chartRevenuePerDay": "Ingresos por día",
+      "chartOrdersByStatus": "Pedidos por estado",
+      "chartMembersByStatus": "Socios por estado",
+      "ordersCount": "Pedidos",
+      "revenueAmount": "Ingresos",
       "auditLogCount": "Logs de auditoría"
     },
     "footer": {

@@ -36,6 +36,40 @@
       </NuxtLink>
     </div>
 
+    <div class="grid gap-6 xl:grid-cols-3">
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-sm">
+        <h2 class="text-base font-semibold">{{ $t('portal.dashboard.chartOrdersPerMonth') }}</h2>
+        <BarChart
+          :data="ordersPerMonthData"
+          :categories="ordersPerMonthCategories"
+          :y-axis="['total']"
+          x-axis="month"
+          :height="260"
+        />
+      </div>
+
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-sm">
+        <h2 class="text-base font-semibold">{{ $t('portal.dashboard.chartOrdersByStatus') }}</h2>
+        <DonutChart
+          :data="ordersByStatusDonut.data"
+          :categories="ordersByStatusDonut.categories"
+          name-key="label"
+          value-key="value"
+          :height="260"
+        />
+      </div>
+
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-sm">
+        <h2 class="text-base font-semibold">{{ $t('portal.dashboard.chartBalanceHistory') }}</h2>
+        <AreaChart
+          :data="balanceHistoryChartData"
+          :categories="balanceHistoryCategories"
+          x-axis="date"
+          :height="260"
+        />
+      </div>
+    </div>
+
     <div class="rounded-box border border-base-content/10 bg-base-100 shadow-sm">
       <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-5 py-4">
         <h2 class="text-base font-semibold">{{ $t('portal.dashboard.recentOrders') }}</h2>
@@ -119,7 +153,8 @@
 <script setup lang="ts">
 import { useApiFetch } from '~/composables/useApi'
 import { useFormatters } from '~/composables/useFormatters'
-import type { Order } from '~/types/domain'
+import type { CreditBalancePoint, Order, PortalOrdersAnalytics } from '~/types/domain'
+import { buildStatusDonut } from '~/utils/dashboard-charts'
 import { isMembershipRequiredError } from '~/utils/portal-error'
 import {
   orderStatusBadgeClass,
@@ -142,6 +177,37 @@ const {
 
 const recentOrders = computed<Order[]>(() => (ordersData.value ?? []).slice(0, 5))
 const ordersForbidden = computed(() => isMembershipRequiredError(ordersError.value))
+
+const { data: ordersAnalyticsData } = useApiFetch<PortalOrdersAnalytics | null>(
+  '/portal/orders/analytics',
+  { default: () => null },
+)
+const { data: balanceHistoryData } = useApiFetch<CreditBalancePoint[]>(
+  '/portal/credit/balance-history',
+  { default: () => [] },
+)
+
+const ordersPerMonthData = computed(() =>
+  (ordersAnalyticsData.value?.orders_per_month ?? []).map((point) => ({
+    month: formatDateMedium(point.month),
+    total: point.total_cents / 100,
+  })),
+)
+const ordersPerMonthCategories = computed(() => ({
+  total: { name: t('portal.dashboard.monthlyTotal') },
+}))
+const ordersByStatusDonut = computed(() =>
+  buildStatusDonut(ordersAnalyticsData.value?.orders_by_status ?? [], orderStatusLabelKey, t),
+)
+const balanceHistoryChartData = computed(() =>
+  (balanceHistoryData.value ?? []).map((point) => ({
+    date: formatDateMedium(point.date),
+    balance: point.balance_cents / 100,
+  })),
+)
+const balanceHistoryCategories = computed(() => ({
+  balance: { name: t('portal.dashboard.balanceAmount') },
+}))
 
 const actions = computed(() => [
   {

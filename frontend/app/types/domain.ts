@@ -357,6 +357,32 @@ export interface PortalSurplusEstimate {
   unit_total_volume_cents: number
 }
 
+// Admin orders analytics for the dashboard charts: zero-filled per-day
+// windows plus the all-time status distribution.
+export interface AdminOrdersAnalytics {
+  window_days: number
+  orders_per_day: { date: string; count: number }[]
+  revenue_per_day: { date: string; revenue_cents: number }[]
+  orders_by_status: { status: string; count: number }[]
+}
+
+export interface AdminMemberStatusCount {
+  status: string
+  count: number
+}
+
+// Member-scoped orders analytics for the portal dashboard.
+export interface PortalOrdersAnalytics {
+  window_months: number
+  orders_per_month: { month: string; total_cents: number; count: number }[]
+  orders_by_status: { status: string; count: number }[]
+}
+
+export interface CreditBalancePoint {
+  date: string
+  balance_cents: number
+}
+
 // Ledger entry types of the portal statement, serialized by the backend as
 // their Rust variant names (the smallint_enum shape). Named apart from the
 // admin FinancialEntryType, which models a different surface.

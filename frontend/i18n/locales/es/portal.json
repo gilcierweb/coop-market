@@ -173,6 +173,11 @@
       "viewAll": "Ver todos",
       "noOrdersTitle": "Aún no hay pedidos",
       "noOrdersDescription": "Tus pedidos más recientes aparecerán aquí después de tu primera compra.",
+      "chartOrdersPerMonth": "Mis pedidos por mes",
+      "chartOrdersByStatus": "Mis pedidos por estado",
+      "chartBalanceHistory": "Evolución de mi crédito",
+      "monthlyTotal": "Total mensual",
+      "balanceAmount": "Saldo",
       "actions": {
         "catalogTitle": "Catálogo",
         "catalogDescription": "Explora los productos de la cooperativa a precio de socio.",

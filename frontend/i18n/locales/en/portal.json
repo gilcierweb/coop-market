@@ -173,6 +173,11 @@
       "viewAll": "View all",
       "noOrdersTitle": "No orders yet",
       "noOrdersDescription": "Your latest orders will appear here after your first purchase.",
+      "chartOrdersPerMonth": "My orders per month",
+      "chartOrdersByStatus": "My orders by status",
+      "chartBalanceHistory": "Credit balance evolution",
+      "monthlyTotal": "Monthly total",
+      "balanceAmount": "Balance",
       "actions": {
         "catalogTitle": "Catalog",
         "catalogDescription": "Browse cooperative products at member prices.",

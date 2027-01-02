@@ -98,6 +98,63 @@
       />
     </div>
 
+    <div class="grid gap-6 xl:grid-cols-2">
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-md shadow-base-content/5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-base-content">{{ $t('admin.dashboard.chartOrdersPerDay') }}</h2>
+        </div>
+        <BarChart
+          :data="ordersPerDayData"
+          :categories="ordersPerDayCategories"
+          :y-axis="['count']"
+          x-axis="date"
+          :x-formatter="formatChartDate"
+          :height="260"
+        />
+      </div>
+
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-md shadow-base-content/5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-base-content">{{ $t('admin.dashboard.chartRevenuePerDay') }}</h2>
+        </div>
+        <AreaChart
+          :data="revenuePerDayData"
+          :categories="revenuePerDayCategories"
+          x-axis="date"
+          :x-formatter="formatChartDate"
+          :height="260"
+        />
+      </div>
+    </div>
+
+    <div class="grid gap-6 xl:grid-cols-2">
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-md shadow-base-content/5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-base-content">{{ $t('admin.dashboard.chartOrdersByStatus') }}</h2>
+        </div>
+        <DonutChart
+          :data="ordersByStatusDonut.data"
+          :categories="ordersByStatusDonut.categories"
+          name-key="label"
+          value-key="value"
+          :height="260"
+        />
+      </div>
+
+      <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-md shadow-base-content/5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-base-content">{{ $t('admin.dashboard.chartMembersByStatus') }}</h2>
+        </div>
+        <DonutChart
+          :data="membersByStatusDonut.data"
+          :categories="membersByStatusDonut.categories"
+          name-key="label"
+          value-key="value"
+          :height="260"
+        />
+      </div>
+    </div>
+
     <div class="grid gap-6 xl:grid-cols-3">
       <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-md shadow-base-content/5 xl:col-span-2">
         <div class="mb-4 flex items-center justify-between gap-3">
@@ -193,5 +250,11 @@ const {
   recentActivity,
   formatChartDate,
   refreshDashboard,
+  ordersPerDayData,
+  revenuePerDayData,
+  ordersPerDayCategories,
+  revenuePerDayCategories,
+  ordersByStatusDonut,
+  membersByStatusDonut,
 } = await useAdminDashboard()
 </script>

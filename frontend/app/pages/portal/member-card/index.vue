@@ -59,7 +59,7 @@
               {{ $t('portal.memberCard.statusLabel') }}
             </p>
             <span class="badge badge-sm mt-1" :class="statusBadgeClass(card.status)">
-              {{ $t(statusLabelKey(card.status)) }}
+              {{ $t(memberStatusLabelKey(card.status)) }}
             </span>
           </div>
           <div>
@@ -89,6 +89,7 @@
 import { useApiFetch } from '~/composables/useApi'
 import { useFormatters } from '~/composables/useFormatters'
 import type { MemberStatus, PortalMemberCard } from '~/types/domain'
+import { memberStatusLabelKey } from '~/utils/portal-member-card'
 
 defineOptions({ name: 'PortalMemberCardIndexPage' })
 definePageMeta({ layout: 'portal' })
@@ -98,18 +99,6 @@ const { formatDateMedium } = useFormatters()
 const { data, pending, error, refresh } = useApiFetch<PortalMemberCard>('/portal/member-card')
 
 const card = computed(() => data.value)
-
-const MEMBER_STATUS_LABEL_KEYS: Record<MemberStatus, string> = {
-  Pending: 'portal.memberCard.status.Pending',
-  Active: 'portal.memberCard.status.Active',
-  Delinquent: 'portal.memberCard.status.Delinquent',
-  Suspended: 'portal.memberCard.status.Suspended',
-  Terminated: 'portal.memberCard.status.Terminated',
-}
-
-function statusLabelKey(status: MemberStatus): string {
-  return MEMBER_STATUS_LABEL_KEYS[status] ?? 'portal.memberCard.status.Unknown'
-}
 
 const MEMBER_STATUS_BADGE_CLASSES: Record<MemberStatus, string> = {
   Pending: 'badge-warning badge-soft',

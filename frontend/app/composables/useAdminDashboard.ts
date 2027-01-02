@@ -5,7 +5,11 @@ import {
   normalizeResourceResponse,
   toAuditDashboardPayload,
 } from '~/utils/admin-resources'
+import { buildStatusDonut } from '~/utils/dashboard-charts'
 import { formatUtcDateShort } from '~/utils/format-date'
+import { memberStatusLabelKey } from '~/utils/portal-member-card'
+import { orderStatusLabelKey } from '~/utils/portal-order'
+import type { AdminMemberStatusCount, AdminOrdersAnalytics } from '~/types/domain'
 
 type AuditLogItem = Record<string, any>
 
@@ -81,14 +85,77 @@ export async function useAdminDashboard() {
     query: { per_page: 100 },
     transform: toAuditDashboardPayload,
   })
-  await Promise.all([usersFetch, rolesFetch, auditLogsFetch])
+  const ordersAnalyticsFetch = useApiFetch<AdminOrdersAnalytics | null>(
+    '/admin/orders/analytics',
+    {
+      key: 'admin-dashboard-orders-analytics',
+      server: true,
+      default: () => null,
+      query: { window_days: 30 },
+    },
+  )
+  const membersAnalyticsFetch = useApiFetch<AdminMemberStatusCount[]>(
+    '/admin/members/analytics',
+    {
+      key: 'admin-dashboard-members-analytics',
+      server: true,
+      default: () => [],
+    },
+  )
+  await Promise.all([
+    usersFetch,
+    rolesFetch,
+    auditLogsFetch,
+    ordersAnalyticsFetch,
+    membersAnalyticsFetch,
+  ])
 
   const users = computed<any[]>(() => normalizeResourceResponse(usersFetch.data.value))
   const roles = computed<any[]>(() => normalizeResourceResponse(rolesFetch.data.value))
   const auditLogs = computed<AuditLogItem[]>(() => normalizeResourceResponse(auditLogsFetch.data.value))
 
   const pendingAny = computed(() =>
-    usersFetch.pending.value || rolesFetch.pending.value || auditLogsFetch.pending.value,
+    usersFetch.pending.value
+    || rolesFetch.pending.value
+    || auditLogsFetch.pending.value
+    || ordersAnalyticsFetch.pending.value
+    || membersAnalyticsFetch.pending.value,
+  )
+
+  const ordersAnalytics = computed<AdminOrdersAnalytics | null>(
+    () => ordersAnalyticsFetch.data.value ?? null,
+  )
+  const memberStatusCounts = computed<AdminMemberStatusCount[]>(
+    () => membersAnalyticsFetch.data.value ?? [],
+  )
+
+  const ordersPerDayData = computed(() =>
+    (ordersAnalytics.value?.orders_per_day ?? []).map((point) => ({
+      date: point.date,
+      count: point.count,
+    })),
+  )
+
+  // Cents become the chart's display unit so the axis reads as currency.
+  const revenuePerDayData = computed(() =>
+    (ordersAnalytics.value?.revenue_per_day ?? []).map((point) => ({
+      date: point.date,
+      revenue: point.revenue_cents / 100,
+    })),
+  )
+
+  const ordersPerDayCategories = computed(() =>
+    singleSeriesCategory('count', t('admin.dashboard.ordersCount')),
+  )
+  const revenuePerDayCategories = computed(() =>
+    singleSeriesCategory('revenue', t('admin.dashboard.revenueAmount')),
+  )
+
+  const ordersByStatusDonut = computed(() =>
+    buildStatusDonut(ordersAnalytics.value?.orders_by_status ?? [], orderStatusLabelKey, t),
+  )
+  const membersByStatusDonut = computed(() =>
+    buildStatusDonut(memberStatusCounts.value, memberStatusLabelKey, t),
   )
 
   const stats = computed(() => ({
@@ -167,6 +234,8 @@ export async function useAdminDashboard() {
       usersFetch.refresh(),
       rolesFetch.refresh(),
       auditLogsFetch.refresh(),
+      ordersAnalyticsFetch.refresh(),
+      membersAnalyticsFetch.refresh(),
     ])
   }
 
@@ -186,6 +255,12 @@ export async function useAdminDashboard() {
     recentActivity,
     formatChartDate,
     refreshDashboard,
+    ordersPerDayData,
+    revenuePerDayData,
+    ordersPerDayCategories,
+    revenuePerDayCategories,
+    ordersByStatusDonut,
+    membersByStatusDonut,
   }
 }
 
