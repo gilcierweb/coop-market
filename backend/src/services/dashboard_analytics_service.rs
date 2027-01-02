@@ -229,6 +229,13 @@ impl DashboardAnalyticsService {
         member_id: Uuid,
         window_months: i64,
     ) -> AppResult<PortalOrdersAnalytics> {
+        if window_months < 1 {
+            return Ok(PortalOrdersAnalytics {
+                window_months,
+                orders_per_month: Vec::new(),
+                orders_by_status: Vec::new(),
+            });
+        }
         let months = month_window(window_months);
         let window_start = month_first_day(months[0].0, months[0].1)?;
 
@@ -320,6 +327,9 @@ impl DashboardAnalyticsService {
         member_id: Uuid,
         window_months: i64,
     ) -> AppResult<Vec<CreditBalancePoint>> {
+        if window_months < 1 {
+            return Ok(Vec::new());
+        }
         let months = month_window(window_months);
         let window_start = month_first_day(months[0].0, months[0].1)?;
 

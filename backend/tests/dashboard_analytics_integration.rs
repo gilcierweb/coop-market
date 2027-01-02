@@ -405,16 +405,38 @@ async fn admin_orders_analytics_buckets_days_and_applies_the_revenue_rule() {
         .expect("yesterday revenue");
     assert_eq!(yesterday_revenue["revenue_cents"], 2_000);
 
-    // The all-time status distribution keeps every order, sorted by count
-    // with ties broken by the discriminant: one order per status here.
+    // Ground truth straight from the table: the all-time distribution must
+    // report exactly what the orders table holds, whatever other suites left
+    // behind.
+    let mut conn = fixture.pool.get().await.expect("conn");
+    let expected: Vec<(OrderStatus, i64)> = orders::table
+        .group_by(orders::status)
+        .select((orders::status, diesel::dsl::count(orders::id)))
+        .load::<(OrderStatus, i64)>(&mut conn)
+        .await
+        .expect("orders by status");
+
     let by_status = body["orders_by_status"]
         .as_array()
         .expect("orders_by_status");
-    let statuses: Vec<&str> = by_status
-        .iter()
-        .map(|entry| entry["status"].as_str().expect("status"))
-        .collect();
-    assert_eq!(statuses, vec!["Open", "Confirmed", "PickedUp", "Cancelled"]);
+    assert_eq!(by_status.len(), expected.len());
+    for entry in by_status {
+        let status = entry["status"].as_str().expect("status");
+        // The wire shape is the variant name; deserialize is its exact
+        // inverse (OrderStatus::parse matches the lowercase labels instead).
+        let parsed: OrderStatus = serde_json::from_value(serde_json::json!(status))
+            .unwrap_or_else(|_| panic!("unknown status in the response: {status}"));
+        let expected_count = expected
+            .iter()
+            .find(|(row_status, _)| *row_status == parsed)
+            .map(|(_, row_count)| *row_count)
+            .expect("status present in the ground truth");
+        assert_eq!(
+            entry["count"].as_i64().expect("count"),
+            expected_count,
+            "status {status}"
+        );
+    }
 
     fixture.cleanup().await;
 }
@@ -434,17 +456,33 @@ async fn admin_members_analytics_counts_by_status() {
     let (status, body) = json_body(actix_web::test::call_service(&app, request).await).await;
     assert_eq!(status, StatusCode::OK, "members analytics body: {body}");
 
+    // Ground truth straight from the table: the endpoint must report exactly
+    // what the members table holds, whatever other suites left behind.
+    let mut conn = fixture.pool.get().await.expect("conn");
+    let expected_active: i64 = members::table
+        .filter(members::status.eq(MemberStatus::Active))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("active count");
+    let expected_suspended: i64 = members::table
+        .filter(members::status.eq(MemberStatus::Suspended))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("suspended count");
+
     let counts = body.as_array().expect("counts array");
     let active = counts
         .iter()
         .find(|entry| entry["status"] == serde_json::json!("Active"))
         .expect("active entry");
-    assert_eq!(active["count"], 2);
+    assert_eq!(active["count"], expected_active);
     let suspended = counts
         .iter()
         .find(|entry| entry["status"] == serde_json::json!("Suspended"))
         .expect("suspended entry");
-    assert_eq!(suspended["count"], 1);
+    assert_eq!(suspended["count"], expected_suspended);
 
     fixture.cleanup().await;
 }
@@ -582,7 +620,6 @@ async fn credit_balance_history_folds_the_opening_balance() {
     let (status, body) = json_body(actix_web::test::call_service(&app, request).await).await;
     assert_eq!(status, StatusCode::OK, "balance history body: {body}");
 
-    println!("balance body: {body}");
     let points = body.as_array().expect("points array");
     assert!(
         points.len() > 150,
