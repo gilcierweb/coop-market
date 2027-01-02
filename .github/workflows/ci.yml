@@ -61,6 +61,10 @@ jobs:
           # Failed or flaky test runs still persist the compiled artifacts, so
           # the next run does not pay the cold dependency compile again.
           save-always: true
+          # Per-job key: lint, build and unit share the generated rust-cache
+          # key otherwise, and the first job to finish would own the entry
+          # while the other jobs' artifacts go unpersisted.
+          key: lint
 
       - name: Setup shared sccache
         uses: ./.github/actions/setup-sccache
@@ -70,6 +74,16 @@ jobs:
 
       - name: Run cargo clippy
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Save shared sccache
+        # Explicit save after the compilations: the per-commit restore key
+        # never exists at restore time, so this step is what grows the shared
+        # entry. always() persists the partial compilations of failed runs.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}-${{ github.job }}
 
   # Build debug for testing (faster than release)
   backend-build-debug:
@@ -107,6 +121,8 @@ jobs:
           # Failed or flaky test runs still persist the compiled artifacts, so
           # the next run does not pay the cold dependency compile again.
           save-always: true
+          # Per-job key so this job's artifacts own their cache entry.
+          key: build
 
       - name: Setup shared sccache
         uses: ./.github/actions/setup-sccache
@@ -130,6 +146,15 @@ jobs:
           name: seed-binary
           path: backend/target/debug/seed
           retention-days: 1
+
+      - name: Save shared sccache
+        # Explicit save after the compilations (see backend-lint for the
+        # rationale); the job-unique key avoids colliding with sibling jobs.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}-${{ github.job }}
 
   # No release build job on purpose: the release profile (LTO, codegen-units = 1)
   # recompiles the full dependency tree at roughly double the debug cost, and its
@@ -182,6 +207,8 @@ jobs:
           # Failed or flaky test runs still persist the compiled artifacts, so
           # the next run does not pay the cold dependency compile again.
           save-always: true
+          # Per-job key so this job's artifacts own their cache entry.
+          key: unit
 
       - name: Setup shared sccache
         uses: ./.github/actions/setup-sccache
@@ -199,6 +226,15 @@ jobs:
             -- --test-threads=4 --skip live_migration_rollback_cycle
         env:
           REDIS_URL: redis://localhost:6379
+
+      - name: Save shared sccache
+        # Explicit save after the compilations (see backend-lint for the
+        # rationale); the job-unique key avoids colliding with sibling jobs.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}-${{ github.job }}
 
   # Integration tests (with DB), split into three parallel legs. Each leg gets
   # its own database service and compiles only its own test binaries. Suites
@@ -371,6 +407,16 @@ jobs:
         env:
           DATABASE_URL_TEST: postgres://postgres:postgres@localhost:5432/test_db
           REDIS_URL: redis://localhost:6379
+
+      - name: Save shared sccache
+        # Explicit save after the compilations (see backend-lint for the
+        # rationale); the matrix leg suffix keeps the legs' saves from
+        # colliding on the shared job name.
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/.sccache
+          key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}-${{ github.job }}-${{ matrix.leg }}
 
   frontend-test:
     name: Frontend Tests

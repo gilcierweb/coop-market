@@ -5,6 +5,12 @@ description: Install the pinned sccache binary and restore the shared compilatio
 # entry serves every backend job and every run: unchanged crates are reused
 # instead of recompiled per job. Jobs opt in by setting RUSTC_WRAPPER=sccache
 # and SCCACHE_DIR in their job-level env.
+#
+# The restore is deliberately split from the save: this action only restores,
+# and each backend job ends with an explicit actions/cache/save@v4 step. A
+# save left to the cache action's post step inside a composite action depends
+# on subtle end-of-job timing; the explicit step runs exactly after the job's
+# compilations, so the shared entry actually grows with every job.
 
 runs:
   using: composite
@@ -30,14 +36,22 @@ runs:
         sccache --version
 
     - name: Restore shared sccache
-      uses: actions/cache@v4
+      uses: actions/cache/restore@v4
       with:
         path: ${{ github.workspace }}/.sccache
         # Per-commit key so every run adds its compilations to the shared
         # entry: with a stable key the cache freezes at whichever job finishes
         # first (the lint job saves only check artifacts, useless to builds)
         # and all later saves are skipped. restore-keys matches on OS only, so
-        # unchanged crates still hit across lockfile changes.
+        # unchanged crates still hit across lockfile changes: sccache is keyed
+        # by invocation content, so older entries stay valid for unchanged
+        # crates.
         key: sccache-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock') }}-${{ github.sha }}
         restore-keys: |
           sccache-${{ runner.os }}-
+
+    - name: Ensure the sccache directory exists
+      shell: bash
+      # The explicit save at the end of each job must never fail on a missing
+      # directory, e.g. a job that died before the first rustc invocation.
+      run: mkdir -p "${{ github.workspace }}/.sccache"
