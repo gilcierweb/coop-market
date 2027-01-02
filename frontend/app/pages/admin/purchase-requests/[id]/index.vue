@@ -96,7 +96,7 @@
 
         <div v-if="detail.items.length === 0" class="px-6 py-10">
           <AppEmptyState
-            :title="$t('admin.common.notFound')"
+            :title="$t('admin.common.noRecords')"
             :description="$t('admin.purchaseRequests.detail.emptyItems')"
           />
         </div>
