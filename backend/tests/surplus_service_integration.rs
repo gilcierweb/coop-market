@@ -413,6 +413,15 @@ async fn approves_a_calculated_surplus_with_the_assembly_minutes() {
         "a blank assembly minutes reference must be refused"
     );
 
+    // An oversized reference is refused: a minutes citation is short text.
+    let too_long = service
+        .approve_by_assembly(surplus.id, approver, &"x".repeat(501))
+        .await;
+    assert!(
+        too_long.is_err(),
+        "an oversized assembly minutes reference must be refused"
+    );
+
     // The approval stamps the reviewer, the time and the reference.
     let approved = service
         .approve_by_assembly(surplus.id, approver, "Ata 2027-001")
@@ -482,6 +491,107 @@ async fn distributes_an_approved_surplus_to_member_credit() {
         .await
         .expect("count b");
     assert_eq!(b_rows, 0);
+
+    // The credit entries carry the surplus link for traceability.
+    let linked_entries: i64 = financial_entries::table
+        .filter(financial_entries::surplus_id.eq(surplus.id))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("count linked entries");
+    assert_eq!(linked_entries, 2);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn distributes_skipping_active_members_with_a_zero_weight() {
+    let fixture = Fixture::new().await;
+    fixture.seed_credit_ledger(fixture.member_a).await;
+    fixture.seed_credit_ledger(fixture.member_c).await;
+    // Only member_a bought in the period: member_c is Active but carries no
+    // TransactionVolume weight, so its share floors to zero.
+    fixture.seed_purchase_debit(fixture.member_a, 50_000).await;
+    let surplus = fixture
+        .seed_approved_surplus(10_000, DistributionCriteria::TransactionVolume)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    // A zero-cent credit would violate the financial_entries positive-amount
+    // constraint, so the zero share must be skipped instead of posted.
+    let distributed = service
+        .distribute(surplus.id, fixture.user_ids[0])
+        .await
+        .expect("distribute with a zero-weight active member");
+    assert_eq!(distributed.status, SurplusStatus::Distributed);
+
+    let mut conn = fixture.pool.get().await.expect("conn");
+    let balance_a: i64 = credit_ledgers::table
+        .filter(credit_ledgers::member_id.eq(fixture.member_a))
+        .select(credit_ledgers::balance_cents)
+        .first(&mut conn)
+        .await
+        .expect("ledger a");
+    assert_eq!(balance_a, 10_000);
+
+    // The zero-weight member got neither a distribution row nor a credit entry.
+    let c_distributions: i64 = surplus_distributions::table
+        .filter(surplus_distributions::surplus_id.eq(surplus.id))
+        .filter(surplus_distributions::member_id.eq(fixture.member_c))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("count c distributions");
+    assert_eq!(c_distributions, 0);
+    let c_credits: i64 = financial_entries::table
+        .filter(financial_entries::member_id.eq(fixture.member_c))
+        .filter(financial_entries::entry_type.eq(FinancialEntryType::SurplusCredit))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .expect("count c credits");
+    assert_eq!(c_credits, 0);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn refuses_to_distribute_a_surplus_that_is_not_approved() {
+    let fixture = Fixture::new().await;
+    let surplus = fixture
+        .seed_surplus(10_000, DistributionCriteria::CapitalShare)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    let result = service.distribute(surplus.id, fixture.user_ids[0]).await;
+    assert!(
+        result.is_err(),
+        "a calculated surplus cannot be distributed"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn refuses_a_second_distribution_of_the_same_surplus() {
+    let fixture = Fixture::new().await;
+    fixture.seed_credit_ledger(fixture.member_a).await;
+    fixture.seed_credit_ledger(fixture.member_c).await;
+    fixture.seed_capital_share(fixture.member_a, 10_000).await;
+    let surplus = fixture
+        .seed_approved_surplus(10_000, DistributionCriteria::CapitalShare)
+        .await;
+
+    let service = SurplusService::new(fixture.pool.clone());
+    service
+        .distribute(surplus.id, fixture.user_ids[0])
+        .await
+        .expect("first distribution");
+    let second = service.distribute(surplus.id, fixture.user_ids[0]).await;
+    assert!(
+        second.is_err(),
+        "a distributed surplus cannot be distributed twice"
+    );
 
     fixture.cleanup().await;
 }

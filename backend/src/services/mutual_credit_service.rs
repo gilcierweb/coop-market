@@ -119,6 +119,7 @@ impl MutualCreditService {
                     amount_cents,
                     order_id,
                     payment_id,
+                    None,
                     created_by,
                     reference_note,
                 ))
@@ -224,16 +225,25 @@ pub(crate) async fn post_normal_on_conn(
     amount_cents: i64,
     order_id: Option<Uuid>,
     payment_id: Option<Uuid>,
+    surplus_id: Option<Uuid>,
     created_by: Uuid,
     reference_note: Option<String>,
 ) -> AppResult<PostedEntry> {
+    // The amount invariant lives here so every posting path (order, payment,
+    // surplus) fails with a clean error instead of a CHECK violation.
+    if amount_cents <= 0 {
+        return Err(AppError::Validation(
+            "financial entry amount must be positive".to_string(),
+        ));
+    }
+
     let ledger = lock_ledger(conn, member_id).await?;
 
     let new_entry = NewFinancialEntry {
         member_id,
         order_id,
         payment_id,
-        surplus_id: None,
+        surplus_id,
         reverses_entry_id: None,
         entry_type,
         amount_cents,

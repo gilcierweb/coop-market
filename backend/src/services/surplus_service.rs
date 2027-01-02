@@ -210,6 +210,13 @@ impl SurplusService {
                 "the assembly minutes reference is required".to_string(),
             ));
         }
+        // A minutes citation is short text, not a document body; the cap keeps
+        // the reference from being used as free-form storage.
+        if reference.chars().count() > 500 {
+            return Err(AppError::Validation(
+                "the assembly minutes reference is too long".to_string(),
+            ));
+        }
 
         let now = OffsetDateTime::now_utc();
         let decided = self
@@ -248,11 +255,11 @@ impl SurplusService {
     }
 
     /// Distributes an approved surplus to its members' credit. A single
-    /// transaction writes one `surplus_distributions` row per member, posts a
-    /// `SurplusCredit` entry that moves each ledger through the shared mutual
-    /// credit posting core, and moves the surplus to `Distributed`. Only an
-    /// approved-by-assembly surplus can be distributed, and the guarded
-    /// transition refuses a second distribution.
+    /// transaction writes one `surplus_distributions` row per positive share,
+    /// posts a `SurplusCredit` entry that moves each ledger through the shared
+    /// mutual credit posting core, and moves the surplus to `Distributed`.
+    /// Only an approved-by-assembly surplus can be distributed, and the
+    /// guarded transition refuses a second distribution.
     pub async fn distribute(&self, surplus_id: Uuid, created_by: Uuid) -> AppResult<Surplus> {
         let surplus = self
             .db
@@ -283,6 +290,13 @@ impl SurplusService {
             .run_transaction(move |conn| {
                 Box::pin(async move {
                     for share in &shares {
+                        // A zero share has no credit to post: financial entries
+                        // require a positive amount, and an empty distribution
+                        // row would misreport the split.
+                        if share.amount_cents == 0 {
+                            continue;
+                        }
+
                         diesel::insert_into(surplus_distributions::table)
                             .values(&NewSurplusDistribution {
                                 surplus_id,
@@ -300,8 +314,9 @@ impl SurplusService {
                             share.amount_cents,
                             None,
                             None,
+                            Some(surplus_id),
                             created_by,
-                            Some(format!("Sobra {}", surplus_id)),
+                            Some(format!("Surplus {surplus_id}")),
                         )
                         .await?;
                     }
@@ -335,39 +350,57 @@ mod tests {
 
     #[test]
     fn splits_an_even_total_equally() {
-        let a = member(1);
-        let b = member(2);
-        let result = allocate_proportional(1000, &[(a, 1), (b, 1)]).unwrap();
-        assert_eq!(result, vec![(a, 500), (b, 500)]);
+        let first_member = member(1);
+        let second_member = member(2);
+        let result = allocate_proportional(1000, &[(first_member, 1), (second_member, 1)]).unwrap();
+        assert_eq!(result, vec![(first_member, 500), (second_member, 500)]);
     }
 
     #[test]
     fn splits_proportionally_to_the_weights() {
-        let a = member(1);
-        let b = member(2);
-        let c = member(3);
-        let result = allocate_proportional(1000, &[(a, 1), (b, 2), (c, 1)]).unwrap();
-        assert_eq!(result, vec![(a, 250), (b, 500), (c, 250)]);
+        let first_member = member(1);
+        let second_member = member(2);
+        let third_member = member(3);
+        let result = allocate_proportional(
+            1000,
+            &[(first_member, 1), (second_member, 2), (third_member, 1)],
+        )
+        .unwrap();
+        assert_eq!(
+            result,
+            vec![
+                (first_member, 250),
+                (second_member, 500),
+                (third_member, 250)
+            ]
+        );
     }
 
     #[test]
     fn the_shares_sum_to_the_total_giving_the_remainder_to_the_first() {
-        let a = member(1);
-        let b = member(2);
-        let c = member(3);
+        let first_member = member(1);
+        let second_member = member(2);
+        let third_member = member(3);
         // 100 over 3 does not divide evenly: the leftover cent goes to the
         // first member and the shares still add up to the exact total.
-        let result = allocate_proportional(100, &[(a, 1), (b, 1), (c, 1)]).unwrap();
+        let result = allocate_proportional(
+            100,
+            &[(first_member, 1), (second_member, 1), (third_member, 1)],
+        )
+        .unwrap();
         assert_eq!(result.iter().map(|(_, value)| *value).sum::<i64>(), 100);
-        assert_eq!(result, vec![(a, 34), (b, 33), (c, 33)]);
+        assert_eq!(
+            result,
+            vec![(first_member, 34), (second_member, 33), (third_member, 33)]
+        );
     }
 
     #[test]
     fn a_zero_total_allocates_nothing_to_everyone() {
-        let a = member(1);
-        let b = member(2);
-        let result = allocate_proportional(0, &[(a, 5), (b, 5)]).unwrap();
-        assert_eq!(result, vec![(a, 0), (b, 0)]);
+        let first_member = member(1);
+        let second_member = member(2);
+        let result = allocate_proportional(0, &[(first_member, 5), (second_member, 5)]).unwrap();
+        assert_eq!(result, vec![(first_member, 0), (second_member, 0)]);
     }
 
     #[test]
@@ -378,28 +411,28 @@ mod tests {
 
     #[test]
     fn a_zero_weight_member_receives_nothing() {
-        let a = member(1);
-        let b = member(2);
-        let result = allocate_proportional(1000, &[(a, 0), (b, 1)]).unwrap();
-        assert_eq!(result, vec![(a, 0), (b, 1000)]);
+        let first_member = member(1);
+        let second_member = member(2);
+        let result = allocate_proportional(1000, &[(first_member, 0), (second_member, 1)]).unwrap();
+        assert_eq!(result, vec![(first_member, 0), (second_member, 1000)]);
     }
 
     #[test]
     fn a_negative_total_is_refused() {
-        let a = member(1);
-        assert!(allocate_proportional(-1, &[(a, 1)]).is_err());
+        let first_member = member(1);
+        assert!(allocate_proportional(-1, &[(first_member, 1)]).is_err());
     }
 
     #[test]
     fn a_negative_weight_is_refused() {
-        let a = member(1);
-        assert!(allocate_proportional(100, &[(a, -1)]).is_err());
+        let first_member = member(1);
+        assert!(allocate_proportional(100, &[(first_member, -1)]).is_err());
     }
 
     #[test]
     fn a_positive_total_with_no_weight_to_share_is_refused() {
-        let a = member(1);
-        assert!(allocate_proportional(100, &[(a, 0)]).is_err());
+        let first_member = member(1);
+        assert!(allocate_proportional(100, &[(first_member, 0)]).is_err());
         assert!(allocate_proportional(100, &[]).is_err());
     }
 }

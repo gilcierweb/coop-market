@@ -242,6 +242,7 @@ impl OrderService {
                                 total_amount_cents,
                                 Some(order.id),
                                 None,
+                                None,
                                 created_by,
                                 None,
                             )
