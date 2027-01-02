@@ -1,4 +1,5 @@
 use actix_web::{HttpResponse, get, post, web};
+use rust_i18n::t;
 use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
@@ -8,6 +9,19 @@ use crate::repositories::container::AppContainer;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
+    use diesel::result::DatabaseErrorKind;
+    // The rules the database no longer enforce surface here: a missing
+    // unit/category/supplier and a barcode another product already holds are
+    // client errors, not server failures.
+    if let diesel::result::Error::DatabaseError(DatabaseErrorKind::ForeignKeyViolation, _) = &error
+    {
+        return AppError::Validation(
+            t!("admin.products.validation.reference_invalid").into_owned(),
+        );
+    }
+    if let diesel::result::Error::DatabaseError(DatabaseErrorKind::UniqueViolation, _) = &error {
+        return AppError::Conflict(t!("admin.products.validation.barcode_taken").into_owned());
+    }
     match error {
         diesel::result::Error::NotFound => AppError::NotFound(entity.to_string()),
         other => AppError::Database(other),
@@ -46,7 +60,7 @@ pub async fn find_product(
     Ok(HttpResponse::Ok().json(item))
 }
 
-#[utoipa::path(post, path = "/api/v1/admin/products", tag = "products", request_body = NewProduct, responses((status = 201, description = "Product created", body = Product), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[utoipa::path(post, path = "/api/v1/admin/products", tag = "products", request_body = NewProduct, responses((status = 201, description = "Product created", body = Product), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 409, description = "Barcode already registered"), (status = 422, description = "Validation error")), security(("bearer_auth" = [])))]
 #[post("/products")]
 pub async fn create_product(
     ability: CurrentAbility,
@@ -54,11 +68,13 @@ pub async fn create_product(
     body: web::Json<NewProduct>,
 ) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Create, AbilityResource::Products)?;
+    let new_product = body.into_inner();
+    new_product.validate()?;
     let created = container
         .products
-        .create(&body.into_inner())
+        .create(&new_product)
         .await
-        .map_err(AppError::Database)?;
+        .map_err(|error| map_db_error(error, "Product"))?;
     Ok(HttpResponse::Created().json(created))
 }
 
@@ -90,4 +106,43 @@ pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_products_by_unit);
     cfg.service(find_product);
     cfg.service(create_product);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use diesel::result::DatabaseErrorKind;
+
+    // diesel implements DatabaseErrorInformation for String, so the test can
+    // build the exact database error shape without a database.
+    fn database_error(kind: DatabaseErrorKind) -> diesel::result::Error {
+        diesel::result::Error::DatabaseError(kind, Box::new("fake database error".to_string()))
+    }
+
+    #[test]
+    fn maps_foreign_key_violations_to_a_readable_validation_error() {
+        let error = map_db_error(
+            database_error(DatabaseErrorKind::ForeignKeyViolation),
+            "Product",
+        );
+        assert!(matches!(error, AppError::Validation(_)));
+    }
+
+    #[test]
+    fn maps_unique_violations_to_a_conflict() {
+        let error = map_db_error(
+            database_error(DatabaseErrorKind::UniqueViolation),
+            "Product",
+        );
+        assert!(matches!(error, AppError::Conflict(_)));
+    }
+
+    #[test]
+    fn keeps_other_database_failures_as_server_errors() {
+        let error = map_db_error(
+            database_error(DatabaseErrorKind::NotNullViolation),
+            "Product",
+        );
+        assert!(matches!(error, AppError::Database(_)));
+    }
 }

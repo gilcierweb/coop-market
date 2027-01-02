@@ -44,6 +44,67 @@ pub mod option {
     pub use time::serde::rfc3339::option::{deserialize, serialize};
 }
 
+/// `Date` (calendar day) as ISO 8601 (`YYYY-MM-DD`). Use with
+/// `#[serde(with = "...")]`. The shape is a valid ECMAScript date string, so
+/// `new Date(value)` parses it in every browser. The `time` crate ships no
+/// serde module for `Date`, so the format lives here.
+pub mod date {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use time::Date;
+    use time::format_description::well_known::Iso8601;
+
+    pub fn serialize<S>(value: &Date, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let formatted = value
+            .format(&Iso8601::DATE)
+            .map_err(serde::ser::Error::custom)?;
+        serializer.serialize_str(&formatted)
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Date, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let raw = <std::borrow::Cow<'de, str>>::deserialize(deserializer)?;
+        parse_date(&raw).map_err(serde::de::Error::custom)
+    }
+
+    pub(crate) fn parse_date(raw: &str) -> Result<Date, time::error::Parse> {
+        Date::parse(raw, &Iso8601::DATE)
+    }
+}
+
+/// `Option<Date>` as ISO 8601 or null. Use with `#[serde(with = "...")]`.
+pub mod date_option {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use time::Date;
+
+    pub fn serialize<S>(value: &Option<Date>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        match value {
+            Some(date) => super::date::serialize(date, serializer),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<Date>, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let raw = <Option<std::borrow::Cow<'de, str>>>::deserialize(deserializer)?;
+        match raw {
+            Some(raw) => super::date::parse_date(&raw)
+                .map(Some)
+                .map_err(serde::de::Error::custom),
+            None => Ok(None),
+        }
+    }
+}
+
 /// Parse an optional query-param date. Invalid values are treated as an
 /// absent filter, matching the historical behaviour of list endpoints.
 pub fn parse_rfc3339_opt(value: Option<&str>) -> Option<OffsetDateTime> {
@@ -157,6 +218,33 @@ mod tests {
         let json = serde_json::to_string(&original).expect("serialize");
         let decoded: Sample = serde_json::from_str(&json).expect("deserialize");
         assert_eq!(decoded, original);
+    }
+
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    struct DateSample {
+        #[serde(with = "crate::utils::wire_time::date")]
+        on: time::Date,
+        #[serde(with = "crate::utils::wire_time::date_option")]
+        maybe: Option<time::Date>,
+    }
+
+    #[test]
+    fn serializes_date_as_iso8601_and_rejects_malformed_values() {
+        let sample = DateSample {
+            on: super::date::parse_date("2027-06-30").expect("valid date"),
+            maybe: None,
+        };
+
+        let json = serde_json::to_value(&sample).expect("serialize");
+        assert_eq!(json["on"], "2027-06-30");
+        assert!(json["maybe"].is_null());
+        assert!(json["on"].is_string(), "must be a string, never a tuple");
+
+        let round_tripped: DateSample = serde_json::from_value(json).expect("deserialize");
+        assert_eq!(round_tripped, sample);
+
+        let malformed = serde_json::json!({ "on": "30/06/2027", "maybe": null });
+        assert!(serde_json::from_value::<DateSample>(malformed).is_err());
     }
 
     #[test]

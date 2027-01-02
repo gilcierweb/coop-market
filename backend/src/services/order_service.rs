@@ -197,9 +197,7 @@ impl OrderService {
 
                             // Snapshot the cooperative price at placement time so
                             // later price changes do not rewrite this order.
-                            let unit_price_cents = product
-                                .member_price_cents
-                                .unwrap_or(product.market_price_cents);
+                            let unit_price_cents = product.member_price_cents();
 
                             let new_item = NewOrderItem {
                                 order_id: order.id,

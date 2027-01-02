@@ -257,10 +257,16 @@ diesel::table! {
         supplier_id -> Nullable<Uuid>,
         #[max_length = 255]
         name -> Varchar,
+        description -> Nullable<Text>,
         unit_of_measure -> Int2,
         market_price_cents -> Int8,
-        member_price_cents -> Nullable<Int8>,
+        cost_price_cents -> Nullable<Int8>,
         discount_percent -> Int2,
+        #[max_length = 14]
+        barcode -> Nullable<Varchar>,
+        #[max_length = 255]
+        brand -> Nullable<Varchar>,
+        expires_on -> Nullable<Date>,
         stock_quantity -> Int4,
         min_stock_quantity -> Int4,
         status -> Int2,

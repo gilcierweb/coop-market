@@ -49,7 +49,7 @@ pub struct CatalogProductDto {
     pub name: String,
     pub unit_of_measure: UnitOfMeasure,
     pub market_price_cents: i64,
-    pub member_price_cents: Option<i64>,
+    pub member_price_cents: i64,
     pub discount_percent: i16,
     /// Derived availability instead of the exact stock count.
     pub available: bool,
@@ -57,6 +57,8 @@ pub struct CatalogProductDto {
 
 impl From<Product> for CatalogProductDto {
     fn from(product: Product) -> Self {
+        // Computed before the fields below move out of the product.
+        let member_price_cents = product.member_price_cents();
         Self {
             id: product.id,
             unit_id: product.unit_id,
@@ -64,7 +66,7 @@ impl From<Product> for CatalogProductDto {
             name: product.name,
             unit_of_measure: product.unit_of_measure,
             market_price_cents: product.market_price_cents,
-            member_price_cents: product.member_price_cents,
+            member_price_cents,
             discount_percent: product.discount_percent,
             available: product.stock_quantity > 0,
         }
@@ -305,10 +307,14 @@ mod tests {
             category_id: Uuid::new_v4(),
             supplier_id: Some(Uuid::new_v4()),
             name: "Arroz".to_string(),
+            description: None,
             unit_of_measure: UnitOfMeasure::Kg,
             market_price_cents: 1000,
-            member_price_cents: Some(800),
+            cost_price_cents: None,
             discount_percent: 20,
+            barcode: None,
+            brand: None,
+            expires_on: None,
             stock_quantity: 0,
             min_stock_quantity: 5,
             status: ProductStatus::Active,

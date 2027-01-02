@@ -125,9 +125,14 @@ async fn create_product(
         category_id,
         supplier_id: None,
         name: name.to_string(),
+        description: None,
         unit_of_measure: UnitOfMeasure::Unit,
         market_price_cents,
+        cost_price_cents: None,
         discount_percent,
+        barcode: None,
+        brand: None,
+        expires_on: None,
         stock_quantity,
         min_stock_quantity: 1,
         status,
@@ -582,6 +587,14 @@ async fn default_unit_is_the_oldest_active_and_is_reported_in_the_response() {
     let db = TestDb::new().await;
     let app = catalog_app!(&db);
 
+    // The suite owns its seed: no migration creates units, so a fresh test
+    // database would otherwise have none and the default-unit rule could not
+    // be observed. Two active units make "oldest active" meaningful; the
+    // inactive one must never appear in the public list.
+    let older = create_unit(db.pool(), "default-older", UnitStatus::Active).await;
+    let newer = create_unit(db.pool(), "default-newer", UnitStatus::Active).await;
+    let inactive = create_unit(db.pool(), "default-inactive", UnitStatus::Inactive).await;
+
     // The units endpoint returns active units newest-first (repository order),
     // so the last element is the oldest active unit the server defaults to.
     let units_request = test::TestRequest::get()
@@ -591,7 +604,22 @@ async fn default_unit_is_the_oldest_active_and_is_reported_in_the_response() {
         json_response(test::call_service(&app, units_request).await).await;
     assert_eq!(units_status, StatusCode::OK);
     let units = units_body.as_array().expect("units array");
-    assert!(!units.is_empty(), "the seeded database has active units");
+    let returned_ids: Vec<String> = units
+        .iter()
+        .filter_map(|unit| unit["id"].as_str().map(str::to_string))
+        .collect();
+    assert!(
+        returned_ids.contains(&older.id.to_string()),
+        "seeded active unit listed"
+    );
+    assert!(
+        returned_ids.contains(&newer.id.to_string()),
+        "seeded active unit listed"
+    );
+    assert!(
+        !returned_ids.contains(&inactive.id.to_string()),
+        "the units endpoint never returns an inactive unit"
+    );
     // Mirror the server rule: oldest created_at, ties broken by id. The units
     // endpoint order alone cannot decide ties because seeded units can share
     // one transaction timestamp.
@@ -629,5 +657,15 @@ async fn default_unit_is_the_oldest_active_and_is_reported_in_the_response() {
             Some(oldest_id.as_str()),
             "every product of the default catalog belongs to the resolved unit"
         );
+    }
+
+    let mut conn = db.pool().get().await.expect("db connection");
+    for unit_id in [older.id, newer.id, inactive.id] {
+        diesel::delete(
+            backend::db::schema::units::table.filter(backend::db::schema::units::id.eq(unit_id)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete seeded unit");
     }
 }
