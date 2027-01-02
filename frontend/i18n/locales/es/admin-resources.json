@@ -344,7 +344,74 @@
     },
     "products": {
       "title": "Productos",
-      "description": "Catálogo de productos de la cooperativa."
+      "description": "Catálogo de productos de la cooperativa.",
+      "form": {
+        "placeholder": "Seleccione...",
+        "memberPrice": "Precio del socio: {price}",
+        "actions": {
+          "submit": "Crear producto",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "unitId": {
+            "label": "Unidad"
+          },
+          "categoryId": {
+            "label": "Categoría"
+          },
+          "supplierId": {
+            "label": "Proveedor"
+          },
+          "name": {
+            "label": "Nombre"
+          },
+          "unitOfMeasure": {
+            "label": "Unidad de medida",
+            "options": {
+              "Kg": "kg",
+              "G": "g",
+              "Literal": "L",
+              "Milliliter": "ml",
+              "Unit": "un",
+              "Pack": "paquete",
+              "Dozen": "docena",
+              "Box": "caja"
+            }
+          },
+          "marketPriceCents": {
+            "label": "Precio de mercado (céntimos)"
+          },
+          "discountPercent": {
+            "label": "Descuento del socio (%)"
+          },
+          "stockQuantity": {
+            "label": "Stock inicial"
+          },
+          "minStockQuantity": {
+            "label": "Stock mínimo"
+          },
+          "status": {
+            "label": "Estado",
+            "options": {
+              "Active": "Activo",
+              "Inactive": "Inactivo"
+            }
+          }
+        },
+        "validation": {
+          "unit_id_required": "La unidad es obligatoria.",
+          "category_id_required": "La categoría es obligatoria.",
+          "name_required": "El nombre es obligatorio.",
+          "name_max": "El nombre debe tener como máximo 255 caracteres.",
+          "unit_of_measure_required": "La unidad de medida es obligatoria.",
+          "market_price_required": "El precio de mercado es obligatorio.",
+          "market_price_range": "El precio de mercado debe ser un número entero de céntimos mayor que cero.",
+          "discount_required": "El descuento del socio es obligatorio.",
+          "discount_range": "El descuento del socio debe ser un número entero entre 15 y 50.",
+          "non_negative": "Debe ser un número entero mayor o igual a cero.",
+          "status_required": "El estado es obligatorio."
+        }
+      }
     },
     "purchaseRequestItems": {
       "title": "Ítems de solicitud",

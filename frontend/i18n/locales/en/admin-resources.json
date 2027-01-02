@@ -389,7 +389,74 @@
     },
     "products": {
       "title": "Products",
-      "description": "Cooperative product catalog."
+      "description": "Cooperative product catalog.",
+      "form": {
+        "placeholder": "Select...",
+        "memberPrice": "Member price: {price}",
+        "actions": {
+          "submit": "Create product",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "unitId": {
+            "label": "Unit"
+          },
+          "categoryId": {
+            "label": "Category"
+          },
+          "supplierId": {
+            "label": "Supplier"
+          },
+          "name": {
+            "label": "Name"
+          },
+          "unitOfMeasure": {
+            "label": "Unit of measure",
+            "options": {
+              "Kg": "kg",
+              "G": "g",
+              "Literal": "L",
+              "Milliliter": "ml",
+              "Unit": "unit",
+              "Pack": "pack",
+              "Dozen": "dozen",
+              "Box": "box"
+            }
+          },
+          "marketPriceCents": {
+            "label": "Market price (cents)"
+          },
+          "discountPercent": {
+            "label": "Member discount (%)"
+          },
+          "stockQuantity": {
+            "label": "Initial stock"
+          },
+          "minStockQuantity": {
+            "label": "Minimum stock"
+          },
+          "status": {
+            "label": "Status",
+            "options": {
+              "Active": "Active",
+              "Inactive": "Inactive"
+            }
+          }
+        },
+        "validation": {
+          "unit_id_required": "Unit is required.",
+          "category_id_required": "Category is required.",
+          "name_required": "Name is required.",
+          "name_max": "Name must be at most 255 characters.",
+          "unit_of_measure_required": "Unit of measure is required.",
+          "market_price_required": "Market price is required.",
+          "market_price_range": "Market price must be a whole number of cents greater than zero.",
+          "discount_required": "Member discount is required.",
+          "discount_range": "Member discount must be a whole number between 15 and 50.",
+          "non_negative": "Must be a whole number greater than or equal to zero.",
+          "status_required": "Status is required."
+        }
+      }
     },
     "purchaseRequestItems": {
       "title": "Purchase Request Items",

@@ -344,7 +344,74 @@
     },
     "products": {
       "title": "Produtos",
-      "description": "Catalogo de produtos da cooperativa."
+      "description": "Catalogo de produtos da cooperativa.",
+      "form": {
+        "placeholder": "Selecione...",
+        "memberPrice": "Preço do cooperado: {price}",
+        "actions": {
+          "submit": "Criar produto",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "unitId": {
+            "label": "Unidade"
+          },
+          "categoryId": {
+            "label": "Categoria"
+          },
+          "supplierId": {
+            "label": "Fornecedor"
+          },
+          "name": {
+            "label": "Nome"
+          },
+          "unitOfMeasure": {
+            "label": "Unidade de medida",
+            "options": {
+              "Kg": "kg",
+              "G": "g",
+              "Literal": "L",
+              "Milliliter": "ml",
+              "Unit": "un",
+              "Pack": "pacote",
+              "Dozen": "dúzia",
+              "Box": "caixa"
+            }
+          },
+          "marketPriceCents": {
+            "label": "Preço de mercado (centavos)"
+          },
+          "discountPercent": {
+            "label": "Desconto do cooperado (%)"
+          },
+          "stockQuantity": {
+            "label": "Estoque inicial"
+          },
+          "minStockQuantity": {
+            "label": "Estoque mínimo"
+          },
+          "status": {
+            "label": "Status",
+            "options": {
+              "Active": "Ativo",
+              "Inactive": "Inativo"
+            }
+          }
+        },
+        "validation": {
+          "unit_id_required": "A unidade é obrigatória.",
+          "category_id_required": "A categoria é obrigatória.",
+          "name_required": "O nome é obrigatório.",
+          "name_max": "O nome deve ter no máximo 255 caracteres.",
+          "unit_of_measure_required": "A unidade de medida é obrigatória.",
+          "market_price_required": "O preço de mercado é obrigatório.",
+          "market_price_range": "O preço de mercado deve ser um número inteiro de centavos maior que zero.",
+          "discount_required": "O desconto do cooperado é obrigatório.",
+          "discount_range": "O desconto do cooperado deve ser um número inteiro entre 15 e 50.",
+          "non_negative": "Deve ser um número inteiro maior ou igual a zero.",
+          "status_required": "O status é obrigatório."
+        }
+      }
     },
     "purchaseRequestItems": {
       "title": "Itens da requisicao",
