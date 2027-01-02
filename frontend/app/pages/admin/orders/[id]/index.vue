@@ -316,7 +316,7 @@ const memberName = computed(() => {
 })
 
 const breadcrumbItems = computed(() => [
-  { label: t('admin.dashboard.title'), to: localePath('/admin') },
+  { label: t('admin.common.dashboard'), to: localePath('/admin') },
   { label: t('admin.orders.title'), to: localePath('/admin/orders') },
   { label: pageTitle.value },
 ])

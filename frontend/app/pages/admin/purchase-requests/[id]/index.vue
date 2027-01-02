@@ -188,7 +188,7 @@ const pending = ref(true)
 const error = ref<string | null>(null)
 
 const breadcrumbItems = computed(() => [
-  { label: t('admin.dashboard.title'), to: localePath('/admin') },
+  { label: t('admin.common.dashboard'), to: localePath('/admin') },
   { label: t('admin.purchaseRequests.title'), to: localePath('/admin/purchase-requests') },
   { label: t('admin.purchaseRequests.detail.title') },
 ])
