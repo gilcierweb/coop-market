@@ -32,13 +32,14 @@
     </div>
 
     <template v-else>
-      <div v-if="error" class="alert alert-error">
-        <span class="icon-[tabler--alert-circle] size-5 shrink-0"></span>
-        <span>{{ $t('portal.orders.loadError') }}</span>
-        <button type="button" class="btn btn-sm btn-text" @click="refresh()">
-          {{ $t('portal.orders.retry') }}
-        </button>
-      </div>
+      <AppAlert v-if="error" tone="error" :dismissible="false">
+        {{ $t('portal.orders.loadError') }}
+        <template #action>
+          <button type="button" class="btn btn-sm btn-text" @click="refresh()">
+            {{ $t('portal.orders.retry') }}
+          </button>
+        </template>
+      </AppAlert>
 
       <div
         v-if="pending && orders.length === 0"

@@ -66,12 +66,14 @@
       </div>
 
       <div v-else-if="ordersError" class="p-6">
-        <div class="alert alert-error">
-          <span>{{ $t('portal.orders.loadError') }}</span>
-          <button type="button" class="btn btn-sm btn-text" @click="refreshOrders()">
-            {{ $t('portal.orders.retry') }}
-          </button>
-        </div>
+        <AppAlert tone="error" :dismissible="false">
+          {{ $t('portal.orders.loadError') }}
+          <template #action>
+            <button type="button" class="btn btn-sm btn-text" @click="refreshOrders()">
+              {{ $t('portal.orders.retry') }}
+            </button>
+          </template>
+        </AppAlert>
       </div>
 
       <div v-else-if="recentOrders.length === 0" class="flex flex-col items-center gap-3 p-10 text-center">

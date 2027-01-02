@@ -218,10 +218,9 @@
             {{ $t('portal.orders.detail.cancelConfirmHint') }}
           </p>
 
-          <div v-if="cancelError" class="alert alert-error alert-sm" role="alert">
-            <span class="icon-[tabler--alert-circle] size-4 shrink-0"></span>
-            <span class="text-xs">{{ cancelError }}</span>
-          </div>
+          <AppAlert v-if="cancelError" tone="error">
+            {{ cancelError }}
+          </AppAlert>
 
           <div class="flex flex-wrap gap-2">
             <button
@@ -253,7 +252,7 @@ import { useApi, useApiFetch } from '~/composables/useApi'
 import { useFormatters } from '~/composables/useFormatters'
 import { useToast } from '~/composables/useToast'
 import type { PortalOrderDetail } from '~/types/domain'
-import { isMembershipRequiredError } from '~/utils/portal-error'
+import { isBackendUnavailableError, isMembershipRequiredError } from '~/utils/portal-error'
 import {
   orderStatusBadgeClass,
   orderStatusLabelKey,
@@ -317,10 +316,11 @@ async function cancelOrder() {
       data?: { error?: { message?: string } }
       message?: string
     }
-    cancelError.value =
-      normalized.data?.error?.message
-      || normalized.message
-      || t('portal.orders.detail.cancelError')
+    cancelError.value = isBackendUnavailableError(caught)
+      ? t('common.backendUnavailable')
+      : normalized.data?.error?.message
+        || normalized.message
+        || t('portal.orders.detail.cancelError')
     toast.error(cancelError.value)
   } finally {
     cancelling.value = false

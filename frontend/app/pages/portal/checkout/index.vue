@@ -154,10 +154,9 @@
           {{ $t('portal.cart.payment.pixHint') }}
         </p>
 
-        <div v-if="checkoutError" class="alert alert-error alert-sm" role="alert">
-          <span class="icon-[tabler--alert-circle] size-4 shrink-0"></span>
-          <span class="text-xs">{{ checkoutError }}</span>
-        </div>
+        <AppAlert v-if="checkoutError" tone="error">
+          {{ checkoutError }}
+        </AppAlert>
 
         <button
           type="button"
@@ -192,7 +191,7 @@
 import { useApi } from '~/composables/useApi'
 import { useCartStore } from '~/stores/cart'
 import type { PortalOrderPlacement, PortalPaymentMethodInput } from '~/types/domain'
-import { isMembershipRequiredError } from '~/utils/portal-error'
+import { isBackendUnavailableError, isMembershipRequiredError } from '~/utils/portal-error'
 import { buildOrderPayload } from '~/utils/portal-order'
 import { unitLabelKey } from '~/utils/catalog'
 
@@ -239,10 +238,11 @@ async function submitOrder() {
       data?: { error?: { message?: string } }
       message?: string
     }
-    checkoutError.value =
-      normalized.data?.error?.message
-      || normalized.message
-      || t('portal.cart.checkoutError')
+    checkoutError.value = isBackendUnavailableError(error)
+      ? t('common.backendUnavailable')
+      : normalized.data?.error?.message
+        || normalized.message
+        || t('portal.cart.checkoutError')
     toast.error(checkoutError.value)
   } finally {
     submitting.value = false

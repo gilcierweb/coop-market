@@ -7,6 +7,7 @@
     "weeks": " sem"
   },
   "common": {
+    "backendUnavailable": "API de backend no disponible",
     "appName": "Boilerplate Rust Nuxt",
     "success": "Éxito",
     "error": "Error",

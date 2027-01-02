@@ -7,6 +7,7 @@
     "weeks": " w ago"
   },
   "common": {
+    "backendUnavailable": "Backend API unavailable",
     "appName": "Rust Nuxt Boilerplate",
     "success": "Success",
     "error": "Error",

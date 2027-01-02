@@ -25,3 +25,16 @@ export function apiErrorStatus(error: unknown): number | null {
 export function isMembershipRequiredError(error: unknown): boolean {
   return apiErrorStatus(error) === 403
 }
+
+/**
+ * The frontend proxy answers 503 with a fixed English message when the
+ * backend is down. That is infrastructure, not a domain error, so the UI
+ * shows its own localized copy (proxy.unavailable) instead of the raw one.
+ */
+export function isBackendUnavailableError(error: unknown): boolean {
+  const candidate = error as { data?: { error?: { code?: string } } } | null
+  return (
+    apiErrorStatus(error) === 503
+    || candidate?.data?.error?.code === 'BACKEND_UNAVAILABLE'
+  )
+}

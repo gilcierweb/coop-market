@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { apiErrorStatus, isMembershipRequiredError } from '~/utils/portal-error'
+import {
+  apiErrorStatus,
+  isBackendUnavailableError,
+  isMembershipRequiredError,
+} from '~/utils/portal-error'
 
 describe('apiErrorStatus', () => {
   it('reads the status from an ofetch FetchError shape', () => {
@@ -23,5 +27,21 @@ describe('isMembershipRequiredError', () => {
     expect(isMembershipRequiredError({ statusCode: 401 })).toBe(false)
     expect(isMembershipRequiredError({ statusCode: 400 })).toBe(false)
     expect(isMembershipRequiredError(new Error('boom'))).toBe(false)
+  })
+})
+
+describe('isBackendUnavailableError', () => {
+  it('is true for the proxy 503 and its error code', () => {
+    expect(isBackendUnavailableError({ statusCode: 503 })).toBe(true)
+    expect(isBackendUnavailableError({ status: 503 })).toBe(true)
+    expect(
+      isBackendUnavailableError({ data: { error: { code: 'BACKEND_UNAVAILABLE' } } }),
+    ).toBe(true)
+  })
+
+  it('is false for domain errors and plain failures', () => {
+    expect(isBackendUnavailableError({ statusCode: 422 })).toBe(false)
+    expect(isBackendUnavailableError({ statusCode: 403 })).toBe(false)
+    expect(isBackendUnavailableError(new Error('boom'))).toBe(false)
   })
 })
