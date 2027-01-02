@@ -32,6 +32,7 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::categories_controller::list_categories,
         crate::controllers::categories_controller::find_category,
         crate::controllers::categories_controller::create_category,
+        crate::controllers::categories_controller::update_category,
         crate::controllers::credit_ledgers_controller::find_credit_ledger_by_member,
         crate::controllers::credit_ledgers_controller::find_credit_ledger,
         crate::controllers::credit_ledgers_controller::create_credit_ledger,

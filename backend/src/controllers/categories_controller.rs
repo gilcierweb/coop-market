@@ -1,13 +1,19 @@
-use actix_web::{HttpResponse, get, post, web};
+use actix_web::{HttpResponse, get, patch, post, web};
+use rust_i18n::t;
 use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
-use crate::models::category::{Category, NewCategory};
+use crate::models::category::{Category, NewCategory, UpdateCategory};
 use crate::repositories::container::AppContainer;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
+    use diesel::result::DatabaseErrorKind;
+    // The slug unique index is the only uniqueness rule on categories.
+    if let diesel::result::Error::DatabaseError(DatabaseErrorKind::UniqueViolation, _) = &error {
+        return AppError::Conflict(t!("admin.categories.validation.slug_taken").into_owned());
+    }
     match error {
         diesel::result::Error::NotFound => AppError::NotFound(entity.to_string()),
         other => AppError::Database(other),
@@ -58,7 +64,7 @@ pub async fn find_category(
     Ok(HttpResponse::Ok().json(item))
 }
 
-#[utoipa::path(post, path = "/api/v1/admin/categories", tag = "categories", request_body = NewCategory, responses((status = 201, description = "Category created", body = Category), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[utoipa::path(post, path = "/api/v1/admin/categories", tag = "categories", request_body = NewCategory, responses((status = 201, description = "Category created", body = Category), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 409, description = "Slug already taken"), (status = 422, description = "Validation error")), security(("bearer_auth" = [])))]
 #[post("/categories")]
 pub async fn create_category(
     ability: CurrentAbility,
@@ -66,16 +72,38 @@ pub async fn create_category(
     body: web::Json<NewCategory>,
 ) -> AppResult<HttpResponse> {
     ability.authorize(AbilityAction::Create, AbilityResource::Categories)?;
+    let category = body.into_inner().normalized();
+    category.validate()?;
     let created = container
         .categories
-        .create(&body.into_inner())
+        .create(&category)
         .await
-        .map_err(AppError::Database)?;
+        .map_err(|e| map_db_error(e, "Category"))?;
     Ok(HttpResponse::Created().json(created))
+}
+
+#[utoipa::path(patch, path = "/api/v1/admin/categories/{id}", tag = "categories", params(("id" = Uuid, Path, description = "Category identifier")), request_body = UpdateCategory, responses((status = 200, description = "Category updated", body = Category), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "Category not found"), (status = 409, description = "Slug already taken"), (status = 422, description = "Validation error")), security(("bearer_auth" = [])))]
+#[patch("/categories/{id}")]
+pub async fn update_category(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+    body: web::Json<UpdateCategory>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Categories)?;
+    let category = body.into_inner().normalized();
+    category.validate()?;
+    let updated = container
+        .categories
+        .update(&id.into_inner(), &category)
+        .await
+        .map_err(|e| map_db_error(e, "Category"))?;
+    Ok(HttpResponse::Ok().json(updated))
 }
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_categories);
     cfg.service(find_category);
     cfg.service(create_category);
+    cfg.service(update_category);
 }

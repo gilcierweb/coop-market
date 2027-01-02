@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::DBPool;
 use crate::DbPoolExt;
 use crate::db::schema::categories as table;
-use crate::models::category::{Category, NewCategory};
+use crate::models::category::{Category, NewCategory, UpdateCategory};
 pub use crate::repositories::traits::categories_trait::ICategoryRepository;
 
 pub struct CategoriesRepository {
@@ -50,6 +50,26 @@ impl ICategoryRepository for CategoriesRepository {
                 Box::pin(async move {
                     diesel::insert_into(table::table)
                         .values(&item)
+                        .returning(Category::as_returning())
+                        .get_result(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
+    async fn update(&self, id: &Uuid, item: &UpdateCategory) -> QueryResult<Category> {
+        let id = *id;
+        let item = item.clone();
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    diesel::update(table::table.find(id))
+                        .set((
+                            table::name.eq(&item.name),
+                            table::slug.eq(&item.slug),
+                            table::updated_at.eq(time::OffsetDateTime::now_utc()),
+                        ))
                         .returning(Category::as_returning())
                         .get_result(conn)
                         .await
