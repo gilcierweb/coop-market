@@ -104,12 +104,8 @@ impl MutualCreditService {
         created_by: Uuid,
         reference_note: Option<String>,
     ) -> AppResult<PostedEntry> {
-        if amount_cents <= 0 {
-            return Err(AppError::Validation(
-                "financial entry amount must be positive".to_string(),
-            ));
-        }
-
+        // The positive-amount invariant is enforced once, in the shared
+        // posting core, so every path fails the same way.
         self.db
             .run_transaction(move |conn| {
                 Box::pin(post_normal_on_conn(

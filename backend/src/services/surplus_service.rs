@@ -1,10 +1,10 @@
-//! Surplus (sobra) domain service.
+//! Surplus domain service.
 //!
 //! A cooperative surplus is a period total shared among the members of a unit.
 //! The share of each member follows a criterion: the transaction volume they
 //! moved in the period, or the capital share they hold. The first piece of this
-//! service is the rateio itself: splitting an exact total across weighted
-//! members without losing or inventing a single cent.
+//! service is the proportional allocation itself: splitting an exact total
+//! across weighted members without losing or inventing a single cent.
 
 use std::collections::HashMap;
 
@@ -49,7 +49,7 @@ pub fn allocate_proportional(
     let total = total_cents as i128;
     let sum_weights: i128 = weights.iter().map(|(_, weight)| *weight as i128).sum();
 
-    // Without weight there is no basis for a rateio: a zero total is simply
+    // Without weight there is no basis for the split: a zero total is simply
     // shared as nothing, but a positive one cannot be handed out.
     if sum_weights == 0 {
         if total > 0 {

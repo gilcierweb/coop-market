@@ -122,7 +122,8 @@ pub struct AppContainer {
     pub email_service: Arc<EmailService>,
     /// Order placement and lifecycle domain service (stock + credit in one tx).
     pub order_service: Arc<OrderService>,
-    /// Surplus (sobra) domain service: rateio, assembly approval and credit distribution.
+    /// Surplus domain service: proportional allocation, assembly approval
+    /// and credit distribution.
     pub surplus_service: Arc<SurplusService>,
 }
 
