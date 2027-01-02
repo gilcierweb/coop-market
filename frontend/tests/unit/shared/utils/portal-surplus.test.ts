@@ -24,6 +24,11 @@ describe('parseAmountToCents', () => {
     expect(parseAmountToCents('150.50')).toBe(15050)
   })
 
+  it('reads the last separator as the decimal mark for en-US thousands', () => {
+    expect(parseAmountToCents('1,234.56')).toBe(123456)
+    expect(parseAmountToCents('12,345.67')).toBe(1234567)
+  })
+
   it('refuses empty, negative and malformed input', () => {
     expect(parseAmountToCents('')).toBeNull()
     expect(parseAmountToCents('   ')).toBeNull()

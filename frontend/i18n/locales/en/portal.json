@@ -116,7 +116,9 @@
       "hypotheticalPlaceholder": "0,00",
       "estimateTitle": "Your estimate",
       "invalidAmount": "Enter a valid amount.",
-      "estimateNote": "The estimate is proportional to your volume share; the actual distribution uses the approved surplus and may differ by a few cents."
+      "estimateNote": "The estimate is proportional to your volume share; the actual distribution uses the approved surplus and may differ by a few cents.",
+      "periodRange": "Period: {start} to {end}",
+      "notAvailable": "Not available"
     },
     "memberCard": {
       "title": "Member card",

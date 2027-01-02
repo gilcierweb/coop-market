@@ -7,20 +7,33 @@
  */
 
 /**
- * Parses a typed amount into cents. Accepts the pt-BR forms ("150,50",
- * "1.234,56", "R$ 150,50") and the dot-decimal form ("150.50"); a lone dot
- * is read as a decimal mark, not a thousands separator. Negative and
- * malformed input are refused instead of guessed.
+ * Parses a typed amount into cents. The last occurring separator is the
+ * decimal mark, so both the pt-BR forms ("150,50", "1.234,56", "R$ 150,50")
+ * and the en-US forms ("150.50", "1,234.56") parse correctly. A lone
+ * separator group with no other cue is read as a decimal ("1,234" is 123
+ * cents, not 123400). Negative and malformed input are refused instead of
+ * guessed.
  */
 export function parseAmountToCents(raw: string): number | null {
   if (raw.includes('-')) return null
   const normalized = raw.replace(/[^\d.,]/g, '')
   if (!normalized) return null
-  const withDotDecimal = normalized.includes(',')
-    ? normalized.replaceAll('.', '').replaceAll(',', '.')
-    : normalized
-  if (!/^\d+(\.\d+)?$/.test(withDotDecimal)) return null
-  const value = Number(withDotDecimal)
+
+  const lastComma = normalized.lastIndexOf(',')
+  const lastDot = normalized.lastIndexOf('.')
+  let cleaned = normalized
+  if (lastComma !== -1 && lastDot !== -1) {
+    if (lastComma > lastDot) {
+      cleaned = normalized.replaceAll('.', '').replaceAll(',', '.')
+    } else {
+      cleaned = normalized.replaceAll(',', '')
+    }
+  } else if (lastComma !== -1) {
+    cleaned = normalized.replaceAll(',', '.')
+  }
+
+  if (!/^\d+(\.\d+)?$/.test(cleaned)) return null
+  const value = Number(cleaned)
   if (!Number.isFinite(value)) return null
   return Math.round(value * 100)
 }

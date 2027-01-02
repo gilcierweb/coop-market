@@ -116,7 +116,9 @@
       "hypotheticalPlaceholder": "0,00",
       "estimateTitle": "Sua estimativa",
       "invalidAmount": "Informe um valor válido.",
-      "estimateNote": "A estimativa é proporcional à sua participação por volume; a distribuição real usa a sobra aprovada e pode diferenciar alguns centavos."
+      "estimateNote": "A estimativa é proporcional à sua participação por volume; a distribuição real usa a sobra aprovada e pode diferenciar alguns centavos.",
+      "periodRange": "Período: {start} a {end}",
+      "notAvailable": "Não disponível"
     },
     "memberCard": {
       "title": "Carteirinha",

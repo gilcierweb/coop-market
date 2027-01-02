@@ -28,6 +28,15 @@
     </div>
 
     <template v-else-if="estimate">
+      <p class="text-sm text-base-content/55">
+        {{
+          $t('portal.surplus.periodRange', {
+            start: formatDate(estimate.period_start),
+            end: formatDate(estimate.period_end),
+          })
+        }}
+      </p>
+
       <div class="grid gap-4 sm:grid-cols-3">
         <div class="rounded-box border border-base-content/10 bg-base-100 p-5 shadow-sm">
           <p class="text-xs uppercase tracking-wide text-base-content/55">
@@ -51,7 +60,7 @@
           </p>
           <p class="mt-1 text-2xl font-bold text-base-content">
             <span v-if="sharePercent !== null">{{ sharePercent.toFixed(1) }}%</span>
-            <span v-else>—</span>
+            <span v-else>{{ $t('portal.surplus.notAvailable') }}</span>
           </p>
         </div>
       </div>
@@ -112,7 +121,7 @@ import {
 defineOptions({ name: 'PortalSurplusIndexPage' })
 definePageMeta({ layout: 'portal' })
 
-const { formatCents } = useFormatters()
+const { formatCents, formatDate } = useFormatters()
 
 const { data, pending, error, refresh } = useApiFetch<PortalSurplusEstimate>(
   '/portal/surpluses/estimate',
