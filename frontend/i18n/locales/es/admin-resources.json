@@ -148,7 +148,8 @@
       "empty": "No se encontraron registros.",
       "notFound": "Registro no encontrado",
       "notFoundDescription": "El registro solicitado no fue encontrado.",
-      "searchPlaceholder": "Buscar..."
+      "searchPlaceholder": "Buscar...",
+      "invalidId": "ID inválido."
     },
     "roles": {
       "title": "Roles",

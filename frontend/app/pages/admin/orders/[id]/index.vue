@@ -312,7 +312,7 @@ const pageTitle = computed(() => {
 const memberName = computed(() => {
   const name = detail.value?.member_name?.trim()
   if (name) return name
-  return detail.value?.member.membership_number || t('admin.common.noValue')
+  return detail.value?.member.membership_number || t('admin.common.emptyValue')
 })
 
 const breadcrumbItems = computed(() => [
@@ -347,11 +347,11 @@ function memberStatusBadge(status: string): string {
 
 function unitStatusLabel(status: string): string {
   const key = UNIT_STATUS_KEYS[status]
-  return key ? t(key) : status
+  return key ? t(key) : t('admin.statusLabels.unknown')
 }
 
 function formatDateOnly(value: string | null | undefined): string {
-  if (!value) return t('admin.common.noValue')
+  if (!value) return t('admin.common.emptyValue')
   return formatUtcDate(value)
 }
 

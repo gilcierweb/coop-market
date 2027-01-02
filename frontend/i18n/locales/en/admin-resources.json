@@ -148,7 +148,8 @@
       "empty": "No records found.",
       "notFound": "Record not found",
       "notFoundDescription": "The requested record was not found.",
-      "searchPlaceholder": "Search..."
+      "searchPlaceholder": "Search...",
+      "invalidId": "Invalid ID."
     },
     "roles": {
       "title": "Roles",
