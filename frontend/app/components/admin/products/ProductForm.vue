@@ -361,11 +361,14 @@ const memberPriceCents = computed(() =>
 )
 
 const submit = handleSubmit((values) => {
+  // Numeric inputs may hold number values after Vue's cast; payload builders
+  // coerce with Number, so cast through the declared form-value shape.
+  const formValues = values as ProductFormValues
   emit(
     'submit',
     props.mode === 'edit'
-      ? buildProductUpdatePayload(values)
-      : buildProductPayload(values),
+      ? buildProductUpdatePayload(formValues)
+      : buildProductPayload(formValues),
   )
 })
 </script>

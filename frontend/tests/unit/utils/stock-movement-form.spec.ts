@@ -72,6 +72,18 @@ describe('buildStockMovementFormSchema', () => {
     }
   })
 
+  it('accepts a number quantity produced by Vue v-model on type=number inputs', () => {
+    // Regression: Vue casts the input value to number after the first
+    // keystroke, while the schema used to require a string, so every typed
+    // movement silently failed validation.
+    const raw = { ...validValues(), quantity: 5 }
+    const result = v.safeParse(buildStockMovementFormSchema(translate), raw)
+    expect(result.success).toBe(true)
+
+    const badRaw = { ...validValues(), quantity: 0 }
+    expect(v.safeParse(buildStockMovementFormSchema(translate), badRaw).success).toBe(false)
+  })
+
   it('rejects an overlong note', () => {
     const tooLong = v.safeParse(
       buildStockMovementFormSchema(translate),

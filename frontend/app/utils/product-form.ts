@@ -1,12 +1,16 @@
 import * as v from 'valibot'
 import type { Product } from '~/types/domain'
+import type { Translate } from '~/utils/form-types'
+import {
+  hasNumericValue,
+  isIntegerAtLeast,
+  isIntegerBetween,
+  optionalIntegerAtLeast,
+} from '~/utils/form-numeric'
 
 // The product registration contract. The schema and payload builder live here,
 // away from the component, so the validation rules and the exact shape sent to
 // `POST /admin/products` are unit-testable without mounting Nuxt.
-
-/** Translate function shape the schema builder needs; vue-i18n `t` fits. */
-export type Translate = (key: string, named?: Record<string, unknown>) => string
 
 // The backend UnitOfMeasure and ProductStatus variant names: the wire format
 // the API deserializes (the smallint enum serde uses variant names, not labels).
@@ -96,30 +100,6 @@ function nonEmpty(message: string) {
   return v.check((value: string) => value.trim().length > 0, message)
 }
 
-function integerAtLeast(minimum: number, message: string) {
-  return v.check((value: string) => {
-    const parsed = Number(value)
-    return Number.isInteger(parsed) && parsed >= minimum
-  }, message)
-}
-
-function integerBetween(minimum: number, maximum: number, message: string) {
-  return v.check((value: string) => {
-    const parsed = Number(value)
-    return Number.isInteger(parsed) && parsed >= minimum && parsed <= maximum
-  }, message)
-}
-
-// Blank means "not set": the optional numeric fields accept '' and only
-// enforce the bound when a number is actually typed.
-function optionalIntegerAtLeast(minimum: number, message: string) {
-  return v.check((value: string) => {
-    if (value.trim() === '') return true
-    const parsed = Number(value)
-    return Number.isInteger(parsed) && parsed >= minimum
-  }, message)
-}
-
 export function buildProductFormSchema(t: Translate) {
   return v.object({
     unit_id: v.pipe(v.string(), nonEmpty(t('admin.products.form.validation.unit_id_required'))),
@@ -143,22 +123,28 @@ export function buildProductFormSchema(t: Translate) {
       v.string(),
       nonEmpty(t('admin.products.form.validation.unit_of_measure_required')),
     ),
-    // Prices are positive whole cents; the backend enforces the same rules.
+    // Numeric inputs may arrive as string (untouched) or number (Vue casts
+    // type="number" values); the shared predicates accept both.
     market_price_cents: v.pipe(
-      v.string(),
-      nonEmpty(t('admin.products.form.validation.market_price_required')),
-      integerAtLeast(1, t('admin.products.form.validation.market_price_range')),
+      v.unknown(),
+      v.check(hasNumericValue, t('admin.products.form.validation.market_price_required')),
+      v.check(
+        (value) => isIntegerAtLeast(value, 1),
+        t('admin.products.form.validation.market_price_range'),
+      ),
     ),
     cost_price_cents: v.pipe(
-      v.string(),
-      optionalIntegerAtLeast(1, t('admin.products.form.validation.cost_positive')),
+      v.unknown(),
+      v.check(
+        (value) => optionalIntegerAtLeast(value, 1),
+        t('admin.products.form.validation.cost_positive'),
+      ),
     ),
     discount_percent: v.pipe(
-      v.string(),
-      nonEmpty(t('admin.products.form.validation.discount_required')),
-      integerBetween(
-        DISCOUNT_MIN_PERCENT,
-        DISCOUNT_MAX_PERCENT,
+      v.unknown(),
+      v.check(hasNumericValue, t('admin.products.form.validation.discount_required')),
+      v.check(
+        (value) => isIntegerBetween(value, DISCOUNT_MIN_PERCENT, DISCOUNT_MAX_PERCENT),
         t('admin.products.form.validation.discount_range'),
       ),
     ),
@@ -186,12 +172,18 @@ export function buildProductFormSchema(t: Translate) {
     ),
     // Empty means "let the column default apply"; the payload sends 0 anyway.
     stock_quantity: v.pipe(
-      v.string(),
-      integerAtLeast(0, t('admin.products.form.validation.non_negative')),
+      v.unknown(),
+      v.check(
+        (value) => optionalIntegerAtLeast(value, 0),
+        t('admin.products.form.validation.non_negative'),
+      ),
     ),
     min_stock_quantity: v.pipe(
-      v.string(),
-      integerAtLeast(0, t('admin.products.form.validation.non_negative')),
+      v.unknown(),
+      v.check(
+        (value) => optionalIntegerAtLeast(value, 0),
+        t('admin.products.form.validation.non_negative'),
+      ),
     ),
     status: v.pipe(v.string(), nonEmpty(t('admin.products.form.validation.status_required'))),
   })

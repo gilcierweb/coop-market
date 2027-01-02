@@ -16,7 +16,15 @@ export type KycDocumentType = 'IdFront' | 'IdBack' | 'Selfie'
 export type FinancialEntryType = 'Contribution' | 'Purchase' | 'Sale' | 'Refund' | 'Adjustment' | 'SurplusDistribution'
 export type SurplusStatus = 'Calculated' | 'Approved' | 'Distributed'
 export type DistributionCriteria = 'Purchases' | 'Equal'
-export type StockMovementType = 'Entry' | 'Exit' | 'Adjustment' | 'Loss' | 'Return'
+// Wire shape is the Rust enum variant name (serde default), matching
+// backend StockMovementType: PurchaseReceipt, OrderReserved, OrderReleased,
+// AdjustmentIn, AdjustmentOut.
+export type StockMovementType =
+  | 'PurchaseReceipt'
+  | 'OrderReserved'
+  | 'OrderReleased'
+  | 'AdjustmentIn'
+  | 'AdjustmentOut'
 export type NotificationChannel = 'Email' | 'Sms' | 'WhatsApp' | 'Push'
 export type NotificationKind = 'CreditLimitWarning' | 'LowStock' | 'OrderStatus' | 'SurplusDistributed' | 'MembershipStatus'
 export type NotificationStatus = 'Pending' | 'Sent' | 'Failed' | 'Read'

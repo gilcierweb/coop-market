@@ -1,8 +1,6 @@
 import * as v from 'valibot'
 import type { Category } from '~/types/domain'
-
-/** Translate function shape the schema builder needs; vue-i18n `t` fits. */
-export type Translate = (key: string, named?: Record<string, unknown>) => string
+import type { Translate } from '~/utils/form-types'
 
 export const CATEGORY_NAME_MAX_CHARS = 255
 export const CATEGORY_SLUG_MAX_CHARS = 100

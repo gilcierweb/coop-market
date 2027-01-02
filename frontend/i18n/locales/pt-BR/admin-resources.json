@@ -144,6 +144,7 @@
         "quote": "Cotação"
       },
       "created": "Registro criado com sucesso.",
+      "saveError": "Não foi possível salvar.",
       "empty": "Nenhum registro encontrado.",
       "notFound": "Registro não encontrado",
       "notFoundDescription": "O registro solicitado não foi encontrado.",
@@ -492,6 +493,8 @@
             "label": "Tipo de movimentação",
             "options": {
               "PurchaseReceipt": "Recebimento de compra",
+              "OrderReserved": "Reserva de pedido",
+              "OrderReleased": "Liberação de pedido",
               "AdjustmentIn": "Ajuste de entrada",
               "AdjustmentOut": "Ajuste de saída"
             }

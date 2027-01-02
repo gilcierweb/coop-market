@@ -1,7 +1,6 @@
 import * as v from 'valibot'
-
-/** Translate function shape the schema builder needs; vue-i18n `t` fits. */
-export type Translate = (key: string, named?: Record<string, unknown>) => string
+import type { Translate } from '~/utils/form-types'
+import { hasNumericValue, isIntegerAtLeast } from '~/utils/form-numeric'
 
 // The manual movement types the admin endpoint accepts. Reservation types
 // (OrderReserved/OrderReleased) are owned by the order lifecycle and the
@@ -13,6 +12,22 @@ export const MANUAL_MOVEMENT_TYPES = [
 ] as const
 
 export const REFERENCE_NOTE_MAX_CHARS = 500
+
+// Every wire variant gets a label key; the form select iterates only the
+// three manual types, while the movement history list renders all five.
+export const MOVEMENT_TYPE_LABEL_KEYS: Record<string, string> = {
+  PurchaseReceipt: 'admin.stockMovements.form.fields.movementType.options.PurchaseReceipt',
+  OrderReserved: 'admin.stockMovements.form.fields.movementType.options.OrderReserved',
+  OrderReleased: 'admin.stockMovements.form.fields.movementType.options.OrderReleased',
+  AdjustmentIn: 'admin.stockMovements.form.fields.movementType.options.AdjustmentIn',
+  AdjustmentOut: 'admin.stockMovements.form.fields.movementType.options.AdjustmentOut',
+}
+
+/** i18n key for a movement type, or the raw value when it is unknown. */
+export function movementTypeLabelKey(type: unknown): string {
+  const raw = String(type ?? '')
+  return MOVEMENT_TYPE_LABEL_KEYS[raw] ?? raw
+}
 
 export type StockMovementFormValues = {
   product_id: string
@@ -41,13 +56,6 @@ function nonEmpty(message: string) {
   return v.check((value: string) => value.trim().length > 0, message)
 }
 
-function positiveInteger(message: string) {
-  return v.check((value: string) => {
-    const parsed = Number(value)
-    return Number.isInteger(parsed) && parsed >= 1
-  }, message)
-}
-
 export function buildStockMovementFormSchema(t: Translate) {
   return v.object({
     product_id: v.pipe(
@@ -63,10 +71,15 @@ export function buildStockMovementFormSchema(t: Translate) {
         t('admin.stockMovements.form.validation.movement_type_invalid'),
       ),
     ),
+    // Vue casts type="number" inputs to number after the first keystroke;
+    // the shared predicates accept the string|number union.
     quantity: v.pipe(
-      v.string(),
-      nonEmpty(t('admin.stockMovements.form.validation.quantity_required')),
-      positiveInteger(t('admin.stockMovements.form.validation.quantity_positive')),
+      v.unknown(),
+      v.check(hasNumericValue, t('admin.stockMovements.form.validation.quantity_required')),
+      v.check(
+        (value) => isIntegerAtLeast(value, 1),
+        t('admin.stockMovements.form.validation.quantity_positive'),
+      ),
     ),
     reference_note: v.pipe(
       v.string(),

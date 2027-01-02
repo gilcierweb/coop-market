@@ -153,6 +153,30 @@ describe('buildProductFormSchema', () => {
   })
 })
 
+describe('numeric input casting (Vue type=number v-model)', () => {
+  it('accepts number values for every numeric field after Vue casts them', () => {
+    // Regression for the critical form failure: after typing in a number
+    // input Vue supplies a number, not the initial string.
+    const raw = {
+      ...validValues(),
+      market_price_cents: 1500,
+      discount_percent: 25,
+      cost_price_cents: 900,
+      stock_quantity: 12,
+      min_stock_quantity: 3,
+    }
+    const result = v.safeParse(buildProductFormSchema(translate), raw)
+    expect(result.success, result.success ? '' : JSON.stringify(result.issues)).toBe(true)
+  })
+
+  it('still rejects out-of-range numbers', () => {
+    const raw = { ...validValues(), discount_percent: 90 }
+    expect(v.safeParse(buildProductFormSchema(translate), raw).success).toBe(false)
+    const negativePrice = { ...validValues(), market_price_cents: -10 }
+    expect(v.safeParse(buildProductFormSchema(translate), negativePrice).success).toBe(false)
+  })
+})
+
 describe('buildProductPayload', () => {
   it('sends exactly the NewProduct shape with numbers as numbers', () => {
     const payload = buildProductPayload(validValues())

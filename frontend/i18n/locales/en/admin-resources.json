@@ -144,6 +144,7 @@
         "quote": "Quote"
       },
       "created": "Record created successfully.",
+      "saveError": "Could not save.",
       "empty": "No records found.",
       "notFound": "Record not found",
       "notFoundDescription": "The requested record was not found.",
@@ -537,6 +538,8 @@
             "label": "Movement type",
             "options": {
               "PurchaseReceipt": "Supplier receipt",
+              "OrderReserved": "Order reservation",
+              "OrderReleased": "Order release",
               "AdjustmentIn": "Stock adjustment in",
               "AdjustmentOut": "Stock adjustment out"
             }

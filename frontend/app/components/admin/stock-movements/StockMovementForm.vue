@@ -99,6 +99,7 @@ import {
   buildStockMovementPayload,
   stockMovementFormInitialValues,
 } from '~/utils/stock-movement-form'
+import type { StockMovementFormValues } from '~/utils/stock-movement-form'
 
 const props = defineProps<{
   saving?: boolean
@@ -132,6 +133,9 @@ const [quantity] = defineField('quantity')
 const [referenceNote] = defineField('reference_note')
 
 const submit = handleSubmit((values) => {
-  emit('submit', buildStockMovementPayload(values))
+  // Numeric inputs may hold number values after Vue's cast; the payload
+  // builder coerces them with Number, so the form-value type is a boundary
+  // annotation rather than a runtime guarantee.
+  emit('submit', buildStockMovementPayload(values as StockMovementFormValues))
 })
 </script>
