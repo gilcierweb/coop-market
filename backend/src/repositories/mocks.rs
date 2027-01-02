@@ -120,6 +120,11 @@ pub fn mock_container() -> AppContainer {
             crate::db::database::Database::from_config(&config).pool,
         ),
     );
+    // The mock container never calls inventory in handler unit tests; the
+    // pool is lazy and only connects if a test invokes it.
+    let inventory = Arc::new(crate::services::inventory_service::InventoryService::new(
+        crate::db::database::Database::from_config(&config).pool,
+    ));
 
     let users_repo = Arc::new(MockIUserRepository::new());
 
@@ -175,5 +180,6 @@ pub fn mock_container() -> AppContainer {
         order_service,
         surplus_service,
         dashboard_analytics,
+        inventory,
     }
 }

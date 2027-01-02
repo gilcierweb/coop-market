@@ -75,6 +75,7 @@ use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesR
 use crate::repositories::users_repository::{IUserRepository, UsersRepository};
 use crate::services::dashboard_analytics_service::DashboardAnalyticsService;
 use crate::services::email_service::EmailService;
+use crate::services::inventory_service::InventoryService;
 use crate::services::order_service::OrderService;
 use crate::services::pix_brcode::PixSettings;
 use crate::services::surplus_service::SurplusService;
@@ -128,6 +129,8 @@ pub struct AppContainer {
     pub surplus_service: Arc<SurplusService>,
     /// Server-side aggregations for the admin and member dashboards.
     pub dashboard_analytics: Arc<DashboardAnalyticsService>,
+    /// Inventory domain service: manual stock movements and the low-stock report.
+    pub inventory: Arc<InventoryService>,
 }
 
 impl AppContainer {
@@ -143,6 +146,7 @@ impl AppContainer {
         ));
         let surplus_service = Arc::new(SurplusService::new(pool.clone()));
         let dashboard_analytics = Arc::new(DashboardAnalyticsService::new(pool.clone()));
+        let inventory = Arc::new(InventoryService::new(pool.clone()));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 
@@ -197,6 +201,7 @@ impl AppContainer {
             order_service,
             surplus_service,
             dashboard_analytics,
+            inventory,
         }
     }
 }

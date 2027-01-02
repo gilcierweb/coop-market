@@ -9,6 +9,7 @@
 
 use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
+use rust_i18n::t;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -45,9 +46,40 @@ impl InventoryService {
         created_by: Uuid,
         reference_note: Option<String>,
     ) -> AppResult<StockMovementResult> {
-        self.record(
+        self.record_manual(
             product_id,
             StockMovementType::PurchaseReceipt,
+            quantity,
+            created_by,
+            reference_note,
+        )
+        .await
+    }
+
+    /// Records a movement an administrator can create by hand: a supplier
+    /// receipt or a stock adjustment. The reservation types belong to the
+    /// order lifecycle and are refused here.
+    pub async fn record_manual(
+        &self,
+        product_id: Uuid,
+        movement_type: StockMovementType,
+        quantity: i32,
+        created_by: Uuid,
+        reference_note: Option<String>,
+    ) -> AppResult<StockMovementResult> {
+        if !matches!(
+            movement_type,
+            StockMovementType::PurchaseReceipt
+                | StockMovementType::AdjustmentIn
+                | StockMovementType::AdjustmentOut
+        ) {
+            return Err(AppError::Validation(
+                t!("admin.stock_movements.validation.type_not_manual").into_owned(),
+            ));
+        }
+        self.record(
+            product_id,
+            movement_type,
             quantity,
             None,
             None,
@@ -116,7 +148,7 @@ impl InventoryService {
     ) -> AppResult<StockMovementResult> {
         if quantity <= 0 {
             return Err(AppError::Validation(
-                "stock movement quantity must be positive".to_string(),
+                t!("admin.stock_movements.validation.quantity_positive").into_owned(),
             ));
         }
 
@@ -205,11 +237,13 @@ pub(crate) async fn record_movement_on_conn(
         .stock_quantity
         .checked_add(movement.delta_quantity())
         .ok_or_else(|| {
-            AppError::Validation("stock quantity overflow for this movement".to_string())
+            AppError::Validation(
+                t!("admin.stock_movements.validation.quantity_overflow").into_owned(),
+            )
         })?;
     if new_quantity < 0 {
         return Err(AppError::Validation(
-            "insufficient stock for the requested quantity".to_string(),
+            t!("admin.stock_movements.validation.insufficient_stock").into_owned(),
         ));
     }
 

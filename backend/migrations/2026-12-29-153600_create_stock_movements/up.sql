@@ -4,7 +4,9 @@ CREATE TABLE stock_movements (
     -- StockMovementType discriminant (PurchaseReceipt=1, OrderReserved=2,
     -- OrderReleased=3, AdjustmentIn=4, AdjustmentOut=5).
     movement_type       SMALLINT NOT NULL,
-    quantity            INTEGER NOT NULL CHECK (quantity > 0),
+    -- Quantity positivity is enforced by the InventoryService in the app
+    -- layer; business rules do not live in database CHECK constraints.
+    quantity            INTEGER NOT NULL,
     order_id            UUID REFERENCES orders (id),
     purchase_request_id UUID REFERENCES purchase_requests (id),
     reference_note      TEXT,

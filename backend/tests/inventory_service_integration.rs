@@ -309,3 +309,172 @@ async fn overflowing_receipt_quantity_fails_cleanly_without_panic_or_partial_wri
 
     fixture.cleanup().await;
 }
+
+#[actix_web::test]
+async fn manual_adjustments_move_stock_in_both_directions() {
+    let (fixture, _product) = InventoryFixture::new(10, 5).await;
+    let service = fixture.service();
+
+    let adjustment_out = service
+        .record_manual(
+            fixture.product_id,
+            backend::models::stock_movement::StockMovementType::AdjustmentOut,
+            4,
+            fixture.user_id,
+            Some("physical count".to_string()),
+        )
+        .await
+        .expect("adjustment out");
+    assert_eq!(adjustment_out.product.stock_quantity, 6);
+    assert_eq!(
+        adjustment_out.movement.movement_type.as_i16(),
+        backend::models::stock_movement::StockMovementType::AdjustmentOut.as_i16()
+    );
+
+    let adjustment_in = service
+        .record_manual(
+            fixture.product_id,
+            backend::models::stock_movement::StockMovementType::AdjustmentIn,
+            3,
+            fixture.user_id,
+            None,
+        )
+        .await
+        .expect("adjustment in");
+    assert_eq!(adjustment_in.product.stock_quantity, 9);
+    assert_eq!(fixture.stock().await, 9);
+    assert_eq!(fixture.movement_count().await, 2);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn manual_recording_accepts_supplier_receipts() {
+    let (fixture, _product) = InventoryFixture::new(0, 5).await;
+    let service = fixture.service();
+
+    let result = service
+        .record_manual(
+            fixture.product_id,
+            backend::models::stock_movement::StockMovementType::PurchaseReceipt,
+            7,
+            fixture.user_id,
+            None,
+        )
+        .await
+        .expect("manual receipt");
+
+    assert_eq!(result.product.stock_quantity, 7);
+    assert_eq!(
+        result.movement.movement_type.as_i16(),
+        backend::models::stock_movement::StockMovementType::PurchaseReceipt.as_i16()
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn manual_adjustment_cannot_oversell() {
+    let (fixture, _product) = InventoryFixture::new(2, 0).await;
+    let service = fixture.service();
+
+    let rejected = service
+        .record_manual(
+            fixture.product_id,
+            backend::models::stock_movement::StockMovementType::AdjustmentOut,
+            5,
+            fixture.user_id,
+            None,
+        )
+        .await;
+
+    assert!(
+        matches!(rejected, Err(backend::errors::AppError::Validation(_))),
+        "an adjustment out beyond the balance must be a validation error, got {rejected:?}"
+    );
+    assert_eq!(fixture.stock().await, 2, "stock must not change on failure");
+    assert_eq!(
+        fixture.movement_count().await,
+        0,
+        "the rejected adjustment leaves no movement"
+    );
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn manual_recording_refuses_system_managed_types() {
+    let (fixture, _product) = InventoryFixture::new(10, 5).await;
+    let service = fixture.service();
+
+    for system_type in [
+        backend::models::stock_movement::StockMovementType::OrderReserved,
+        backend::models::stock_movement::StockMovementType::OrderReleased,
+    ] {
+        let rejected = service
+            .record_manual(fixture.product_id, system_type, 1, fixture.user_id, None)
+            .await;
+        assert!(
+            matches!(rejected, Err(backend::errors::AppError::Validation(_))),
+            "the order lifecycle owns reservation types, got {rejected:?}"
+        );
+    }
+
+    assert_eq!(fixture.stock().await, 10, "stock stays untouched");
+    assert_eq!(fixture.movement_count().await, 0);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn low_stock_report_skips_inactive_products() {
+    let (fixture, _product) = InventoryFixture::new(0, 5).await;
+    let service = fixture.service();
+
+    // An inactive product below its minimum must stay out of the report: the
+    // cooperative only acts on what members can actually order.
+    let mut conn = fixture.pool.get().await.expect("connection");
+    let inactive = diesel::insert_into(backend::db::schema::products::table)
+        .values(&backend::models::product::NewProduct {
+            unit_id: fixture.unit_id,
+            category_id: fixture.category_id,
+            supplier_id: None,
+            name: format!("Inactive Low Stock {}", Uuid::new_v4()),
+            description: None,
+            unit_of_measure: UnitOfMeasure::Unit,
+            market_price_cents: 500,
+            cost_price_cents: None,
+            discount_percent: 20,
+            barcode: None,
+            brand: None,
+            expires_on: None,
+            stock_quantity: 0,
+            min_stock_quantity: 5,
+            status: ProductStatus::Inactive,
+        })
+        .returning(backend::models::product::Product::as_returning())
+        .get_result(&mut *conn)
+        .await
+        .expect("inactive product");
+
+    let report = service
+        .low_stock_products(Some(fixture.unit_id))
+        .await
+        .expect("low stock query");
+    assert!(
+        report
+            .iter()
+            .any(|product| product.id == fixture.product_id),
+        "the active product below minimum is reported"
+    );
+    assert!(
+        !report.iter().any(|product| product.id == inactive.id),
+        "the inactive product stays out of the report"
+    );
+
+    diesel::delete(backend::db::schema::products::table.find(inactive.id))
+        .execute(&mut *conn)
+        .await
+        .expect("delete inactive product");
+    fixture.cleanup().await;
+}
