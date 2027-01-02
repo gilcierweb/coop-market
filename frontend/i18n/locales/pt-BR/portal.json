@@ -64,6 +64,7 @@
       "orders": "Meus pedidos",
       "notifications": "Notificações",
       "statement": "Extrato de crédito",
+      "surplus": "Simulador de sobras",
       "memberCard": "Carteirinha"
     },
     "notifications": {
@@ -99,6 +100,23 @@
         "SurplusCredit": "Sobra distribuída",
         "Unknown": "Desconhecido"
       }
+    },
+    "surplus": {
+      "title": "Simulador de sobras",
+      "subtitle": "Estime seu retorno pelo seu volume de compras no período.",
+      "loadError": "Não foi possível carregar a estimativa de sobras.",
+      "retry": "Tentar novamente",
+      "loading": "Carregando estimativa...",
+      "yourVolume": "Seu volume de compras",
+      "unitVolume": "Volume de compras da cooperativa",
+      "yourShare": "Sua participação no período",
+      "noVolumeTitle": "Sem volume de compras ainda",
+      "noVolumeDescription": "O simulador precisa de volume de compras no período para estimar sua participação.",
+      "hypotheticalLabel": "Total hipotético de sobra",
+      "hypotheticalPlaceholder": "0,00",
+      "estimateTitle": "Sua estimativa",
+      "invalidAmount": "Informe um valor válido.",
+      "estimateNote": "A estimativa é proporcional à sua participação por volume; a distribuição real usa a sobra aprovada e pode diferenciar alguns centavos."
     },
     "memberCard": {
       "title": "Carteirinha",

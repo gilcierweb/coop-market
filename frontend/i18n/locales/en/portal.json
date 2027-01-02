@@ -64,6 +64,7 @@
       "orders": "My orders",
       "notifications": "Notifications",
       "statement": "Credit statement",
+      "surplus": "Surplus simulator",
       "memberCard": "Member card"
     },
     "notifications": {
@@ -99,6 +100,23 @@
         "SurplusCredit": "Surplus distributed",
         "Unknown": "Unknown"
       }
+    },
+    "surplus": {
+      "title": "Surplus simulator",
+      "subtitle": "Estimate your return based on your purchase volume this period.",
+      "loadError": "We could not load the surplus estimate.",
+      "retry": "Try again",
+      "loading": "Loading estimate...",
+      "yourVolume": "Your purchase volume",
+      "unitVolume": "Cooperative purchase volume",
+      "yourShare": "Your share of the period",
+      "noVolumeTitle": "No purchase volume yet",
+      "noVolumeDescription": "The simulator needs purchase volume in the period to estimate your share.",
+      "hypotheticalLabel": "Hypothetical surplus total",
+      "hypotheticalPlaceholder": "0,00",
+      "estimateTitle": "Your estimate",
+      "invalidAmount": "Enter a valid amount.",
+      "estimateNote": "The estimate is proportional to your volume share; the actual distribution uses the approved surplus and may differ by a few cents."
     },
     "memberCard": {
       "title": "Member card",

@@ -68,6 +68,7 @@ const items = computed(() => [
   { to: '/portal/orders', label: t('portal.navbar.orders'), icon: 'clipboard-list' },
   { to: '/portal/notifications', label: t('portal.navbar.notifications'), icon: 'bell' },
   { to: '/portal/statement', label: t('portal.navbar.statement'), icon: 'receipt' },
+  { to: '/portal/surplus', label: t('portal.navbar.surplus'), icon: 'coins' },
   { to: '/portal/member-card', label: t('portal.navbar.memberCard'), icon: 'certificate' },
   { to: '/portal/support', label: t('portal.navbar.support'), icon: 'message-circle-exclamation' },
 ])

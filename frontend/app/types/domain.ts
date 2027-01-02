@@ -349,6 +349,14 @@ export interface PortalOrderDetail {
   pix: PortalPixPayment | null
 }
 
+// Purchase-volume snapshot of the current period for the surplus simulator.
+export interface PortalSurplusEstimate {
+  period_start: string
+  period_end: string
+  member_volume_cents: number
+  unit_total_volume_cents: number
+}
+
 // Ledger entry types of the portal statement, serialized by the backend as
 // their Rust variant names (the smallint_enum shape). Named apart from the
 // admin FinancialEntryType, which models a different surface.
