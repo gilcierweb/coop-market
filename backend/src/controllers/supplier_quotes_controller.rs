@@ -30,6 +30,24 @@ pub async fn list_supplier_quotes_by_purchase_request(
     Ok(HttpResponse::Ok().json(items))
 }
 
+#[utoipa::path(get, path = "/api/v1/admin/supplier-quotes/{id}/detail", tag = "supplier_quotes", params(("id" = Uuid, Path, description = "Supplier quote identifier")), responses((status = 200, description = "Supplier quote with supplier, purchase request and enriched items", body = crate::services::supplier_quote_service::SupplierQuoteDetailResponse), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "SupplierQuote not found")), security(("bearer_auth" = [])))]
+#[get("/supplier-quotes/{id}/detail")]
+pub async fn detail_supplier_quote(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
+    // The aggregate reads supplier, request and products under the parent
+    // quote authority, so a role such as manager does not need every child
+    // resource grant to open the detail screen.
+    ability.authorize(AbilityAction::Read, AbilityResource::SupplierQuotes)?;
+    let detail = container
+        .supplier_quote_service
+        .detail(id.into_inner())
+        .await?;
+    Ok(HttpResponse::Ok().json(detail))
+}
+
 #[utoipa::path(get, path = "/api/v1/admin/supplier-quotes/{id}", tag = "supplier_quotes", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "SupplierQuote found", body = SupplierQuote), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "SupplierQuote not found")), security(("bearer_auth" = [])))]
 #[get("/supplier-quotes/{id}")]
 pub async fn find_supplier_quote(
@@ -92,6 +110,7 @@ pub async fn list_supplier_quotes(
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_supplier_quotes);
     cfg.service(list_supplier_quotes_by_purchase_request);
+    cfg.service(detail_supplier_quote);
     cfg.service(find_supplier_quote);
     cfg.service(create_supplier_quote);
 }

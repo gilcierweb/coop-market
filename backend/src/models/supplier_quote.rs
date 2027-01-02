@@ -24,6 +24,7 @@ pub struct SupplierQuote {
     pub purchase_request_id: Uuid,
     pub supplier_id: Uuid,
     pub status: SupplierQuoteStatus,
+    #[serde(with = "crate::utils::wire_time::date_option")]
     pub valid_until: Option<Date>,
     #[serde(with = "crate::utils::wire_time::datetime")]
     pub created_at: OffsetDateTime,
@@ -38,6 +39,7 @@ pub struct NewSupplierQuote {
     pub supplier_id: Uuid,
     #[serde(default)]
     pub status: SupplierQuoteStatus,
+    #[serde(with = "crate::utils::wire_time::date_option")]
     pub valid_until: Option<Date>,
 }
 

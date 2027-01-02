@@ -137,6 +137,7 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::supplier_quote_items_controller::create_supplier_quote_item,
         crate::controllers::supplier_quote_items_controller::list_supplier_quote_items,
         crate::controllers::supplier_quotes_controller::list_supplier_quotes_by_purchase_request,
+        crate::controllers::supplier_quotes_controller::detail_supplier_quote,
         crate::controllers::supplier_quotes_controller::find_supplier_quote,
         crate::controllers::supplier_quotes_controller::create_supplier_quote,
         crate::controllers::supplier_quotes_controller::list_supplier_quotes,
@@ -211,6 +212,9 @@ use utoipa::{Modify, OpenApi};
             crate::controllers::users_controller::RoleSummary,
             crate::repositories::traits::users_trait::AdminUserLookupItem,
             crate::repositories::traits::users_trait::AdminUserItem,
+            // supplier quote detail
+            crate::services::supplier_quote_service::SupplierQuoteDetailResponse,
+            crate::services::supplier_quote_service::SupplierQuoteDetailItem,
             // audit logs
             crate::models::audit_log::AuditLog,
             crate::models::audit_log::NewAuditLog,

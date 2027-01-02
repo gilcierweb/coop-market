@@ -508,7 +508,8 @@ macro_rules! catalog_admin_app {
                 web::scope("/admin")
                     .wrap(JwtAuth::new(JwtAuthConfig::new(vec![])))
                     .configure(backend::controllers::products_controller::config)
-                    .configure(backend::controllers::stock_movements_controller::config),
+                    .configure(backend::controllers::stock_movements_controller::config)
+                    .configure(backend::controllers::supplier_quotes_controller::config),
             ),
         )
         .await
@@ -716,4 +717,353 @@ async fn low_stock_route_reports_below_minimum_products_without_uuid_capture() {
     );
 
     cleanup_catalog_product(&db, unit_id, category_id, low_product_id).await;
+}
+
+// ---------------------------------------------------------------------------
+// Supplier quote aggregate detail.
+// ---------------------------------------------------------------------------
+
+mod quote_detail_fixture {
+    use super::*;
+    use backend::models::product::{NewProduct, Product, ProductStatus, UnitOfMeasure};
+    use backend::models::purchase_request::{NewPurchaseRequest, PurchaseRequestStatus};
+    use backend::models::purchase_request_item::NewPurchaseRequestItem;
+    use backend::models::supplier::{NewSupplier, Supplier, SupplierStatus};
+    use backend::models::supplier_quote::{NewSupplierQuote, SupplierQuoteStatus};
+    use backend::models::supplier_quote_item::NewSupplierQuoteItem;
+    use time::macros::date;
+
+    pub const SUPPLIER_NAME: &str = "HTTP Quote Supplier";
+    pub const QUOTED_PRODUCT: &str = "Quoted Product";
+    pub const UNPRICED_PRODUCT: &str = "Unpriced Product";
+    pub const REQUESTED_QUANTITY: i32 = 20;
+    pub const UNIT_PRICE_CENTS: i64 = 2400;
+    pub const REQUESTER_NAME: &str = "Quote Requester";
+
+    pub struct QuoteDetailFixture {
+        pub created_by: Uuid,
+        pub supplier_id: Uuid,
+        pub quote_id: Uuid,
+        pub purchase_request_id: Uuid,
+        pub unit_id: Uuid,
+        pub category_id: Uuid,
+        pub product_ids: Vec<Uuid>,
+    }
+
+    pub async fn seed(db: &TestDb, created_by: Uuid) -> QuoteDetailFixture {
+        let mut conn = db.pool().get().await.expect("db connection");
+
+        let unit = diesel::insert_into(backend::db::schema::units::table)
+            .values(&NewUnit {
+                name: format!("HTTP Quote Unit {}", Uuid::new_v4()),
+                city: "Fortaleza".to_string(),
+                state: "CE".to_string(),
+                status: UnitStatus::Active,
+            })
+            .returning(Unit::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("unit");
+
+        let category = diesel::insert_into(backend::db::schema::categories::table)
+            .values(&NewCategory {
+                slug: format!("http-quote-cat-{}", Uuid::new_v4()),
+                name: "HTTP Quote Category".to_string(),
+            })
+            .returning(backend::models::category::Category::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("category");
+
+        let supplier = diesel::insert_into(backend::db::schema::suppliers::table)
+            .values(&NewSupplier {
+                name: SUPPLIER_NAME.to_string(),
+                document: Some(
+                    Uuid::new_v4()
+                        .simple()
+                        .to_string()
+                        .chars()
+                        .take(14)
+                        .collect(),
+                ),
+                contact_email: Some("quote.supplier@example.com".to_string()),
+                contact_phone: Some("85999990000".to_string()),
+                status: SupplierStatus::Active,
+            })
+            .returning(Supplier::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("supplier");
+
+        let mut product_ids = Vec::new();
+        for name in [QUOTED_PRODUCT, UNPRICED_PRODUCT] {
+            let product = diesel::insert_into(backend::db::schema::products::table)
+                .values(&NewProduct {
+                    unit_id: unit.id,
+                    category_id: category.id,
+                    supplier_id: Some(supplier.id),
+                    name: name.to_string(),
+                    description: None,
+                    unit_of_measure: UnitOfMeasure::Unit,
+                    market_price_cents: 3000,
+                    cost_price_cents: None,
+                    discount_percent: 0,
+                    barcode: None,
+                    brand: None,
+                    expires_on: None,
+                    stock_quantity: 0,
+                    min_stock_quantity: 0,
+                    status: ProductStatus::Active,
+                })
+                .returning(Product::as_returning())
+                .get_result(&mut *conn)
+                .await
+                .expect("product");
+            product_ids.push(product.id);
+        }
+
+        diesel::insert_into(backend::db::schema::profiles::table)
+            .values(backend::models::profile::NewProfile {
+                full_name: Some(REQUESTER_NAME.to_string()),
+                ..backend::models::profile::NewProfile::for_user(created_by, 1)
+            })
+            .execute(&mut *conn)
+            .await
+            .expect("requester profile");
+
+        let purchase_request = diesel::insert_into(backend::db::schema::purchase_requests::table)
+            .values(&NewPurchaseRequest {
+                created_by,
+                status: PurchaseRequestStatus::Quoting,
+            })
+            .returning(backend::models::purchase_request::PurchaseRequest::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("purchase request");
+
+        let mut request_item_ids = Vec::new();
+        for product_id in &product_ids {
+            let item = diesel::insert_into(backend::db::schema::purchase_request_items::table)
+                .values(&NewPurchaseRequestItem {
+                    purchase_request_id: purchase_request.id,
+                    product_id: *product_id,
+                    quantity: REQUESTED_QUANTITY,
+                })
+                .returning(
+                    backend::models::purchase_request_item::PurchaseRequestItem::as_returning(),
+                )
+                .get_result(&mut *conn)
+                .await
+                .expect("purchase request item");
+            request_item_ids.push(item.id);
+        }
+
+        let quote = diesel::insert_into(backend::db::schema::supplier_quotes::table)
+            .values(&NewSupplierQuote {
+                purchase_request_id: purchase_request.id,
+                supplier_id: supplier.id,
+                status: SupplierQuoteStatus::Received,
+                valid_until: Some(date!(2027 - 12 - 31)),
+            })
+            .returning(backend::models::supplier_quote::SupplierQuote::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("supplier quote");
+
+        diesel::insert_into(backend::db::schema::supplier_quote_items::table)
+            .values(&NewSupplierQuoteItem {
+                quote_id: quote.id,
+                purchase_request_item_id: request_item_ids[0],
+                unit_price_cents: UNIT_PRICE_CENTS,
+            })
+            .returning(backend::models::supplier_quote_item::SupplierQuoteItem::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("supplier quote item");
+
+        QuoteDetailFixture {
+            created_by,
+            supplier_id: supplier.id,
+            quote_id: quote.id,
+            purchase_request_id: purchase_request.id,
+            unit_id: unit.id,
+            category_id: category.id,
+            product_ids,
+        }
+    }
+
+    pub async fn cleanup(db: &TestDb, fixture: &QuoteDetailFixture) {
+        let mut conn = db.pool().get().await.expect("db connection");
+        diesel::delete(
+            backend::db::schema::supplier_quote_items::table
+                .filter(backend::db::schema::supplier_quote_items::quote_id.eq(fixture.quote_id)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete quote items");
+        diesel::delete(backend::db::schema::supplier_quotes::table.find(fixture.quote_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete quote");
+        diesel::delete(
+            backend::db::schema::purchase_request_items::table.filter(
+                backend::db::schema::purchase_request_items::purchase_request_id
+                    .eq(fixture.purchase_request_id),
+            ),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete purchase request items");
+        diesel::delete(
+            backend::db::schema::purchase_requests::table.find(fixture.purchase_request_id),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete purchase request");
+        diesel::delete(
+            backend::db::schema::products::table
+                .filter(backend::db::schema::products::id.eq_any(&fixture.product_ids)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete products");
+        diesel::delete(backend::db::schema::categories::table.find(fixture.category_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete category");
+        diesel::delete(backend::db::schema::units::table.find(fixture.unit_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete unit");
+        diesel::delete(backend::db::schema::suppliers::table.find(fixture.supplier_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete supplier");
+        diesel::delete(
+            backend::db::schema::profiles::table
+                .filter(backend::db::schema::profiles::user_id.eq(fixture.created_by)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete requester profile");
+    }
+}
+
+#[actix_web::test]
+async fn supplier_quote_detail_aggregates_supplier_request_and_enriched_items() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let manager = subject_with_roles(&db, &["manager"]).await;
+    let fixture = quote_detail_fixture::seed(&db, manager).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/admin/supplier-quotes/{}/detail",
+            fixture.quote_id
+        ))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, manager)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    let status = resp.status();
+    let bytes = actix_web::body::to_bytes(resp.into_body())
+        .await
+        .expect("body bytes");
+    quote_detail_fixture::cleanup(&db, &fixture).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the manager reads the aggregate by its parent quote authority"
+    );
+
+    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+
+    assert_eq!(json["quote"]["id"], fixture.quote_id.to_string());
+    assert_eq!(json["quote"]["status"], "Received");
+    assert_eq!(json["quote"]["valid_until"], "2027-12-31");
+    assert_eq!(json["supplier"]["id"], fixture.supplier_id.to_string());
+    assert_eq!(
+        json["supplier"]["name"],
+        quote_detail_fixture::SUPPLIER_NAME
+    );
+    assert_eq!(
+        json["supplier"]["contact_email"],
+        "quote.supplier@example.com"
+    );
+    assert_eq!(
+        json["purchase_request"]["id"],
+        fixture.purchase_request_id.to_string()
+    );
+    assert_eq!(json["purchase_request"]["status"], "Quoting");
+    assert_eq!(json["requester_name"], quote_detail_fixture::REQUESTER_NAME);
+    assert_eq!(
+        json["quoted_total_cents"],
+        quote_detail_fixture::REQUESTED_QUANTITY as i64 * quote_detail_fixture::UNIT_PRICE_CENTS
+    );
+
+    let items = json["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 2);
+    let quoted = items
+        .iter()
+        .find(|item| item["product_name"] == quote_detail_fixture::QUOTED_PRODUCT)
+        .expect("quoted item");
+    assert_eq!(
+        quoted["requested_quantity"],
+        quote_detail_fixture::REQUESTED_QUANTITY
+    );
+    assert_eq!(
+        quoted["unit_price_cents"],
+        quote_detail_fixture::UNIT_PRICE_CENTS
+    );
+    assert_eq!(
+        quoted["line_total_cents"],
+        quote_detail_fixture::REQUESTED_QUANTITY as i64 * quote_detail_fixture::UNIT_PRICE_CENTS
+    );
+    assert!(quoted["quote_item_id"].is_string());
+
+    let unpriced = items
+        .iter()
+        .find(|item| item["product_name"] == quote_detail_fixture::UNPRICED_PRODUCT)
+        .expect("unpriced item");
+    assert_eq!(
+        unpriced["requested_quantity"],
+        quote_detail_fixture::REQUESTED_QUANTITY
+    );
+    assert!(unpriced["quote_item_id"].is_null());
+    assert!(unpriced["unit_price_cents"].is_null());
+    assert!(unpriced["line_total_cents"].is_null());
+}
+
+#[actix_web::test]
+async fn supplier_quote_detail_requires_quote_read_and_reports_missing() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let viewer = subject_with_roles(&db, &["viewer"]).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!("/admin/supplier-quotes/{}/detail", Uuid::new_v4()))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, viewer)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    let manager = subject_with_roles(&db, &["manager"]).await;
+    let req = test::TestRequest::get()
+        .uri(&format!("/admin/supplier-quotes/{}/detail", Uuid::new_v4()))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, manager)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
 }
