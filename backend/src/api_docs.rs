@@ -72,6 +72,7 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::order_items_controller::create_order_item,
         crate::controllers::order_items_controller::list_order_items,
         crate::controllers::orders_controller::list_orders_by_member,
+        crate::controllers::orders_controller::detail_order,
         crate::controllers::orders_controller::find_order,
         crate::controllers::orders_controller::create_order,
         crate::controllers::orders_controller::list_orders,
@@ -214,6 +215,7 @@ use utoipa::{Modify, OpenApi};
             crate::repositories::traits::users_trait::AdminUserItem,
             // supplier quote detail
             crate::services::supplier_quote_service::SupplierQuoteDetailResponse,
+            crate::services::order_service::OrderDetailResponse,
             crate::services::supplier_quote_service::SupplierQuoteDetailItem,
             // audit logs
             crate::models::audit_log::AuditLog,

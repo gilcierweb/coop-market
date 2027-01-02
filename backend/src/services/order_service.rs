@@ -8,14 +8,16 @@
 //! placement back, so a rejected credit cannot leave reserved stock or an
 //! empty order behind.
 
-use diesel::{ExpressionMethods, OptionalExtension, QueryDsl, SelectableHelper};
+use diesel::{ExpressionMethods, JoinOnDsl, OptionalExtension, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::DBPool;
 use crate::DbPoolExt;
-use crate::db::schema::{financial_entries, members, order_items, orders, payments, products};
+use crate::db::schema::{
+    financial_entries, members, order_items, orders, payments, products, profiles, units,
+};
 use crate::errors::{AppError, AppResult};
 use crate::models::financial_entry::FinancialEntryType;
 use crate::models::member::Member;
@@ -24,6 +26,7 @@ use crate::models::order_item::{NewOrderItem, OrderItem};
 use crate::models::payment::{NewPayment, Payment, PaymentMethod, PaymentPurpose, PaymentStatus};
 use crate::models::product::{Product, ProductStatus};
 use crate::models::stock_movement::StockMovementType;
+use crate::models::unit::Unit;
 use crate::services::inventory_service::record_movement_on_conn;
 use crate::services::mutual_credit_service::{post_normal_on_conn, reverse_on_conn};
 use crate::services::pix_brcode::{PixCharge, PixSettings, build_br_code};
@@ -110,6 +113,18 @@ pub struct OrderItemDetail {
     pub quantity: i32,
     pub unit_price_cents: i64,
     pub line_total_cents: i64,
+}
+
+/// Aggregated order detail for admin screens: order plus resolved member,
+/// unit, display name, and enriched items.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct OrderDetailResponse {
+    pub order: Order,
+    pub member: Member,
+    pub unit: Unit,
+    /// Display name of the member's user profile, when available.
+    pub member_name: Option<String>,
+    pub items: Vec<OrderItemDetail>,
 }
 
 pub struct OrderService {
@@ -723,6 +738,96 @@ impl OrderService {
         }
 
         Ok(cancelled)
+    }
+
+    /// Aggregated order detail for the admin screen: order, member, unit,
+    /// resolved member name, and enriched line items. Assembled in one
+    /// transaction so the screen never renders raw foreign keys.
+    pub async fn detail(&self, order_id: Uuid) -> AppResult<OrderDetailResponse> {
+        self.db
+            .run_transaction(move |conn| {
+                Box::pin(async move {
+                    let order = orders::table
+                        .find(order_id)
+                        .first::<Order>(conn)
+                        .await
+                        .map_err(|error| AppError::from_diesel(error, "Order"))?;
+
+                    let member = members::table
+                        .find(order.member_id)
+                        .first::<Member>(conn)
+                        .await
+                        .map_err(|error| AppError::from_diesel(error, "Member"))?;
+
+                    let unit = units::table
+                        .find(order.unit_id)
+                        .first::<Unit>(conn)
+                        .await
+                        .map_err(|error| AppError::from_diesel(error, "Unit"))?;
+
+                    let member_name = profiles::table
+                        .filter(profiles::user_id.eq(member.user_id))
+                        .select((
+                            profiles::full_name,
+                            profiles::first_name,
+                            profiles::last_name,
+                        ))
+                        .first::<(Option<String>, Option<String>, Option<String>)>(conn)
+                        .await
+                        .optional()?
+                        .and_then(|(full_name, first_name, last_name)| {
+                            full_name
+                                .filter(|name| !name.trim().is_empty())
+                                .or_else(|| {
+                                    let joined = [first_name, last_name]
+                                        .into_iter()
+                                        .flatten()
+                                        .filter(|part| !part.trim().is_empty())
+                                        .collect::<Vec<_>>()
+                                        .join(" ");
+                                    (!joined.is_empty()).then_some(joined)
+                                })
+                        });
+
+                    let items = order_items::table
+                        .filter(order_items::order_id.eq(order_id))
+                        .inner_join(products::table.on(products::id.eq(order_items::product_id)))
+                        .select((
+                            order_items::id,
+                            order_items::product_id,
+                            products::name,
+                            order_items::quantity,
+                            order_items::unit_price_cents,
+                        ))
+                        .load::<(Uuid, Uuid, String, i32, i64)>(conn)
+                        .await?;
+
+                    let items = items
+                        .into_iter()
+                        .map(
+                            |(id, product_id, product_name, quantity, unit_price_cents)| {
+                                OrderItemDetail {
+                                    id,
+                                    product_id,
+                                    product_name,
+                                    quantity,
+                                    unit_price_cents,
+                                    line_total_cents: i64::from(quantity) * unit_price_cents,
+                                }
+                            },
+                        )
+                        .collect();
+
+                    Ok(OrderDetailResponse {
+                        order,
+                        member,
+                        unit,
+                        member_name,
+                        items,
+                    })
+                })
+            })
+            .await
     }
 
     /// Marks an open/confirmed order as picked up. Stock was already reserved

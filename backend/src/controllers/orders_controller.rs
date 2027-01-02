@@ -39,6 +39,30 @@ pub async fn list_orders_by_member(
     Ok(HttpResponse::Ok().json(items))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/orders/{id}/detail",
+    tag = "orders",
+    params(("id" = Uuid, Path, description = "Order identifier")),
+    responses(
+        (status = 200, description = "Order aggregate detail", body = crate::services::order_service::OrderDetailResponse),
+        (status = 401, description = "Authentication required"),
+        (status = 403, description = "Missing authority"),
+        (status = 404, description = "Order not found")
+    ),
+    security(("bearer_auth" = []))
+)]
+#[get("/orders/{id}/detail")]
+pub async fn detail_order(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::Orders)?;
+    let detail = container.order_service.detail(id.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(detail))
+}
+
 #[utoipa::path(get, path = "/api/v1/admin/orders/{id}", tag = "orders", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "Order found", body = Order), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "Order not found")), security(("bearer_auth" = [])))]
 #[get("/orders/{id}")]
 pub async fn find_order(
@@ -179,6 +203,7 @@ pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(analytics_orders);
     cfg.service(list_orders);
     cfg.service(list_orders_by_member);
+    cfg.service(detail_order);
     cfg.service(find_order);
     cfg.service(create_order);
     cfg.service(pickup_order_by_code);

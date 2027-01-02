@@ -509,7 +509,8 @@ macro_rules! catalog_admin_app {
                     .wrap(JwtAuth::new(JwtAuthConfig::new(vec![])))
                     .configure(backend::controllers::products_controller::config)
                     .configure(backend::controllers::stock_movements_controller::config)
-                    .configure(backend::controllers::supplier_quotes_controller::config),
+                    .configure(backend::controllers::supplier_quotes_controller::config)
+                    .configure(backend::controllers::orders_controller::config),
             ),
         )
         .await
@@ -1062,6 +1063,280 @@ async fn supplier_quote_detail_requires_quote_read_and_reports_missing() {
         .insert_header((
             actix_web::http::header::AUTHORIZATION,
             format!("Bearer {}", bearer(&config, manager)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+}
+
+// ---------------------------------------------------------------------------
+// Order aggregate detail.
+// ---------------------------------------------------------------------------
+
+mod order_detail_fixture {
+    use super::*;
+    use backend::models::member::{Member, MemberStatus, NewMember};
+    use backend::models::order::{NewOrder, Order, OrderPaymentMethod, OrderStatus};
+    use backend::models::order_item::NewOrderItem;
+    use backend::models::profile::NewProfile;
+    use time::macros::date;
+
+    pub const MEMBER_NAME: &str = "Order Member";
+    pub const PRODUCT_NAME: &str = "Order Product";
+    pub const QUANTITY: i32 = 4;
+    pub const UNIT_PRICE_CENTS: i64 = 1200;
+
+    pub struct OrderDetailFixture {
+        pub order_id: Uuid,
+        pub member_id: Uuid,
+        pub unit_id: Uuid,
+        pub category_id: Uuid,
+        pub product_id: Uuid,
+        pub actor_id: Uuid,
+    }
+
+    pub async fn seed(db: &TestDb, actor: Uuid) -> OrderDetailFixture {
+        let mut conn = db.pool().get().await.expect("db connection");
+
+        let unit = diesel::insert_into(backend::db::schema::units::table)
+            .values(&NewUnit {
+                name: format!("HTTP Order Unit {}", Uuid::new_v4()),
+                city: "Fortaleza".to_string(),
+                state: "CE".to_string(),
+                status: UnitStatus::Active,
+            })
+            .returning(Unit::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("unit");
+
+        let category = diesel::insert_into(backend::db::schema::categories::table)
+            .values(&NewCategory {
+                slug: format!("http-order-cat-{}", Uuid::new_v4()),
+                name: "HTTP Order Category".to_string(),
+            })
+            .returning(backend::models::category::Category::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("category");
+
+        let product = diesel::insert_into(backend::db::schema::products::table)
+            .values(&NewProduct {
+                unit_id: unit.id,
+                category_id: category.id,
+                supplier_id: None,
+                name: PRODUCT_NAME.to_string(),
+                description: None,
+                unit_of_measure: UnitOfMeasure::Unit,
+                market_price_cents: UNIT_PRICE_CENTS,
+                cost_price_cents: None,
+                discount_percent: 0,
+                barcode: None,
+                brand: None,
+                expires_on: None,
+                stock_quantity: 0,
+                min_stock_quantity: 0,
+                status: ProductStatus::Active,
+            })
+            .returning(Product::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("product");
+
+        let member = diesel::insert_into(backend::db::schema::members::table)
+            .values(&NewMember {
+                user_id: actor,
+                unit_id: unit.id,
+                membership_number: format!("ORD-{}", Uuid::new_v4().simple()),
+                status: MemberStatus::Active,
+                joined_at: Some(date!(2026 - 01 - 15)),
+            })
+            .returning(Member::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("member");
+
+        let pickup_code = Uuid::new_v4()
+            .simple()
+            .to_string()
+            .chars()
+            .take(8)
+            .collect::<String>()
+            .to_uppercase();
+
+        let order = diesel::insert_into(backend::db::schema::orders::table)
+            .values(&NewOrder {
+                member_id: member.id,
+                unit_id: unit.id,
+                status: OrderStatus::Open,
+                payment_method: OrderPaymentMethod::MutualCredit,
+                pickup_code,
+            })
+            .returning(Order::as_returning())
+            .get_result(&mut *conn)
+            .await
+            .expect("order");
+
+        let total_cents = i64::from(QUANTITY) * UNIT_PRICE_CENTS;
+        diesel::update(backend::db::schema::orders::table.find(order.id))
+            .set(backend::db::schema::orders::total_amount_cents.eq(total_cents))
+            .execute(&mut *conn)
+            .await
+            .expect("order total");
+
+        diesel::insert_into(backend::db::schema::order_items::table)
+            .values(&NewOrderItem {
+                order_id: order.id,
+                product_id: product.id,
+                quantity: QUANTITY,
+                unit_price_cents: UNIT_PRICE_CENTS,
+            })
+            .execute(&mut *conn)
+            .await
+            .expect("order item");
+
+        diesel::insert_into(backend::db::schema::profiles::table)
+            .values(NewProfile {
+                full_name: Some(MEMBER_NAME.to_string()),
+                ..NewProfile::for_user(actor, 1)
+            })
+            .execute(&mut *conn)
+            .await
+            .expect("member profile");
+
+        OrderDetailFixture {
+            order_id: order.id,
+            member_id: member.id,
+            unit_id: unit.id,
+            category_id: category.id,
+            product_id: product.id,
+            actor_id: actor,
+        }
+    }
+
+    pub async fn cleanup(db: &TestDb, fixture: &OrderDetailFixture) {
+        let mut conn = db.pool().get().await.expect("db connection");
+        diesel::delete(
+            backend::db::schema::order_items::table
+                .filter(backend::db::schema::order_items::order_id.eq(fixture.order_id)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete order items");
+        diesel::delete(backend::db::schema::orders::table.find(fixture.order_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete order");
+        diesel::delete(backend::db::schema::members::table.find(fixture.member_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete member");
+        diesel::delete(backend::db::schema::products::table.find(fixture.product_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete product");
+        diesel::delete(backend::db::schema::categories::table.find(fixture.category_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete category");
+        diesel::delete(backend::db::schema::units::table.find(fixture.unit_id))
+            .execute(&mut *conn)
+            .await
+            .expect("delete unit");
+        diesel::delete(
+            backend::db::schema::profiles::table
+                .filter(backend::db::schema::profiles::user_id.eq(fixture.actor_id)),
+        )
+        .execute(&mut *conn)
+        .await
+        .expect("delete member profile");
+    }
+}
+
+#[actix_web::test]
+async fn order_detail_aggregates_member_unit_profile_and_items() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let support = subject_with_roles(&db, &["support"]).await;
+    let fixture = order_detail_fixture::seed(&db, support).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!("/admin/orders/{}/detail", fixture.order_id))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, support)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    let status = resp.status();
+    let bytes = actix_web::body::to_bytes(resp.into_body())
+        .await
+        .expect("body bytes");
+    order_detail_fixture::cleanup(&db, &fixture).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the support role reads the aggregate by its parent order authority"
+    );
+
+    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(json["order"]["id"], fixture.order_id.to_string());
+    assert_eq!(json["order"]["status"], "Open");
+    assert_eq!(json["order"]["payment_method"], "MutualCredit");
+    assert_eq!(
+        json["order"]["total_amount_cents"],
+        i64::from(order_detail_fixture::QUANTITY) * order_detail_fixture::UNIT_PRICE_CENTS
+    );
+    assert!(json["order"]["pickup_code"].is_string());
+    assert!(json["order"]["created_at"].is_string());
+    assert_eq!(json["member"]["id"], fixture.member_id.to_string());
+    assert_eq!(json["member"]["status"], "Active");
+    assert!(json["member"]["membership_number"].is_string());
+    assert_eq!(json["unit"]["id"], fixture.unit_id.to_string());
+    assert_eq!(json["unit"]["state"], "CE");
+    assert!(json["unit"]["name"].is_string());
+    assert_eq!(json["member_name"], order_detail_fixture::MEMBER_NAME);
+
+    let items = json["items"].as_array().expect("items array");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["product_name"], order_detail_fixture::PRODUCT_NAME);
+    assert_eq!(items[0]["quantity"], order_detail_fixture::QUANTITY);
+    assert_eq!(
+        items[0]["unit_price_cents"],
+        order_detail_fixture::UNIT_PRICE_CENTS
+    );
+    assert_eq!(
+        items[0]["line_total_cents"],
+        i64::from(order_detail_fixture::QUANTITY) * order_detail_fixture::UNIT_PRICE_CENTS
+    );
+}
+
+#[actix_web::test]
+async fn order_detail_requires_order_read_and_reports_missing() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let viewer = subject_with_roles(&db, &["viewer"]).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let req = test::TestRequest::get()
+        .uri(&format!("/admin/orders/{}/detail", Uuid::new_v4()))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, viewer)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+
+    let support = subject_with_roles(&db, &["support"]).await;
+    let req = test::TestRequest::get()
+        .uri(&format!("/admin/orders/{}/detail", Uuid::new_v4()))
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, support)),
         ))
         .to_request();
     let resp = test::call_service(&app, req).await;

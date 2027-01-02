@@ -34,6 +34,7 @@ pub struct Member {
     pub unit_id: Uuid,
     pub membership_number: String,
     pub status: MemberStatus,
+    #[serde(with = "crate::utils::wire_time::date_option")]
     pub joined_at: Option<Date>,
     #[serde(with = "crate::utils::wire_time::datetime")]
     pub created_at: OffsetDateTime,
