@@ -365,6 +365,21 @@
           "name": {
             "label": "Nombre"
           },
+          "description": {
+            "label": "Descripción"
+          },
+          "brand": {
+            "label": "Marca"
+          },
+          "barcode": {
+            "label": "Código de barras"
+          },
+          "costPriceCents": {
+            "label": "Precio de costo (céntimos)"
+          },
+          "expiresOn": {
+            "label": "Vencimiento"
+          },
           "unitOfMeasure": {
             "label": "Unidad de medida",
             "options": {
@@ -407,9 +422,14 @@
           "market_price_required": "El precio de mercado es obligatorio.",
           "market_price_range": "El precio de mercado debe ser un número entero de céntimos mayor que cero.",
           "discount_required": "El descuento del socio es obligatorio.",
-          "discount_range": "El descuento del socio debe ser un número entero entre 15 y 50.",
+          "discount_range": "El descuento del socio debe ser un número entero entre 0 y 50.",
           "non_negative": "Debe ser un número entero mayor o igual a cero.",
-          "status_required": "El estado es obligatorio."
+          "status_required": "El estado es obligatorio.",
+          "description_too_long": "La descripción debe tener como máximo 2000 caracteres.",
+          "brand_too_long": "La marca debe tener como máximo 255 caracteres.",
+          "barcode_invalid": "El código de barras debe tener de 12 a 14 dígitos.",
+          "cost_positive": "El precio de costo debe ser un número entero mayor que cero.",
+          "expires_on_invalid": "El vencimiento debe ser una fecha válida."
         }
       }
     },

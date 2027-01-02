@@ -365,6 +365,21 @@
           "name": {
             "label": "Nome"
           },
+          "description": {
+            "label": "Descrição"
+          },
+          "brand": {
+            "label": "Marca"
+          },
+          "barcode": {
+            "label": "Código de barras"
+          },
+          "costPriceCents": {
+            "label": "Preço de custo (centavos)"
+          },
+          "expiresOn": {
+            "label": "Validade"
+          },
           "unitOfMeasure": {
             "label": "Unidade de medida",
             "options": {
@@ -407,9 +422,14 @@
           "market_price_required": "O preço de mercado é obrigatório.",
           "market_price_range": "O preço de mercado deve ser um número inteiro de centavos maior que zero.",
           "discount_required": "O desconto do cooperado é obrigatório.",
-          "discount_range": "O desconto do cooperado deve ser um número inteiro entre 15 e 50.",
+          "discount_range": "O desconto do cooperado deve ser um número inteiro entre 0 e 50.",
           "non_negative": "Deve ser um número inteiro maior ou igual a zero.",
-          "status_required": "O status é obrigatório."
+          "status_required": "O status é obrigatório.",
+          "description_too_long": "A descrição deve ter no máximo 2000 caracteres.",
+          "brand_too_long": "A marca deve ter no máximo 255 caracteres.",
+          "barcode_invalid": "O código de barras deve ter 12 a 14 dígitos.",
+          "cost_positive": "O preço de custo deve ser um número inteiro maior que zero.",
+          "expires_on_invalid": "A validade deve ser uma data válida."
         }
       }
     },

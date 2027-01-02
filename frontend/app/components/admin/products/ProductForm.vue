@@ -75,6 +75,49 @@
         <span v-if="errors.name" class="text-error text-xs mt-1 block">{{ errors.name }}</span>
       </div>
 
+      <div class="md:col-span-2">
+        <label class="label-text font-semibold" for="productDescription">
+          {{ $t('admin.products.form.fields.description.label') }}
+        </label>
+        <textarea
+          id="productDescription"
+          v-model="description"
+          class="textarea w-full"
+          rows="3"
+          :class="{ 'is-invalid': errors.description }"
+        ></textarea>
+        <span v-if="errors.description" class="text-error text-xs mt-1 block">{{ errors.description }}</span>
+      </div>
+
+      <div>
+        <label class="label-text font-semibold" for="productBrand">
+          {{ $t('admin.products.form.fields.brand.label') }}
+        </label>
+        <input
+          id="productBrand"
+          v-model="brand"
+          type="text"
+          class="input w-full"
+          :class="{ 'is-invalid': errors.brand }"
+        />
+        <span v-if="errors.brand" class="text-error text-xs mt-1 block">{{ errors.brand }}</span>
+      </div>
+
+      <div>
+        <label class="label-text font-semibold" for="productBarcode">
+          {{ $t('admin.products.form.fields.barcode.label') }}
+        </label>
+        <input
+          id="productBarcode"
+          v-model="barcode"
+          type="text"
+          inputmode="numeric"
+          class="input w-full"
+          :class="{ 'is-invalid': errors.barcode }"
+        />
+        <span v-if="errors.barcode" class="text-error text-xs mt-1 block">{{ errors.barcode }}</span>
+      </div>
+
       <div>
         <label class="label-text font-semibold" for="productUnitOfMeasure">
           {{ $t('admin.products.form.fields.unitOfMeasure.label') }}
@@ -147,6 +190,22 @@
         <span v-if="errors.discount_percent" class="text-error text-xs mt-1 block">{{ errors.discount_percent }}</span>
       </div>
 
+      <div>
+        <label class="label-text font-semibold" for="productCostPriceCents">
+          {{ $t('admin.products.form.fields.costPriceCents.label') }}
+        </label>
+        <input
+          id="productCostPriceCents"
+          v-model="costPriceCents"
+          type="number"
+          min="1"
+          step="1"
+          class="input w-full"
+          :class="{ 'is-invalid': errors.cost_price_cents }"
+        />
+        <span v-if="errors.cost_price_cents" class="text-error text-xs mt-1 block">{{ errors.cost_price_cents }}</span>
+      </div>
+
       <div class="md:col-span-2">
         <p
           v-if="memberPriceCents !== null"
@@ -186,6 +245,20 @@
           :class="{ 'is-invalid': errors.min_stock_quantity }"
         />
         <span v-if="errors.min_stock_quantity" class="text-error text-xs mt-1 block">{{ errors.min_stock_quantity }}</span>
+      </div>
+
+      <div>
+        <label class="label-text font-semibold" for="productExpiresOn">
+          {{ $t('admin.products.form.fields.expiresOn.label') }}
+        </label>
+        <input
+          id="productExpiresOn"
+          v-model="expiresOn"
+          type="date"
+          class="input w-full"
+          :class="{ 'is-invalid': errors.expires_on }"
+        />
+        <span v-if="errors.expires_on" class="text-error text-xs mt-1 block">{{ errors.expires_on }}</span>
       </div>
     </div>
 
@@ -254,9 +327,14 @@ const [unitId] = defineField('unit_id')
 const [categoryId] = defineField('category_id')
 const [supplierId] = defineField('supplier_id')
 const [name] = defineField('name')
+const [description] = defineField('description')
 const [unitOfMeasure] = defineField('unit_of_measure')
 const [marketPriceCents] = defineField('market_price_cents')
+const [costPriceCents] = defineField('cost_price_cents')
 const [discountPercent] = defineField('discount_percent')
+const [barcode] = defineField('barcode')
+const [brand] = defineField('brand')
+const [expiresOn] = defineField('expires_on')
 const [stockQuantity] = defineField('stock_quantity')
 const [minStockQuantity] = defineField('min_stock_quantity')
 const [status] = defineField('status')

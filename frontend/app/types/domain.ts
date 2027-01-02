@@ -105,10 +105,14 @@ export interface Product {
   category_id: string
   supplier_id: string | null
   name: string
+  description: string | null
   unit_of_measure: UnitOfMeasure
   market_price_cents: number
-  member_price_cents: number | null
+  cost_price_cents: number | null
   discount_percent: number
+  barcode: string | null
+  brand: string | null
+  expires_on: string | null
   stock_quantity: number
   min_stock_quantity: number
   status: ProductStatus
@@ -303,7 +307,9 @@ export interface CatalogProduct {
   name: string
   unit_of_measure: UnitOfMeasure
   market_price_cents: number
-  member_price_cents: number | null
+  // The backend computes it from market price and discount, so it is always
+  // present on the portal wire.
+  member_price_cents: number
   discount_percent: number
   available: boolean
 }

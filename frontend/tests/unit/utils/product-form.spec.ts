@@ -34,8 +34,18 @@ describe('buildProductFormSchema', () => {
     expect(result.success).toBe(true)
   })
 
-  it('rejects a discount outside the 15 to 50 column range', () => {
-    for (const discount of ['14', '51', '0', '-5']) {
+  it('accepts the full 0 to 50 discount range the application enforces', () => {
+    for (const discount of [String(DISCOUNT_MIN_PERCENT), '14', '49', String(DISCOUNT_MAX_PERCENT)]) {
+      const result = v.safeParse(
+        buildProductFormSchema(translate),
+        validValues({ discount_percent: discount }),
+      )
+      expect(result.success, `discount ${discount}`).toBe(true)
+    }
+  })
+
+  it('rejects a discount outside the 0 to 50 range', () => {
+    for (const discount of ['51', '-5']) {
       const result = v.safeParse(
         buildProductFormSchema(translate),
         validValues({ discount_percent: discount }),
@@ -44,13 +54,48 @@ describe('buildProductFormSchema', () => {
     }
   })
 
-  it('accepts the range boundaries the column allows', () => {
-    for (const discount of [String(DISCOUNT_MIN_PERCENT), String(DISCOUNT_MAX_PERCENT)]) {
-      const result = v.safeParse(
-        buildProductFormSchema(translate),
-        validValues({ discount_percent: discount }),
-      )
-      expect(result.success, `discount ${discount}`).toBe(true)
+  it('accepts a blank barcode and rejects one that is not 12 to 14 digits', () => {
+    const blank = v.safeParse(buildProductFormSchema(translate), validValues({ barcode: '' }))
+    expect(blank.success).toBe(true)
+
+    for (const barcode of ['1234567890123', '123456789012', '12345678901234']) {
+      const result = v.safeParse(buildProductFormSchema(translate), validValues({ barcode }))
+      expect(result.success, `barcode ${barcode}`).toBe(true)
+    }
+
+    for (const barcode of ['12345678901', '123456789012345', '123456789012a', 'abc']) {
+      const result = v.safeParse(buildProductFormSchema(translate), validValues({ barcode }))
+      expect(result.success, `barcode ${barcode}`).toBe(false)
+    }
+  })
+
+  it('accepts a blank cost and rejects a non-positive or fractional one', () => {
+    const blank = v.safeParse(buildProductFormSchema(translate), validValues({ cost_price_cents: '' }))
+    expect(blank.success).toBe(true)
+
+    for (const cost of ['1', '500']) {
+      const result = v.safeParse(buildProductFormSchema(translate), validValues({ cost_price_cents: cost }))
+      expect(result.success, `cost ${cost}`).toBe(true)
+    }
+
+    for (const cost of ['0', '-100', '10.5']) {
+      const result = v.safeParse(buildProductFormSchema(translate), validValues({ cost_price_cents: cost }))
+      expect(result.success, `cost ${cost}`).toBe(false)
+    }
+  })
+
+  it('accepts a blank expiry and rejects a malformed date shape', () => {
+    const blank = v.safeParse(buildProductFormSchema(translate), validValues({ expires_on: '' }))
+    expect(blank.success).toBe(true)
+
+    const valid = v.safeParse(buildProductFormSchema(translate), validValues({ expires_on: '2027-06-30' }))
+    expect(valid.success).toBe(true)
+
+    // The form guards the YYYY-MM-DD shape the date input emits; calendar
+    // validity (no month 13) is the server's Date::parse job.
+    for (const expires of ['30/06/2027', 'amanhã', '2027-6-3']) {
+      const result = v.safeParse(buildProductFormSchema(translate), validValues({ expires_on: expires }))
+      expect(result.success, `expires ${expires}`).toBe(false)
     }
   })
 
@@ -151,6 +196,30 @@ describe('buildProductPayload', () => {
     expect(payload.name).toBe('Feijão')
     expect(payload.stock_quantity).toBe(0)
     expect(payload.min_stock_quantity).toBe(5)
+  })
+
+  it('sends the optional catalog fields as numbers or strings only when set', () => {
+    const payload = buildProductPayload(
+      validValues({
+        description: 'Arroz agulhinha tipo 1',
+        brand: 'Coop',
+        barcode: '7891234567890',
+        cost_price_cents: '700',
+        expires_on: '2027-06-30',
+      }),
+    )
+    expect(payload.description).toBe('Arroz agulhinha tipo 1')
+    expect(payload.brand).toBe('Coop')
+    expect(payload.barcode).toBe('7891234567890')
+    expect(payload.cost_price_cents).toBe(700)
+    expect(payload.expires_on).toBe('2027-06-30')
+  })
+
+  it('omits every blank optional field instead of sending empty strings', () => {
+    const payload = buildProductPayload(validValues())
+    for (const key of ['supplier_id', 'description', 'barcode', 'brand', 'expires_on', 'cost_price_cents']) {
+      expect(key in payload, key).toBe(false)
+    }
   })
 })
 

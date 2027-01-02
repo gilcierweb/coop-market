@@ -410,6 +410,21 @@
           "name": {
             "label": "Name"
           },
+          "description": {
+            "label": "Description"
+          },
+          "brand": {
+            "label": "Brand"
+          },
+          "barcode": {
+            "label": "Barcode"
+          },
+          "costPriceCents": {
+            "label": "Cost price (cents)"
+          },
+          "expiresOn": {
+            "label": "Expiry date"
+          },
           "unitOfMeasure": {
             "label": "Unit of measure",
             "options": {
@@ -452,9 +467,14 @@
           "market_price_required": "Market price is required.",
           "market_price_range": "Market price must be a whole number of cents greater than zero.",
           "discount_required": "Member discount is required.",
-          "discount_range": "Member discount must be a whole number between 15 and 50.",
+          "discount_range": "Member discount must be a whole number between 0 and 50.",
           "non_negative": "Must be a whole number greater than or equal to zero.",
-          "status_required": "Status is required."
+          "status_required": "Status is required.",
+          "description_too_long": "Description must be at most 2000 characters.",
+          "brand_too_long": "Brand must be at most 255 characters.",
+          "barcode_invalid": "Barcode must be 12 to 14 digits.",
+          "cost_positive": "Cost price must be a whole number greater than zero.",
+          "expires_on_invalid": "Expiry date must be a valid date."
         }
       }
     },
