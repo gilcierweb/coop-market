@@ -484,3 +484,236 @@ async fn a_scoped_deny_rule_refuses_assigning_roles_to_the_user_it_names() {
         "the scoped deny must not leak onto every other user"
     );
 }
+
+// ---------------------------------------------------------------------------
+// Stock movement and low-stock HTTP wiring (regression for the controller
+// that used to insert movement rows without moving the product balance).
+// ---------------------------------------------------------------------------
+
+use backend::models::category::NewCategory;
+use backend::models::product::{NewProduct, Product, ProductStatus, UnitOfMeasure};
+use backend::models::unit::{NewUnit, Unit, UnitStatus};
+
+macro_rules! catalog_admin_app {
+    ($db:expr) => {{
+        let config = Arc::new(test_config());
+        let redis = redis_pool();
+        let container = web::Data::new(AppContainer::new(
+            $db.pool().clone(),
+            redis,
+            (*config).clone(),
+        ));
+        test::init_service(
+            App::new().app_data(container).service(
+                web::scope("/admin")
+                    .wrap(JwtAuth::new(JwtAuthConfig::new(vec![])))
+                    .configure(backend::controllers::products_controller::config)
+                    .configure(backend::controllers::stock_movements_controller::config),
+            ),
+        )
+        .await
+    }};
+}
+
+async fn seed_catalog_product(
+    db: &TestDb,
+    stock_quantity: i32,
+    min_stock_quantity: i32,
+    status: ProductStatus,
+) -> (Uuid, Uuid, Uuid) {
+    let mut conn = db.pool().get().await.expect("db connection");
+
+    let unit = diesel::insert_into(backend::db::schema::units::table)
+        .values(&NewUnit {
+            name: format!("HTTP Stock Unit {}", Uuid::new_v4()),
+            city: "Fortaleza".to_string(),
+            state: "CE".to_string(),
+            status: UnitStatus::Active,
+        })
+        .returning(Unit::as_returning())
+        .get_result(&mut *conn)
+        .await
+        .expect("unit");
+
+    let category = diesel::insert_into(backend::db::schema::categories::table)
+        .values(&NewCategory {
+            slug: format!("http-stock-cat-{}", Uuid::new_v4()),
+            name: "HTTP Stock Category".to_string(),
+        })
+        .returning(backend::models::category::Category::as_returning())
+        .get_result(&mut *conn)
+        .await
+        .expect("category");
+
+    let product = diesel::insert_into(backend::db::schema::products::table)
+        .values(&NewProduct {
+            unit_id: unit.id,
+            category_id: category.id,
+            supplier_id: None,
+            name: format!("HTTP Stock Product {}", Uuid::new_v4()),
+            description: None,
+            unit_of_measure: UnitOfMeasure::Unit,
+            market_price_cents: 1000,
+            cost_price_cents: None,
+            discount_percent: 0,
+            barcode: None,
+            brand: None,
+            expires_on: None,
+            stock_quantity,
+            min_stock_quantity,
+            status,
+        })
+        .returning(Product::as_returning())
+        .get_result(&mut *conn)
+        .await
+        .expect("product");
+
+    (unit.id, category.id, product.id)
+}
+
+async fn cleanup_catalog_product(db: &TestDb, unit_id: Uuid, category_id: Uuid, product_id: Uuid) {
+    let mut conn = db.pool().get().await.expect("db connection");
+    diesel::delete(
+        backend::db::schema::stock_movements::table
+            .filter(backend::db::schema::stock_movements::product_id.eq(product_id)),
+    )
+    .execute(&mut *conn)
+    .await
+    .expect("delete movements");
+    diesel::delete(backend::db::schema::products::table.find(product_id))
+        .execute(&mut *conn)
+        .await
+        .expect("delete product");
+    diesel::delete(backend::db::schema::categories::table.find(category_id))
+        .execute(&mut *conn)
+        .await
+        .expect("delete category");
+    diesel::delete(backend::db::schema::units::table.find(unit_id))
+        .execute(&mut *conn)
+        .await
+        .expect("delete unit");
+}
+
+#[actix_web::test]
+async fn stock_movement_endpoint_moves_balance_and_ignores_client_actor() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let admin = subject_with_roles(&db, &["admin"]).await;
+    let (unit_id, category_id, product_id) =
+        seed_catalog_product(&db, 10, 5, ProductStatus::Active).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    // The body carries a forged created_by: the session subject must win.
+    let body = serde_json::json!({
+        "product_id": product_id,
+        "movement_type": "AdjustmentIn",
+        "quantity": 5,
+        "reference_note": "http regression",
+        "created_by": Uuid::new_v4(),
+    });
+    let req = test::TestRequest::post()
+        .uri("/admin/stock-movements")
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, admin)),
+        ))
+        .set_json(body)
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::CREATED);
+
+    let bytes = actix_web::body::to_bytes(resp.into_body())
+        .await
+        .expect("body bytes");
+    let json: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(json["stock_quantity"], 15, "the balance must move");
+    assert_eq!(json["below_minimum"], false);
+    assert_eq!(
+        json["movement"]["created_by"].as_str(),
+        Some(admin.to_string().as_str()),
+        "the actor comes from the session, never from the body"
+    );
+
+    // Ground truth from the table: exactly one movement and the new balance.
+    let mut conn = db.pool().get().await.expect("db connection");
+    let movement_count: i64 = backend::db::schema::stock_movements::table
+        .filter(backend::db::schema::stock_movements::product_id.eq(product_id))
+        .count()
+        .get_result(&mut *conn)
+        .await
+        .expect("count movements");
+    assert_eq!(movement_count, 1);
+    let stock: i32 = backend::db::schema::products::table
+        .find(product_id)
+        .select(backend::db::schema::products::stock_quantity)
+        .first(&mut *conn)
+        .await
+        .expect("stock");
+    assert_eq!(stock, 15);
+
+    cleanup_catalog_product(&db, unit_id, category_id, product_id).await;
+}
+
+#[actix_web::test]
+async fn stock_movement_endpoint_refuses_a_read_only_viewer() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let viewer = subject_with_roles(&db, &["viewer"]).await;
+    let (_unit_id, _category_id, product_id) =
+        seed_catalog_product(&db, 10, 5, ProductStatus::Active).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    let body = serde_json::json!({
+        "product_id": product_id,
+        "movement_type": "AdjustmentOut",
+        "quantity": 1,
+    });
+    let req = test::TestRequest::post()
+        .uri("/admin/stock-movements")
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, viewer)),
+        ))
+        .set_json(body)
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::FORBIDDEN);
+}
+
+#[actix_web::test]
+async fn low_stock_route_reports_below_minimum_products_without_uuid_capture() {
+    seed_catalog();
+    let db = TestDb::new().await;
+    let admin = subject_with_roles(&db, &["admin"]).await;
+    let (unit_id, category_id, low_product_id) =
+        seed_catalog_product(&db, 0, 5, ProductStatus::Active).await;
+    let app = catalog_admin_app!(&db);
+    let config = test_config();
+
+    // If /low-stock were registered after /{id}, actix would parse the
+    // segment as a UUID and answer 404 instead of this array.
+    let req = test::TestRequest::get()
+        .uri("/admin/products/low-stock")
+        .insert_header((
+            actix_web::http::header::AUTHORIZATION,
+            format!("Bearer {}", bearer(&config, admin)),
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let bytes = actix_web::body::to_bytes(resp.into_body())
+        .await
+        .expect("body bytes");
+    let items: Vec<serde_json::Value> = serde_json::from_slice(&bytes).expect("json array");
+    assert!(
+        items
+            .iter()
+            .any(|item| item["id"].as_str() == Some(low_product_id.to_string().as_str())),
+        "the below-minimum product must appear in the report"
+    );
+
+    cleanup_catalog_product(&db, unit_id, category_id, low_product_id).await;
+}

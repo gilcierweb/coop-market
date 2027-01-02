@@ -33,6 +33,9 @@ pub struct InventoryService {
     db: DBPool,
 }
 
+/// Maximum reference note length accepted for a manual movement.
+pub const REFERENCE_NOTE_MAX_CHARS: usize = 500;
+
 impl InventoryService {
     pub fn new(db: DBPool) -> Self {
         Self { db }
@@ -67,6 +70,16 @@ impl InventoryService {
         created_by: Uuid,
         reference_note: Option<String>,
     ) -> AppResult<StockMovementResult> {
+        // The column is TEXT but the admin form caps the note at 500 chars;
+        // enforce the same boundary on direct API callers.
+        if reference_note
+            .as_deref()
+            .is_some_and(|note| note.chars().count() > REFERENCE_NOTE_MAX_CHARS)
+        {
+            return Err(AppError::Validation(
+                t!("admin.stock_movements.validation.note_too_long").into_owned(),
+            ));
+        }
         if !matches!(
             movement_type,
             StockMovementType::PurchaseReceipt

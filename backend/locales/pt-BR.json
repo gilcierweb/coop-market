@@ -21,6 +21,7 @@
   "admin.products.validation.name_too_long": "O nome do produto deve ter no máximo 255 caracteres",
   "admin.products.validation.reference_invalid": "A unidade, categoria ou fornecedor referenciado não existe",
   "admin.products.validation.stock_negative": "A quantidade em estoque não pode ser negativa",
+  "admin.stock_movements.validation.note_too_long": "A observação de referência deve ter no máximo 500 caracteres",
   "admin.stock_movements.validation.insufficient_stock": "Estoque insuficiente para a quantidade solicitada",
   "admin.stock_movements.validation.quantity_overflow": "Transbordamento de quantidade de estoque nesta movimentação",
   "admin.stock_movements.validation.quantity_positive": "A quantidade da movimentação de estoque deve ser positiva",

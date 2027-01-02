@@ -21,6 +21,7 @@
   "admin.products.validation.name_too_long": "Product name must be at most 255 characters",
   "admin.products.validation.reference_invalid": "The referenced unit, category or supplier does not exist",
   "admin.products.validation.stock_negative": "Stock quantity cannot be negative",
+  "admin.stock_movements.validation.note_too_long": "Reference note must be at most 500 characters",
   "admin.stock_movements.validation.insufficient_stock": "Insufficient stock for the requested quantity",
   "admin.stock_movements.validation.quantity_overflow": "Stock quantity overflow for this movement",
   "admin.stock_movements.validation.quantity_positive": "Stock movement quantity must be positive",
