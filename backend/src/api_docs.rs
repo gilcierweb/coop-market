@@ -5,7 +5,7 @@ use utoipa::{Modify, OpenApi};
 #[openapi(
     paths(
         crate::controllers::audit_logs_controller::list_audit_logs,
-        crate::controllers::audit_logs_controller::get_audit_log,
+        crate::controllers::audit_logs_controller::find_audit_log,
         crate::controllers::audit_logs_controller::create_audit_log,
         crate::controllers::auth_controller::register,
         crate::controllers::auth_controller::confirm,
@@ -97,7 +97,7 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::portal_notifications_controller::mark_notification_read,
         crate::controllers::portal_orders_controller::create_order,
         crate::controllers::portal_orders_controller::list_orders,
-        crate::controllers::portal_orders_controller::get_order,
+        crate::controllers::portal_orders_controller::find_order,
         crate::controllers::portal_orders_controller::cancel_order,
         crate::controllers::products_controller::list_products_by_unit,
         crate::controllers::products_controller::find_product,

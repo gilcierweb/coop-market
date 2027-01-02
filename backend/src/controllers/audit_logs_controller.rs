@@ -84,7 +84,7 @@ pub struct ListSearch {
     security(("bearer_auth" = []))
 )]
 #[get("/audit-logs/{id}")]
-pub async fn get_audit_log(
+pub async fn find_audit_log(
     ability: CurrentAbility,
     container: web::Data<AppContainer>,
     id: web::Path<Uuid>,
@@ -185,7 +185,7 @@ pub async fn create_audit_log(
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(list_audit_logs)
-        .service(get_audit_log)
+        .service(find_audit_log)
         .service(create_audit_log);
 }
 

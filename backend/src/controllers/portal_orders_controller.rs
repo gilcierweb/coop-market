@@ -107,7 +107,7 @@ pub async fn list_orders(
     security(("bearer_auth" = []))
 )]
 #[get("/orders/{id}")]
-pub async fn get_order(
+pub async fn find_order(
     user: AuthUser,
     container: web::Data<AppContainer>,
     order_id: web::Path<Uuid>,
@@ -169,6 +169,6 @@ pub async fn cancel_order(
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(create_order);
     cfg.service(list_orders);
-    cfg.service(get_order);
+    cfg.service(find_order);
     cfg.service(cancel_order);
 }
