@@ -106,6 +106,8 @@ use utoipa::{Modify, OpenApi};
         crate::controllers::products_controller::list_products_by_unit,
         crate::controllers::products_controller::find_product,
         crate::controllers::products_controller::create_product,
+        crate::controllers::products_controller::update_product,
+        crate::controllers::products_controller::list_low_stock_products,
         crate::controllers::products_controller::list_products,
         crate::controllers::profile_controller::find_own_profile,
         crate::controllers::profile_controller::update_own_profile,

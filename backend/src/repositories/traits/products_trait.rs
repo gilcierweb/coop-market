@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use diesel::QueryResult;
 use uuid::Uuid;
 
-use crate::models::product::{NewProduct, Product};
+use crate::models::product::{NewProduct, Product, UpdateProduct};
 
 #[cfg_attr(test, mockall::automock)]
 #[async_trait]
@@ -24,4 +24,7 @@ pub trait IProductRepository: Send + Sync {
         offset: i64,
     ) -> QueryResult<(Vec<Product>, i64)>;
     async fn create(&self, item: &NewProduct) -> QueryResult<Product>;
+    /// Full-form update of the editable product columns. The stock balance is
+    /// not part of the changeset; it moves through stock movements.
+    async fn update(&self, id: &Uuid, item: &UpdateProduct) -> QueryResult<Product>;
 }

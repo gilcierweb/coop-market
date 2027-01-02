@@ -6,7 +6,7 @@ use uuid::Uuid;
 use crate::DBPool;
 use crate::DbPoolExt;
 use crate::db::schema::products as table;
-use crate::models::product::{NewProduct, Product, ProductStatus};
+use crate::models::product::{NewProduct, Product, ProductStatus, UpdateProduct};
 pub use crate::repositories::traits::products_trait::IProductRepository;
 
 pub struct ProductsRepository {
@@ -118,6 +118,38 @@ impl IProductRepository for ProductsRepository {
                 Box::pin(async move {
                     diesel::insert_into(table::table)
                         .values(&item)
+                        .returning(Product::as_returning())
+                        .get_result(conn)
+                        .await
+                })
+            })
+            .await
+    }
+
+    async fn update(&self, id: &Uuid, item: &UpdateProduct) -> QueryResult<Product> {
+        let id = *id;
+        let item = item.clone();
+        self.db
+            .run(move |conn| {
+                Box::pin(async move {
+                    diesel::update(table::table.find(id))
+                        .set((
+                            table::unit_id.eq(item.unit_id),
+                            table::category_id.eq(item.category_id),
+                            table::supplier_id.eq(item.supplier_id),
+                            table::name.eq(item.name),
+                            table::description.eq(item.description),
+                            table::unit_of_measure.eq(item.unit_of_measure),
+                            table::market_price_cents.eq(item.market_price_cents),
+                            table::cost_price_cents.eq(item.cost_price_cents),
+                            table::discount_percent.eq(item.discount_percent),
+                            table::barcode.eq(item.barcode),
+                            table::brand.eq(item.brand),
+                            table::expires_on.eq(item.expires_on),
+                            table::min_stock_quantity.eq(item.min_stock_quantity),
+                            table::status.eq(item.status),
+                            table::updated_at.eq(time::OffsetDateTime::now_utc()),
+                        ))
                         .returning(Product::as_returning())
                         .get_result(conn)
                         .await

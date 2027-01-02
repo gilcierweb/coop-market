@@ -1,10 +1,10 @@
-use actix_web::{HttpResponse, get, post, web};
+use actix_web::{HttpResponse, get, patch, post, web};
 use rust_i18n::t;
 use uuid::Uuid;
 
 use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
-use crate::models::product::{NewProduct, Product};
+use crate::models::product::{NewProduct, Product, UpdateProduct};
 use crate::repositories::container::AppContainer;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
@@ -47,6 +47,20 @@ pub async fn list_products_by_unit(
     Ok(HttpResponse::Ok().json(items))
 }
 
+/// Active products whose cached stock is below their minimum threshold.
+/// The route is static and must be registered before `/{id}` so actix does
+/// not parse "low-stock" as a product UUID.
+#[utoipa::path(get, path = "/api/v1/admin/products/low-stock", tag = "products", responses((status = 200, description = "Products below minimum stock", body = Vec<Product>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/products/low-stock")]
+pub async fn list_low_stock_products(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::Products)?;
+    let items = container.inventory.low_stock_products(None).await?;
+    Ok(HttpResponse::Ok().json(items))
+}
+
 #[utoipa::path(get, path = "/api/v1/admin/products/{id}", tag = "products", params(("id" = Uuid, Path, description = "Resource identifier")), responses((status = 200, description = "Product found", body = Product), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "Product not found")), security(("bearer_auth" = [])))]
 #[get("/products/{id}")]
 pub async fn find_product(
@@ -81,6 +95,25 @@ pub async fn create_product(
     Ok(HttpResponse::Created().json(created))
 }
 
+#[utoipa::path(patch, path = "/api/v1/admin/products/{id}", tag = "products", params(("id" = Uuid, Path, description = "Product identifier")), request_body = UpdateProduct, responses((status = 200, description = "Product updated", body = Product), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority"), (status = 404, description = "Product not found"), (status = 409, description = "Barcode already registered"), (status = 422, description = "Validation error")), security(("bearer_auth" = [])))]
+#[patch("/products/{id}")]
+pub async fn update_product(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    id: web::Path<Uuid>,
+    body: web::Json<UpdateProduct>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Update, AbilityResource::Products)?;
+    let update = body.into_inner().normalized();
+    update.validate()?;
+    let updated = container
+        .products
+        .update(&id.into_inner(), &update)
+        .await
+        .map_err(|error| map_db_error(error, "Product"))?;
+    Ok(HttpResponse::Ok().json(updated))
+}
+
 #[utoipa::path(get, path = "/api/v1/admin/products", tag = "products", params(("page" = Option<i64>, Query, description = "Page number (1-based)"), ("per_page" = Option<i64>, Query, description = "Items per page")), responses((status = 200, description = "Paginated list of Product", body = PaginatedResponse<Product>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
 #[get("/products")]
 pub async fn list_products(
@@ -105,10 +138,13 @@ pub async fn list_products(
     )))
 }
 pub fn config(cfg: &mut web::ServiceConfig) {
+    // Static routes before the dynamic `/{id}` route.
+    cfg.service(list_low_stock_products);
     cfg.service(list_products);
     cfg.service(list_products_by_unit);
     cfg.service(find_product);
     cfg.service(create_product);
+    cfg.service(update_product);
 }
 
 #[cfg(test)]

@@ -99,77 +99,176 @@ pub struct NewProduct {
     pub status: ProductStatus,
 }
 
+// Field-level rules shared by create and update. They are the business
+// rules that used to live in database CHECK constraints: prices are positive
+// whole cents, the member discount is 0 to 50 percent, thresholds never go
+// negative and a barcode is a real EAN/UPC digit string.
+
+fn validate_product_name(name: &str) -> AppResult<()> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.name_required").into_owned(),
+        ));
+    }
+    if trimmed.chars().count() > PRODUCT_NAME_MAX_CHARS {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.name_too_long").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_market_price(market_price_cents: i64) -> AppResult<()> {
+    if market_price_cents <= 0 {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.market_price_positive").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_cost_price(cost_price_cents: Option<i64>) -> AppResult<()> {
+    if cost_price_cents.is_some_and(|cost| cost <= 0) {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.cost_price_positive").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_discount(discount_percent: i16) -> AppResult<()> {
+    if !(DISCOUNT_MIN_PERCENT..=DISCOUNT_MAX_PERCENT).contains(&discount_percent) {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.discount_range").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_barcode(barcode: Option<&str>) -> AppResult<()> {
+    if let Some(barcode) = barcode {
+        let digits = barcode.len();
+        let all_digits = barcode.chars().all(|character| character.is_ascii_digit());
+        let digit_count_ok =
+            (PRODUCT_BARCODE_MIN_DIGITS..=PRODUCT_BARCODE_MAX_DIGITS).contains(&digits);
+        if !all_digits || !digit_count_ok {
+            return Err(AppError::Validation(
+                t!("admin.products.validation.barcode_invalid").into_owned(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_brand(brand: Option<&str>) -> AppResult<()> {
+    if brand.is_some_and(|value| value.chars().count() > PRODUCT_BRAND_MAX_CHARS) {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.brand_too_long").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_description(description: Option<&str>) -> AppResult<()> {
+    if description.is_some_and(|value| value.chars().count() > PRODUCT_DESCRIPTION_MAX_CHARS) {
+        return Err(AppError::Validation(
+            t!("admin.products.validation.description_too_long").into_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_non_negative_stock(quantity: i32, key: &str) -> AppResult<()> {
+    if quantity < 0 {
+        return Err(AppError::Validation(t!(key).into_owned()));
+    }
+    Ok(())
+}
+
+/// Trims a name and turns blank optional text into `None` so the database
+/// never stores whitespace-only descriptions, brands or barcodes.
+fn normalize_optional_text(value: Option<String>) -> Option<String> {
+    value
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
 impl NewProduct {
-    /// The business rules that used to live in database CHECK constraints.
-    /// Prices are positive whole cents, the member discount is 0 to 50
-    /// percent, stock never goes negative, and a barcode is a real EAN/UPC
-    /// digit string. The first violation fails with a localized message.
+    /// Validates every create field against the shared product rules.
     pub fn validate(&self) -> AppResult<()> {
-        let name = self.name.trim();
-        if name.is_empty() {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.name_required").into_owned(),
-            ));
-        }
-        if name.chars().count() > PRODUCT_NAME_MAX_CHARS {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.name_too_long").into_owned(),
-            ));
-        }
-        if self.market_price_cents <= 0 {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.market_price_positive").into_owned(),
-            ));
-        }
-        if self.cost_price_cents.is_some_and(|cost| cost <= 0) {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.cost_price_positive").into_owned(),
-            ));
-        }
-        if !(DISCOUNT_MIN_PERCENT..=DISCOUNT_MAX_PERCENT).contains(&self.discount_percent) {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.discount_range").into_owned(),
-            ));
-        }
-        if let Some(barcode) = self.barcode.as_deref() {
-            let digits = barcode.len();
-            let all_digits = barcode.chars().all(|character| character.is_ascii_digit());
-            let digit_count_ok =
-                (PRODUCT_BARCODE_MIN_DIGITS..=PRODUCT_BARCODE_MAX_DIGITS).contains(&digits);
-            if !all_digits || !digit_count_ok {
-                return Err(AppError::Validation(
-                    t!("admin.products.validation.barcode_invalid").into_owned(),
-                ));
-            }
-        }
-        if self
-            .brand
-            .as_deref()
-            .is_some_and(|brand| brand.chars().count() > PRODUCT_BRAND_MAX_CHARS)
-        {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.brand_too_long").into_owned(),
-            ));
-        }
-        if self
-            .description
-            .as_deref()
-            .is_some_and(|description| description.chars().count() > PRODUCT_DESCRIPTION_MAX_CHARS)
-        {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.description_too_long").into_owned(),
-            ));
-        }
-        if self.stock_quantity < 0 {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.stock_negative").into_owned(),
-            ));
-        }
-        if self.min_stock_quantity < 0 {
-            return Err(AppError::Validation(
-                t!("admin.products.validation.min_stock_negative").into_owned(),
-            ));
-        }
+        validate_product_name(&self.name)?;
+        validate_market_price(self.market_price_cents)?;
+        validate_cost_price(self.cost_price_cents)?;
+        validate_discount(self.discount_percent)?;
+        validate_barcode(self.barcode.as_deref())?;
+        validate_brand(self.brand.as_deref())?;
+        validate_description(self.description.as_deref())?;
+        validate_non_negative_stock(
+            self.stock_quantity,
+            "admin.products.validation.stock_negative",
+        )?;
+        validate_non_negative_stock(
+            self.min_stock_quantity,
+            "admin.products.validation.min_stock_negative",
+        )?;
+        Ok(())
+    }
+}
+
+/// Full-form update of the editable product columns. `stock_quantity` is
+/// deliberately absent: the cached balance moves only through
+/// `stock_movements` / `InventoryService`, so an edit form can never rewrite
+/// the ledger. Every field is present because the admin form submits the
+/// whole product.
+#[derive(Serialize, Deserialize, Debug, Clone, ToSchema)]
+pub struct UpdateProduct {
+    pub unit_id: Uuid,
+    pub category_id: Uuid,
+    #[serde(default)]
+    pub supplier_id: Option<Uuid>,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    pub unit_of_measure: UnitOfMeasure,
+    pub market_price_cents: i64,
+    #[serde(default)]
+    pub cost_price_cents: Option<i64>,
+    pub discount_percent: i16,
+    #[serde(default)]
+    pub barcode: Option<String>,
+    #[serde(default)]
+    pub brand: Option<String>,
+    #[serde(default, with = "crate::utils::wire_time::date_option")]
+    pub expires_on: Option<time::Date>,
+    pub min_stock_quantity: i32,
+    pub status: ProductStatus,
+}
+
+impl UpdateProduct {
+    /// Applies the same text cleanup as the create form before validation and
+    /// persistence.
+    pub fn normalized(mut self) -> Self {
+        self.name = self.name.trim().to_string();
+        self.description = normalize_optional_text(self.description);
+        self.barcode = normalize_optional_text(self.barcode);
+        self.brand = normalize_optional_text(self.brand);
+        self
+    }
+
+    /// Validates every update field against the shared product rules.
+    pub fn validate(&self) -> AppResult<()> {
+        validate_product_name(&self.name)?;
+        validate_market_price(self.market_price_cents)?;
+        validate_cost_price(self.cost_price_cents)?;
+        validate_discount(self.discount_percent)?;
+        validate_barcode(self.barcode.as_deref())?;
+        validate_brand(self.brand.as_deref())?;
+        validate_description(self.description.as_deref())?;
+        validate_non_negative_stock(
+            self.min_stock_quantity,
+            "admin.products.validation.min_stock_negative",
+        )?;
         Ok(())
     }
 }
@@ -319,6 +418,68 @@ mod tests {
         let mut product = sample();
         product.description = Some("a".repeat(PRODUCT_DESCRIPTION_MAX_CHARS + 1));
         assert!(product.validate().is_err(), "overlong description");
+    }
+
+    fn update_sample() -> UpdateProduct {
+        UpdateProduct {
+            unit_id: Uuid::new_v4(),
+            category_id: Uuid::new_v4(),
+            supplier_id: None,
+            name: "Arroz".to_string(),
+            description: None,
+            unit_of_measure: UnitOfMeasure::Kg,
+            market_price_cents: 1000,
+            cost_price_cents: Some(700),
+            discount_percent: 20,
+            barcode: Some("7891234567890".to_string()),
+            brand: Some("Coop".to_string()),
+            expires_on: None,
+            min_stock_quantity: 5,
+            status: ProductStatus::Active,
+        }
+    }
+
+    #[test]
+    fn update_validates_with_the_same_rules_as_create() {
+        assert!(update_sample().validate().is_ok());
+
+        let mut bad_discount = update_sample();
+        bad_discount.discount_percent = 51;
+        assert!(bad_discount.validate().is_err());
+
+        let mut negative_min = update_sample();
+        negative_min.min_stock_quantity = -1;
+        assert!(negative_min.validate().is_err());
+
+        let mut blank_name = update_sample();
+        blank_name.name = "   ".to_string();
+        assert!(blank_name.validate().is_err());
+
+        let mut bad_barcode = update_sample();
+        bad_barcode.barcode = Some("123".to_string());
+        assert!(bad_barcode.validate().is_err());
+
+        let mut zero_price = update_sample();
+        zero_price.market_price_cents = 0;
+        assert!(zero_price.validate().is_err());
+    }
+
+    #[test]
+    fn update_normalization_trims_text_and_drops_blank_optionals() {
+        let normalized = update_sample().normalized();
+        // The sample has no blank optionals, so first assert trimming name.
+        assert_eq!(normalized.name, "Arroz");
+
+        let mut messy = update_sample();
+        messy.name = "  Feijão  ".to_string();
+        messy.description = Some("   ".to_string());
+        messy.barcode = Some("  ".to_string());
+        messy.brand = Some("  Coop  ".to_string());
+        let normalized = messy.normalized();
+        assert_eq!(normalized.name, "Feijão");
+        assert_eq!(normalized.description, None);
+        assert_eq!(normalized.barcode, None);
+        assert_eq!(normalized.brand.as_deref(), Some("Coop"));
     }
 
     #[test]
