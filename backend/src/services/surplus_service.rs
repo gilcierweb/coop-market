@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use diesel::{ExpressionMethods, QueryDsl, SelectableHelper};
 use diesel_async::RunQueryDsl;
-use time::{Duration, OffsetDateTime, UtcOffset};
+use time::{Date, Duration, Month, OffsetDateTime, UtcOffset};
 use uuid::Uuid;
 
 use crate::DBPool;
@@ -97,6 +97,17 @@ pub fn allocate_proportional(
 pub struct MemberShare {
     pub member_id: Uuid,
     pub amount_cents: i64,
+}
+
+/// Purchase-volume snapshot of a period for the surplus simulator: the
+/// member's purchase debits and the whole unit's, bounded by the period's
+/// UTC midnight edges.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PeriodVolume {
+    pub period_start: OffsetDateTime,
+    pub period_end: OffsetDateTime,
+    pub member_volume_cents: i64,
+    pub unit_total_volume_cents: i64,
 }
 
 pub struct SurplusService {
@@ -191,6 +202,75 @@ impl SurplusService {
                 amount_cents,
             })
             .collect())
+    }
+
+    /// Purchase-volume snapshot of the current calendar month for the member
+    /// surplus simulator: the member's purchase debits and the whole unit's
+    /// (every member status, since past purchases moved the unit volume),
+    /// summed exactly like the TransactionVolume criterion does.
+    pub async fn estimate_current_period_volume(
+        &self,
+        member_id: Uuid,
+        unit_id: Uuid,
+    ) -> AppResult<PeriodVolume> {
+        let now = OffsetDateTime::now_utc();
+        let period_start = Date::from_calendar_date(now.year(), now.month(), 1)
+            .map_err(|_| AppError::Internal("invalid period start".to_string()))?
+            .midnight()
+            .assume_offset(UtcOffset::UTC);
+        let next_month = now.month().next();
+        let next_year = if next_month == Month::January {
+            now.year() + 1
+        } else {
+            now.year()
+        };
+        let period_end = Date::from_calendar_date(next_year, next_month, 1)
+            .map_err(|_| AppError::Internal("invalid period end".to_string()))?
+            .midnight()
+            .assume_offset(UtcOffset::UTC);
+
+        let rows: Vec<(Uuid, i64)> = self
+            .db
+            .run(move |conn| {
+                Box::pin(async move {
+                    let member_ids: Vec<Uuid> = members::table
+                        .filter(members::unit_id.eq(unit_id))
+                        .select(members::id)
+                        .load::<Uuid>(conn)
+                        .await?;
+                    if member_ids.is_empty() {
+                        return Ok(Vec::new());
+                    }
+
+                    financial_entries::table
+                        .filter(financial_entries::member_id.eq_any(&member_ids))
+                        .filter(financial_entries::entry_type.eq(FinancialEntryType::PurchaseDebit))
+                        .filter(financial_entries::created_at.ge(period_start))
+                        .filter(financial_entries::created_at.lt(period_end))
+                        .select((
+                            financial_entries::member_id,
+                            financial_entries::amount_cents,
+                        ))
+                        .load::<(Uuid, i64)>(conn)
+                        .await
+                })
+            })
+            .await
+            .map_err(AppError::Database)?;
+
+        let member_volume_cents: i64 = rows
+            .iter()
+            .filter(|(entry_member_id, _)| *entry_member_id == member_id)
+            .map(|(_, amount_cents)| *amount_cents)
+            .sum();
+        let unit_total_volume_cents: i64 = rows.iter().map(|(_, amount_cents)| *amount_cents).sum();
+
+        Ok(PeriodVolume {
+            period_start,
+            period_end,
+            member_volume_cents,
+            unit_total_volume_cents,
+        })
     }
 
     /// Moves a calculated surplus to approved-by-assembly, stamping the

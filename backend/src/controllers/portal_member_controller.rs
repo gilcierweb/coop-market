@@ -49,7 +49,7 @@ pub struct PortalMemberCardResponse {
     security(("bearer_auth" = []))
 )]
 #[get("/statement")]
-pub async fn get_statement(
+pub async fn find_own_statement(
     user: AuthUser,
     container: web::Data<AppContainer>,
 ) -> AppResult<HttpResponse> {
@@ -83,7 +83,7 @@ pub async fn get_statement(
     security(("bearer_auth" = []))
 )]
 #[get("/member-card")]
-pub async fn get_member_card(
+pub async fn find_own_member_card(
     user: AuthUser,
     container: web::Data<AppContainer>,
 ) -> AppResult<HttpResponse> {
@@ -109,7 +109,47 @@ pub async fn get_member_card(
     Ok(HttpResponse::Ok().json(response))
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct PortalSurplusEstimateResponse {
+    #[serde(with = "crate::utils::wire_time::datetime")]
+    pub period_start: time::OffsetDateTime,
+    #[serde(with = "crate::utils::wire_time::datetime")]
+    pub period_end: time::OffsetDateTime,
+    pub member_volume_cents: i64,
+    pub unit_total_volume_cents: i64,
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/portal/surpluses/estimate",
+    tag = "portal_member",
+    responses((status = 200, description = "Surplus volume estimate of the caller", body = PortalSurplusEstimateResponse)),
+    security(("bearer_auth" = []))
+)]
+#[get("/surpluses/estimate")]
+pub async fn estimate_surplus(
+    user: AuthUser,
+    container: web::Data<AppContainer>,
+) -> AppResult<HttpResponse> {
+    let user_id = user.claims().sub;
+    let member = require_member(&container, user_id).await?;
+
+    let volume = container
+        .surplus_service
+        .estimate_current_period_volume(member.id, member.unit_id)
+        .await?;
+
+    let response = PortalSurplusEstimateResponse {
+        period_start: volume.period_start,
+        period_end: volume.period_end,
+        member_volume_cents: volume.member_volume_cents,
+        unit_total_volume_cents: volume.unit_total_volume_cents,
+    };
+    Ok(HttpResponse::Ok().json(response))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
-    cfg.service(get_statement);
-    cfg.service(get_member_card);
+    cfg.service(find_own_statement);
+    cfg.service(find_own_member_card);
+    cfg.service(estimate_surplus);
 }

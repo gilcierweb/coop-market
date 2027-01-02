@@ -274,6 +274,88 @@ async fn member_card_exposes_the_membership_of_the_owner() {
 }
 
 #[actix_web::test]
+async fn surplus_estimate_reports_the_current_month_volume_of_the_member_and_unit() {
+    use backend::db::schema::{financial_entries, members, users};
+
+    let fixture = PortalFixture::new().await;
+    let app = portal_app!(fixture.pool.clone());
+    let token = token_for(fixture.user_id);
+
+    // A second active member of the same unit moves 3000, so the unit total
+    // proves larger than the caller's own volume. Both debits carry the
+    // column default (now), inside the current month.
+    let mut conn = fixture.pool.get().await.expect("conn");
+    let security = SecurityService::from_config(&test_config()).expect("security");
+    let second_user = insert_user(&mut conn, &security, "portal-second").await;
+    let unit_id: Uuid = members::table
+        .filter(members::id.eq(fixture.member_id))
+        .select(members::unit_id)
+        .first(&mut conn)
+        .await
+        .expect("unit lookup");
+    let second_member_id: Uuid = diesel::insert_into(members::table)
+        .values(&NewMember {
+            user_id: second_user,
+            unit_id,
+            membership_number: format!("M-{}", Uuid::new_v4()),
+            status: MemberStatus::Active,
+            joined_at: None,
+        })
+        .returning(members::id)
+        .get_result(&mut conn)
+        .await
+        .expect("second member");
+    diesel::insert_into(financial_entries::table)
+        .values(&NewFinancialEntry {
+            member_id: second_member_id,
+            order_id: None,
+            payment_id: None,
+            surplus_id: None,
+            reverses_entry_id: None,
+            entry_type: FinancialEntryType::PurchaseDebit,
+            amount_cents: 3_000,
+            reference_note: None,
+            created_by: second_user,
+        })
+        .execute(&mut conn)
+        .await
+        .expect("second debit");
+
+    let request = test::TestRequest::get()
+        .uri("/portal/surpluses/estimate")
+        .insert_header(("authorization", format!("Bearer {token}")))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&app, request).await).await;
+    assert_eq!(status, StatusCode::OK, "estimate body: {body}");
+
+    // The fixture debit (5000) is the caller's volume; the unit total adds
+    // the second member's (3000).
+    assert_eq!(body["member_volume_cents"], 5_000);
+    assert_eq!(body["unit_total_volume_cents"], 8_000);
+
+    // The period spans the whole current calendar month at UTC midnight.
+    let period_start = body["period_start"].as_str().expect("period_start");
+    let period_end = body["period_end"].as_str().expect("period_end");
+    assert!(period_start.contains("T00:00:00"), "start: {period_start}");
+    assert!(period_end.contains("T00:00:00"), "end: {period_end}");
+    assert!(period_start < period_end, "start: {period_start}");
+
+    let _ = diesel::delete(
+        financial_entries::table.filter(financial_entries::member_id.eq(second_member_id)),
+    )
+    .execute(&mut conn)
+    .await;
+    let _ = diesel::delete(members::table.find(second_member_id))
+        .execute(&mut conn)
+        .await;
+    let _ = diesel::delete(users::table.find(second_user))
+        .execute(&mut conn)
+        .await;
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
 async fn a_user_without_a_member_record_is_refused() {
     let fixture = PortalFixture::new().await;
     let app = portal_app!(fixture.pool.clone());
