@@ -25,7 +25,18 @@ use backend::models::member::{MemberStatus, NewMember};
 use backend::models::surplus::{DistributionCriteria, NewSurplus, Surplus, SurplusStatus};
 use backend::models::unit::{NewUnit, UnitStatus};
 use backend::security::SecurityService;
+use backend::services::rbac_catalog_service;
 use backend::services::surplus_service::SurplusService;
+
+use actix_web::http::StatusCode;
+use actix_web::{App, test, web};
+use deadpool_redis::{Config as RedisConfig, Runtime};
+use serde_json::{Value, json};
+
+use backend::controllers::surpluses_controller;
+use backend::db::schema::{roles, users_roles};
+use backend::middleware::auth::{JwtAuth, JwtAuthConfig, create_token};
+use backend::repositories::AppContainer;
 
 fn database_url() -> String {
     std::env::var("DATABASE_URL_TEST")
@@ -273,6 +284,85 @@ fn share_for(shares: &[backend::services::surplus_service::MemberShare], member_
         .unwrap_or(0)
 }
 
+fn redis_pool() -> deadpool_redis::Pool {
+    let url =
+        std::env::var("REDIS_URL_TEST").unwrap_or_else(|_| "redis://127.0.0.1:6379".to_string());
+    let mut config = RedisConfig::from_url(&url);
+    config.pool = Some(deadpool_redis::PoolConfig::new(5));
+    config
+        .create_pool(Some(Runtime::Tokio1))
+        .expect("redis pool")
+}
+
+static CATALOG_SEED_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn seed_catalog() {
+    let _guard = CATALOG_SEED_MUTEX
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut conn =
+        diesel::PgConnection::establish(&database_url()).expect("connect for the catalog seed");
+    rbac_catalog_service::ensure_canonical_catalog(&mut conn).expect("catalog seed");
+}
+
+fn token_for(user_id: Uuid) -> String {
+    let config = test_config();
+    create_token(
+        user_id,
+        Uuid::new_v4(),
+        1,
+        &config.jwt_secret,
+        3600,
+        &config.jwt_audience,
+    )
+    .expect("token")
+}
+
+// An admin subject: the canonical admin role carries the Surpluses authority.
+async fn admin_subject(pool: &DBPool) -> Uuid {
+    let mut conn = pool.get().await.expect("conn");
+    let security = SecurityService::from_config(&test_config()).expect("security");
+    let user_id = insert_user(&mut conn, &security).await;
+    let role_id: Uuid = roles::table
+        .select(roles::id)
+        .filter(roles::name.eq("admin"))
+        .filter(roles::resource_type.is_null())
+        .first(&mut conn)
+        .await
+        .expect("admin role lookup");
+    diesel::insert_into(users_roles::table)
+        .values((
+            users_roles::user_id.eq(user_id),
+            users_roles::role_id.eq(role_id),
+        ))
+        .execute(&mut conn)
+        .await
+        .expect("role link");
+    user_id
+}
+
+async fn json_body(response: actix_web::dev::ServiceResponse) -> (StatusCode, Value) {
+    let status = response.status();
+    let bytes = actix_web::body::to_bytes(response.into_body())
+        .await
+        .expect("body");
+    (status, serde_json::from_slice(&bytes).expect("json"))
+}
+
+macro_rules! admin_app {
+    ($pool:expr) => {{
+        let container = web::Data::new(AppContainer::new($pool, redis_pool(), test_config()));
+        test::init_service(
+            App::new().app_data(container).service(
+                web::scope("/admin")
+                    .wrap(JwtAuth::new(JwtAuthConfig::new(vec![])))
+                    .configure(surpluses_controller::config),
+            ),
+        )
+        .await
+    }};
+}
+
 #[actix_web::test]
 async fn distributes_by_transaction_volume_and_excludes_inactive_members() {
     let fixture = Fixture::new().await;
@@ -392,6 +482,44 @@ async fn distributes_an_approved_surplus_to_member_credit() {
         .await
         .expect("count b");
     assert_eq!(b_rows, 0);
+
+    fixture.cleanup().await;
+}
+
+#[actix_web::test]
+async fn admin_approves_and_distributes_a_surplus_over_http() {
+    seed_catalog();
+    let fixture = Fixture::new().await;
+    fixture.seed_credit_ledger(fixture.member_a).await;
+    fixture.seed_credit_ledger(fixture.member_c).await;
+    fixture.seed_capital_share(fixture.member_a, 30_000).await;
+    fixture.seed_capital_share(fixture.member_c, 10_000).await;
+    let surplus = fixture
+        .seed_surplus(10_000, DistributionCriteria::CapitalShare)
+        .await;
+
+    let admin = admin_subject(&fixture.pool).await;
+    let token = token_for(admin);
+    let app = admin_app!(fixture.pool.clone());
+
+    // The assembly approves the calculated surplus with registered minutes.
+    let approve = test::TestRequest::post()
+        .uri(&format!("/admin/surpluses/{}/approve", surplus.id))
+        .insert_header(("authorization", format!("Bearer {token}")))
+        .set_json(json!({ "assembly_minutes_reference": "Ata 2027-001" }))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&app, approve).await).await;
+    assert_eq!(status, StatusCode::OK, "approve body: {body}");
+    assert_eq!(body["status"], "ApprovedByAssembly");
+
+    // The approved surplus is then distributed to member credit.
+    let distribute = test::TestRequest::post()
+        .uri(&format!("/admin/surpluses/{}/distribute", surplus.id))
+        .insert_header(("authorization", format!("Bearer {token}")))
+        .to_request();
+    let (status, body) = json_body(test::call_service(&app, distribute).await).await;
+    assert_eq!(status, StatusCode::OK, "distribute body: {body}");
+    assert_eq!(body["status"], "Distributed");
 
     fixture.cleanup().await;
 }
