@@ -73,6 +73,7 @@ use crate::repositories::surpluses_repository::{ISurplusRepository, SurplusesRep
 use crate::repositories::units_repository::{IUnitRepository, UnitsRepository};
 use crate::repositories::user_roles_repository::{IUserRoleRepository, UserRolesRepository};
 use crate::repositories::users_repository::{IUserRepository, UsersRepository};
+use crate::services::dashboard_analytics_service::DashboardAnalyticsService;
 use crate::services::email_service::EmailService;
 use crate::services::order_service::OrderService;
 use crate::services::pix_brcode::PixSettings;
@@ -125,6 +126,8 @@ pub struct AppContainer {
     /// Surplus domain service: proportional allocation, assembly approval
     /// and credit distribution.
     pub surplus_service: Arc<SurplusService>,
+    /// Server-side aggregations for the admin and member dashboards.
+    pub dashboard_analytics: Arc<DashboardAnalyticsService>,
 }
 
 impl AppContainer {
@@ -139,6 +142,7 @@ impl AppContainer {
             PixSettings::from_config(&config),
         ));
         let surplus_service = Arc::new(SurplusService::new(pool.clone()));
+        let dashboard_analytics = Arc::new(DashboardAnalyticsService::new(pool.clone()));
 
         let users_repo = Arc::new(UsersRepository::new(pool.clone()));
 
@@ -192,6 +196,7 @@ impl AppContainer {
             email_service,
             order_service,
             surplus_service,
+            dashboard_analytics,
         }
     }
 }

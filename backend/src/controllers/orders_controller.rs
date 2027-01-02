@@ -7,6 +7,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::order::{NewOrder, Order};
 use crate::repositories::container::AppContainer;
+use crate::services::dashboard_analytics_service::OrdersAnalytics;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -150,7 +151,32 @@ pub async fn confirm_order_payment(
     Ok(HttpResponse::Ok().json(order))
 }
 
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct OrdersAnalyticsQuery {
+    /// Window length in UTC days, 1 to 365 (default 30).
+    pub window_days: Option<i64>,
+}
+
+#[utoipa::path(get, path = "/api/v1/admin/orders/analytics", tag = "orders", params(("window_days" = Option<i64>, Query, description = "Window length in UTC days, 1 to 365, default 30")), responses((status = 200, description = "Orders analytics for the window", body = OrdersAnalytics), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/orders/analytics")]
+pub async fn analytics_orders(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+    query: web::Query<OrdersAnalyticsQuery>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::Orders)?;
+    let window_days = query.window_days.unwrap_or(30).clamp(1, 365);
+    let analytics = container
+        .dashboard_analytics
+        .admin_orders_analytics(window_days)
+        .await?;
+    Ok(HttpResponse::Ok().json(analytics))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
+    // The static analytics route registers before the dynamic /orders/{id}
+    // one, or actix sends /orders/analytics to the UUID path parser.
+    cfg.service(analytics_orders);
     cfg.service(list_orders);
     cfg.service(list_orders_by_member);
     cfg.service(find_order);

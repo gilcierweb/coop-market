@@ -166,7 +166,32 @@ pub async fn cancel_order(
     Ok(HttpResponse::Ok().json(cancelled))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/portal/orders/analytics",
+    tag = "portal_orders",
+    responses((status = 200, description = "Orders analytics of the caller", body = crate::services::dashboard_analytics_service::PortalOrdersAnalytics), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")),
+    security(("bearer_auth" = []))
+)]
+#[get("/orders/analytics")]
+pub async fn analytics_orders(
+    user: AuthUser,
+    container: web::Data<AppContainer>,
+) -> AppResult<HttpResponse> {
+    let member = require_member(&container, user.claims().sub).await?;
+    // Six months covers the portal chart window without a query surface.
+    const WINDOW_MONTHS: i64 = 6;
+    let analytics = container
+        .dashboard_analytics
+        .portal_orders_analytics(member.id, WINDOW_MONTHS)
+        .await?;
+    Ok(HttpResponse::Ok().json(analytics))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
+    // The static analytics route registers before the dynamic /orders/{id}
+    // one, or actix sends /orders/analytics to the UUID path parser.
+    cfg.service(analytics_orders);
     cfg.service(create_order);
     cfg.service(list_orders);
     cfg.service(find_order);

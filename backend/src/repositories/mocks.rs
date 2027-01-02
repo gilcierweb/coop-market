@@ -113,6 +113,13 @@ pub fn mock_container() -> AppContainer {
     let surplus_service = Arc::new(crate::services::surplus_service::SurplusService::new(
         crate::db::database::Database::from_config(&config).pool,
     ));
+    // The mock container never calls dashboard_analytics in handler unit
+    // tests; the pool is lazy and only connects if a test invokes it.
+    let dashboard_analytics = Arc::new(
+        crate::services::dashboard_analytics_service::DashboardAnalyticsService::new(
+            crate::db::database::Database::from_config(&config).pool,
+        ),
+    );
 
     let users_repo = Arc::new(MockIUserRepository::new());
 
@@ -167,5 +174,6 @@ pub fn mock_container() -> AppContainer {
         email_service,
         order_service,
         surplus_service,
+        dashboard_analytics,
     }
 }

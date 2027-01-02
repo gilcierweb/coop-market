@@ -148,8 +148,31 @@ pub async fn estimate_surplus(
     Ok(HttpResponse::Ok().json(response))
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/portal/credit/balance-history",
+    tag = "portal_member",
+    responses((status = 200, description = "End-of-day credit balance of the caller", body = Vec<crate::services::dashboard_analytics_service::CreditBalancePoint>)),
+    security(("bearer_auth" = []))
+)]
+#[get("/credit/balance-history")]
+pub async fn credit_balance_history(
+    user: AuthUser,
+    container: web::Data<AppContainer>,
+) -> AppResult<HttpResponse> {
+    let member = require_member(&container, user.claims().sub).await?;
+    // Six months covers the portal chart window without a query surface.
+    const WINDOW_MONTHS: i64 = 6;
+    let points = container
+        .dashboard_analytics
+        .credit_balance_history(member.id, WINDOW_MONTHS)
+        .await?;
+    Ok(HttpResponse::Ok().json(points))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(find_own_statement);
     cfg.service(find_own_member_card);
     cfg.service(estimate_surplus);
+    cfg.service(credit_balance_history);
 }

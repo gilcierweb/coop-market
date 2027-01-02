@@ -5,6 +5,7 @@ use crate::authz::ability::{AbilityAction, AbilityResource, CurrentAbility};
 use crate::errors::{AppError, AppResult};
 use crate::models::member::{Member, NewMember};
 use crate::repositories::container::AppContainer;
+use crate::services::dashboard_analytics_service::MemberStatusCount;
 use crate::utils::pagination::{PaginatedResponse, PaginationParams};
 
 fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
@@ -85,7 +86,21 @@ pub async fn list_members(
         params.per_page,
     )))
 }
+#[utoipa::path(get, path = "/api/v1/admin/members/analytics", tag = "members", responses((status = 200, description = "Member counts by status", body = Vec<MemberStatusCount>), (status = 401, description = "Authentication required"), (status = 403, description = "Missing authority")), security(("bearer_auth" = [])))]
+#[get("/members/analytics")]
+pub async fn analytics_members(
+    ability: CurrentAbility,
+    container: web::Data<AppContainer>,
+) -> AppResult<HttpResponse> {
+    ability.authorize(AbilityAction::Read, AbilityResource::Members)?;
+    let counts = container.dashboard_analytics.members_by_status().await?;
+    Ok(HttpResponse::Ok().json(counts))
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
+    // The static analytics route registers before the dynamic /members/{id}
+    // one, or actix sends /members/analytics to the UUID path parser.
+    cfg.service(analytics_members);
     cfg.service(list_members);
     cfg.service(find_member_by_user);
     cfg.service(find_member);
