@@ -129,11 +129,8 @@ export async function useAdminDashboard() {
     () => membersAnalyticsFetch.data.value ?? [],
   )
 
-  const ordersPerDayData = computed(() =>
-    (ordersAnalytics.value?.orders_per_day ?? []).map((point) => ({
-      date: point.date,
-      count: point.count,
-    })),
+  const ordersPerDayData = computed(
+    () => ordersAnalytics.value?.orders_per_day ?? [],
   )
 
   // Cents become the chart's display unit so the axis reads as currency.
