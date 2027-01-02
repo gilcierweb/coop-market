@@ -515,7 +515,14 @@
     },
     "purchaseRequests": {
       "title": "Purchase Requests",
-      "description": "Consolidated purchase requests."
+      "description": "Consolidated purchase requests.",
+      "status": {
+        "draft": "Draft",
+        "quoting": "Quoting",
+        "awarded": "Awarded",
+        "received": "Received",
+        "cancelled": "Cancelled"
+      }
     },
     "pushDevices": {
       "title": "Push Devices",
@@ -567,7 +574,46 @@
     },
     "supplierQuotes": {
       "title": "Supplier Quotes",
-      "description": "Quotes submitted by suppliers."
+      "description": "Quotes submitted by suppliers.",
+      "status": {
+        "requested": "Requested",
+        "received": "Received",
+        "accepted": "Accepted",
+        "rejected": "Rejected"
+      },
+      "detail": {
+        "title": "Supplier quote details",
+        "description": "Supplier, purchase request and quoted item details.",
+        "sections": {
+          "quote": "Quote",
+          "supplier": "Supplier",
+          "purchaseRequest": "Purchase request",
+          "items": "Items"
+        },
+        "fields": {
+          "status": "Status",
+          "validUntil": "Valid until",
+          "createdAt": "Created at",
+          "supplierName": "Supplier",
+          "document": "Document",
+          "phone": "Phone",
+          "email": "Email",
+          "requestStatus": "Request status",
+          "requestCreatedAt": "Created at",
+          "requester": "Requester",
+          "quotedTotal": "Quoted total"
+        },
+        "items": {
+          "product": "Product",
+          "unit": "Unit",
+          "requestedQuantity": "Requested quantity",
+          "unitPrice": "Unit price",
+          "lineTotal": "Line total",
+          "missingPrice": "No price",
+          "missingPriceNotice": "{count} requested item has no price | {count} requested items have no price",
+          "empty": "No requested items in this purchase request."
+        }
+      }
     },
     "supplierUsers": {
       "title": "Supplier Users",

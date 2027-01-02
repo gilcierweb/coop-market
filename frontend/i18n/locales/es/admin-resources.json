@@ -470,7 +470,14 @@
     },
     "purchaseRequests": {
       "title": "Solicitudes de compra",
-      "description": "Solicitudes de compra consolidadas."
+      "description": "Solicitudes de compra consolidadas.",
+      "status": {
+        "draft": "Borrador",
+        "quoting": "En cotización",
+        "awarded": "Adjudicada",
+        "received": "Recibida",
+        "cancelled": "Cancelada"
+      }
     },
     "pushDevices": {
       "title": "Dispositivos push",
@@ -522,7 +529,46 @@
     },
     "supplierQuotes": {
       "title": "Cotizaciones de proveedor",
-      "description": "Cotizaciones enviadas por proveedores."
+      "description": "Cotizaciones enviadas por proveedores.",
+      "status": {
+        "requested": "Solicitada",
+        "received": "Recibida",
+        "accepted": "Aceptada",
+        "rejected": "Rechazada"
+      },
+      "detail": {
+        "title": "Detalles de la cotización",
+        "description": "Datos del proveedor, de la solicitud de compra y de los ítems cotizados.",
+        "sections": {
+          "quote": "Cotización",
+          "supplier": "Proveedor",
+          "purchaseRequest": "Solicitud de compra",
+          "items": "Ítems"
+        },
+        "fields": {
+          "status": "Estado",
+          "validUntil": "Válida hasta",
+          "createdAt": "Creada el",
+          "supplierName": "Proveedor",
+          "document": "Documento",
+          "phone": "Teléfono",
+          "email": "Correo electrónico",
+          "requestStatus": "Estado de la solicitud",
+          "requestCreatedAt": "Creada el",
+          "requester": "Solicitante",
+          "quotedTotal": "Total cotizado"
+        },
+        "items": {
+          "product": "Producto",
+          "unit": "Unidad",
+          "requestedQuantity": "Cantidad solicitada",
+          "unitPrice": "Precio unitario",
+          "lineTotal": "Total del ítem",
+          "missingPrice": "Sin precio",
+          "missingPriceNotice": "{count} ítem solicitado no tiene precio | {count} ítems solicitados no tienen precio",
+          "empty": "No hay ítems solicitados en esta solicitud."
+        }
+      }
     },
     "supplierUsers": {
       "title": "Usuarios proveedor",

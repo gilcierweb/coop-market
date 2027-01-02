@@ -470,7 +470,14 @@
     },
     "purchaseRequests": {
       "title": "Requisicoes de compra",
-      "description": "Requisicoes de compra consolidadas."
+      "description": "Requisicoes de compra consolidadas.",
+      "status": {
+        "draft": "Rascunho",
+        "quoting": "Em cotação",
+        "awarded": "Adjudicada",
+        "received": "Recebida",
+        "cancelled": "Cancelada"
+      }
     },
     "pushDevices": {
       "title": "Dispositivos push",
@@ -522,7 +529,46 @@
     },
     "supplierQuotes": {
       "title": "Cotacoes de fornecedor",
-      "description": "Cotacoes enviadas por fornecedores."
+      "description": "Cotacoes enviadas por fornecedores.",
+      "status": {
+        "requested": "Solicitada",
+        "received": "Recebida",
+        "accepted": "Aceita",
+        "rejected": "Rejeitada"
+      },
+      "detail": {
+        "title": "Detalhes da cotação",
+        "description": "Dados do fornecedor, da requisição de compra e dos itens cotados.",
+        "sections": {
+          "quote": "Cotação",
+          "supplier": "Fornecedor",
+          "purchaseRequest": "Requisição de compra",
+          "items": "Itens"
+        },
+        "fields": {
+          "status": "Status",
+          "validUntil": "Válida até",
+          "createdAt": "Criada em",
+          "supplierName": "Fornecedor",
+          "document": "Documento",
+          "phone": "Telefone",
+          "email": "Email",
+          "requestStatus": "Status da requisição",
+          "requestCreatedAt": "Criada em",
+          "requester": "Solicitante",
+          "quotedTotal": "Total cotado"
+        },
+        "items": {
+          "product": "Produto",
+          "unit": "Unidade",
+          "requestedQuantity": "Quantidade solicitada",
+          "unitPrice": "Preço unitário",
+          "lineTotal": "Total do item",
+          "missingPrice": "Sem preço",
+          "missingPriceNotice": "{count} item solicitado ficou sem preço | {count} itens solicitados ficaram sem preço",
+          "empty": "Nenhum item solicitado nesta requisição."
+        }
+      }
     },
     "supplierUsers": {
       "title": "Usuarios fornecedor",
