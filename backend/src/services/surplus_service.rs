@@ -92,6 +92,66 @@ pub fn allocate_proportional(
         .collect())
 }
 
+/// The UTC midnight bounds of the calendar month containing `now`: the first
+/// instant of that month and the first instant of the following one.
+fn current_period_bounds(now: OffsetDateTime) -> AppResult<(OffsetDateTime, OffsetDateTime)> {
+    let period_start = Date::from_calendar_date(now.year(), now.month(), 1)
+        .map_err(|_| AppError::Internal("invalid period start".to_string()))?
+        .midnight()
+        .assume_offset(UtcOffset::UTC);
+    let next_month = now.month().next();
+    let next_year = if next_month == Month::January {
+        now.year() + 1
+    } else {
+        now.year()
+    };
+    let period_end = Date::from_calendar_date(next_year, next_month, 1)
+        .map_err(|_| AppError::Internal("invalid period end".to_string()))?
+        .midnight()
+        .assume_offset(UtcOffset::UTC);
+    Ok((period_start, period_end))
+}
+
+/// Loads the member list of a unit and its purchase-debit rows inside a
+/// period. `active_only` restricts the member list: the distribution
+/// criterion weighs active members, while the simulator counts every member
+/// status because past purchases moved the unit volume.
+async fn load_purchase_debit_scope(
+    conn: &mut diesel_async::AsyncPgConnection,
+    unit_id: Uuid,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    active_only: bool,
+) -> diesel::result::QueryResult<(Vec<Uuid>, Vec<(Uuid, i64)>)> {
+    let mut member_query = members::table.into_boxed();
+    if active_only {
+        member_query = member_query.filter(members::status.eq(MemberStatus::Active));
+    }
+    let member_ids: Vec<Uuid> = member_query
+        .filter(members::unit_id.eq(unit_id))
+        .select(members::id)
+        .load::<Uuid>(conn)
+        .await?;
+
+    let rows: Vec<(Uuid, i64)> = if member_ids.is_empty() {
+        Vec::new()
+    } else {
+        financial_entries::table
+            .filter(financial_entries::member_id.eq_any(&member_ids))
+            .filter(financial_entries::entry_type.eq(FinancialEntryType::PurchaseDebit))
+            .filter(financial_entries::created_at.ge(start))
+            .filter(financial_entries::created_at.lt(end))
+            .select((
+                financial_entries::member_id,
+                financial_entries::amount_cents,
+            ))
+            .load(conn)
+            .await?
+    };
+
+    Ok((member_ids, rows))
+}
+
 /// One member's share of a surplus, in cents.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemberShare {
@@ -136,40 +196,26 @@ impl SurplusService {
             .db
             .run(move |conn| {
                 Box::pin(async move {
-                    let member_ids = members::table
-                        .filter(members::unit_id.eq(unit_id))
-                        .filter(members::status.eq(MemberStatus::Active))
-                        .select(members::id)
-                        .load::<Uuid>(conn)
-                        .await?;
-                    if member_ids.is_empty() {
-                        return Ok(Vec::new());
-                    }
-
-                    let rows: Vec<(Uuid, i64)> = match criterion {
+                    let (member_ids, rows): (Vec<Uuid>, Vec<(Uuid, i64)>) = match criterion {
                         DistributionCriteria::TransactionVolume => {
                             let start = period_start.midnight().assume_offset(UtcOffset::UTC);
                             let end = period_end
                                 .midnight()
                                 .assume_offset(UtcOffset::UTC)
                                 .saturating_add(Duration::days(1));
-                            financial_entries::table
-                                .filter(financial_entries::member_id.eq_any(&member_ids))
-                                .filter(
-                                    financial_entries::entry_type
-                                        .eq(FinancialEntryType::PurchaseDebit),
-                                )
-                                .filter(financial_entries::created_at.ge(start))
-                                .filter(financial_entries::created_at.lt(end))
-                                .select((
-                                    financial_entries::member_id,
-                                    financial_entries::amount_cents,
-                                ))
-                                .load::<(Uuid, i64)>(conn)
-                                .await?
+                            load_purchase_debit_scope(conn, unit_id, start, end, true).await?
                         },
                         DistributionCriteria::CapitalShare => {
-                            capital_shares::table
+                            let member_ids: Vec<Uuid> = members::table
+                                .filter(members::unit_id.eq(unit_id))
+                                .filter(members::status.eq(MemberStatus::Active))
+                                .select(members::id)
+                                .load::<Uuid>(conn)
+                                .await?;
+                            if member_ids.is_empty() {
+                                return Ok(Vec::new());
+                            }
+                            let rows: Vec<(Uuid, i64)> = capital_shares::table
                                 .filter(capital_shares::member_id.eq_any(&member_ids))
                                 .filter(
                                     capital_shares::payment_status
@@ -177,7 +223,8 @@ impl SurplusService {
                                 )
                                 .select((capital_shares::member_id, capital_shares::amount_cents))
                                 .load::<(Uuid, i64)>(conn)
-                                .await?
+                                .await?;
+                            (member_ids, rows)
                         },
                     };
 
@@ -214,45 +261,16 @@ impl SurplusService {
         unit_id: Uuid,
     ) -> AppResult<PeriodVolume> {
         let now = OffsetDateTime::now_utc();
-        let period_start = Date::from_calendar_date(now.year(), now.month(), 1)
-            .map_err(|_| AppError::Internal("invalid period start".to_string()))?
-            .midnight()
-            .assume_offset(UtcOffset::UTC);
-        let next_month = now.month().next();
-        let next_year = if next_month == Month::January {
-            now.year() + 1
-        } else {
-            now.year()
-        };
-        let period_end = Date::from_calendar_date(next_year, next_month, 1)
-            .map_err(|_| AppError::Internal("invalid period end".to_string()))?
-            .midnight()
-            .assume_offset(UtcOffset::UTC);
+        let (period_start, period_end) = current_period_bounds(now)?;
 
         let rows: Vec<(Uuid, i64)> = self
             .db
             .run(move |conn| {
                 Box::pin(async move {
-                    let member_ids: Vec<Uuid> = members::table
-                        .filter(members::unit_id.eq(unit_id))
-                        .select(members::id)
-                        .load::<Uuid>(conn)
-                        .await?;
-                    if member_ids.is_empty() {
-                        return Ok(Vec::new());
-                    }
-
-                    financial_entries::table
-                        .filter(financial_entries::member_id.eq_any(&member_ids))
-                        .filter(financial_entries::entry_type.eq(FinancialEntryType::PurchaseDebit))
-                        .filter(financial_entries::created_at.ge(period_start))
-                        .filter(financial_entries::created_at.lt(period_end))
-                        .select((
-                            financial_entries::member_id,
-                            financial_entries::amount_cents,
-                        ))
-                        .load::<(Uuid, i64)>(conn)
-                        .await
+                    let (_, debit_rows) =
+                        load_purchase_debit_scope(conn, unit_id, period_start, period_end, false)
+                            .await?;
+                    Ok(debit_rows)
                 })
             })
             .await
@@ -514,5 +532,24 @@ mod tests {
         let first_member = member(1);
         assert!(allocate_proportional(100, &[(first_member, 0)]).is_err());
         assert!(allocate_proportional(100, &[]).is_err());
+    }
+
+    fn instant(rfc3339: &str) -> OffsetDateTime {
+        OffsetDateTime::parse(rfc3339, &time::format_description::well_known::Rfc3339)
+            .expect("valid rfc3339")
+    }
+
+    #[test]
+    fn the_period_bounds_span_the_month_of_the_instant() {
+        let (start, end) = current_period_bounds(instant("2027-01-15T10:30:00Z")).unwrap();
+        assert_eq!(start, instant("2027-01-01T00:00:00Z"));
+        assert_eq!(end, instant("2027-02-01T00:00:00Z"));
+    }
+
+    #[test]
+    fn the_period_bounds_roll_over_to_the_next_year_in_december() {
+        let (start, end) = current_period_bounds(instant("2026-12-31T23:59:59Z")).unwrap();
+        assert_eq!(start, instant("2026-12-01T00:00:00Z"));
+        assert_eq!(end, instant("2027-01-01T00:00:00Z"));
     }
 }
