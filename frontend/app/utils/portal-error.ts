@@ -27,14 +27,18 @@ export function isMembershipRequiredError(error: unknown): boolean {
 }
 
 /**
- * The frontend proxy answers 503 with a fixed English message when the
- * backend is down. That is infrastructure, not a domain error, so the UI
- * shows its own localized copy (proxy.unavailable) instead of the raw one.
+ * The frontend proxy answers 503 (wakeup exhausted) or 502 (backend
+ * unreachable) with a fixed English message when the backend is down. That
+ * is infrastructure, not a domain error, so the UI shows its own localized
+ * copy (common.backendUnavailable) instead of the raw one.
  */
 export function isBackendUnavailableError(error: unknown): boolean {
-  const candidate = error as { data?: { error?: { code?: string } } } | null
+  const candidate = error as {
+    data?: { error?: { code?: string }; reason?: string }
+  } | null
   return (
     apiErrorStatus(error) === 503
     || candidate?.data?.error?.code === 'BACKEND_UNAVAILABLE'
+    || candidate?.data?.reason === 'BACKEND_UNAVAILABLE'
   )
 }

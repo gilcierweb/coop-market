@@ -39,6 +39,15 @@ describe('isBackendUnavailableError', () => {
     ).toBe(true)
   })
 
+  it('is true for the proxy 502 unreachable shape', () => {
+    expect(
+      isBackendUnavailableError({
+        statusCode: 502,
+        data: { reason: 'BACKEND_UNAVAILABLE' },
+      }),
+    ).toBe(true)
+  })
+
   it('is false for domain errors and plain failures', () => {
     expect(isBackendUnavailableError({ statusCode: 422 })).toBe(false)
     expect(isBackendUnavailableError({ statusCode: 403 })).toBe(false)
