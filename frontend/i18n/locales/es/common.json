@@ -8,7 +8,7 @@
   },
   "common": {
     "backendUnavailable": "API de backend no disponible",
-    "appName": "Boilerplate Rust Nuxt",
+    "appName": "Mercado Cooperativo",
     "success": "Éxito",
     "error": "Error",
     "errorExtended": {

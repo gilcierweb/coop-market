@@ -187,7 +187,7 @@
         "privacy": "Privacidad",
         "contact": "Contacto"
       },
-      "copyright": "RustNuxt Boilerplate. Con licencia MIT. Todos los derechos reservados.",
+      "copyright": "Cooperative Market. Con licencia MIT. Todos los derechos reservados.",
       "cnpj": "CNPJ {number}",
       "location": "{city}, {state}",
       "clientPortal": "Portal del cliente"
@@ -773,7 +773,7 @@
         "73": "Falar con DPO"
       },
       "LandingNavbar": {
-        "1": "RustNuxt",
+        "1": "Coop Market",
         "2": "Características",
         "3": "Pila de tecnología",
         "4": "Arquitectura",
@@ -782,8 +782,8 @@
         "7": "Empezar"
       },
       "LandingFooter": {
-        "1": "Modelo estándar de RustNuxt",
-        "2": "Un modelo estándar de Rust (Actix Web) + Nuxt 4 listo para producción con autenticación, RBAC, panel de administración y experiencia de desarrollador moderna.",
+        "1": "Coop Market",
+        "2": "Un sistema de mercado cooperativo full-stack listo para producción con Rust (Actix Web) + Nuxt 4: RBAC, panel de administración para 30 recursos de dominio, capa de datos type-safe y experiencia de desarrollador moderna.",
         "3": "Producto",
         "4": "Características",
         "5": "Pila de tecnología",

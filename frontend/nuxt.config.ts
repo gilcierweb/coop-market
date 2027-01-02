@@ -27,11 +27,11 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: "App Rust Nuxt Boilerplate - A production-ready Rust (Actix Web) + Nuxt 4 boilerplate with authentication, authorization, admin panel, and modern developer experience. Clone, configure, and ship.",
+      title: "Cooperative Market - A production-ready full-stack cooperative market system with Rust (Actix Web) + Nuxt 4: RBAC, admin panel for 30 domain resources, and type-safe database layer.",
       meta: [
         { charset: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { name: "description", content: "A production-ready Rust (Actix Web) + Nuxt 4 boilerplate with authentication, authorization, admin panel, and modern developer experience. Clone, configure, and ship." },
+        { name: "description", content: "A production-ready full-stack cooperative market system with Rust (Actix Web) + Nuxt 4: RBAC, admin panel for 30 domain resources, type-safe database layer, authentication, and modern developer experience." },
         { name: "robots", content: "noindex, nofollow" }, // keep off search engines
         { name: "theme-color", content: "#1A6CDD" },
       ],
@@ -43,9 +43,9 @@ export default defineNuxtConfig({
     registerType: 'autoUpdate',
     manifest: {
       id: '/?source=pwa',
-      name: 'App Rust Nuxt Boilerplate',
-      short_name: 'App Rust Nuxt Boilerplate',
-      description: 'A production-ready Rust (Actix Web) + Nuxt 4 boilerplate with authentication, authorization, admin panel, and modern developer experience. Clone, configure, and ship.',
+      name: 'Cooperative Market',
+      short_name: 'Coop Market',
+      description: 'A production-ready full-stack cooperative market system with Rust (Actix Web) + Nuxt 4: RBAC, admin panel for 30 domain resources, type-safe database layer, authentication, and modern developer experience.',
       start_url: '/?source=twa',
       scope: '/',
       display: 'standalone',
@@ -111,11 +111,11 @@ security: {
       // @ts-ignore
       wsBase: process.env.NUXT_PUBLIC_WS_BASE || "ws://localhost:8080/api/v1",
       // @ts-ignore
-      cdnUrl: process.env.NUXT_PUBLIC_CDN_URL || "https://cdn.rust-nuxt-boilerplate.com",
+      cdnUrl: process.env.NUXT_PUBLIC_CDN_URL || "https://cdn.coop-market.com",
       // @ts-ignore
       stripeKey: process.env.NUXT_PUBLIC_STRIPE_KEY || "",
       // @ts-ignore
-      appName: process.env.NUXT_PUBLIC_APP_NAME || "App Rust Nuxt Boilerplate",
+      appName: process.env.NUXT_PUBLIC_APP_NAME || "Cooperative Market",
       // @ts-ignore
       // ─────────────────────────────────────────────────────────────
       // SECURITY_AUDIT.md I8 / S14:

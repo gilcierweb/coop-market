@@ -53,7 +53,7 @@ const runtimeConfig = useRuntimeConfig()
 const route = useRoute()
 const sidebarState = useState('portal-sidebar-open', () => false)
 
-const appName = computed(() => runtimeConfig.public.appName || 'Rust Nuxt Boilerplate')
+const appName = computed(() => runtimeConfig.public.appName || 'Cooperative Market')
 
 const sidebarOpen = computed({
   get: () => sidebarState.value,
