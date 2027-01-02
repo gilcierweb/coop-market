@@ -574,6 +574,26 @@
         "awarded": "Awarded",
         "received": "Received",
         "cancelled": "Cancelled"
+      },
+      "detail": {
+        "title": "Purchase request details",
+        "section": "Request",
+        "requesterSection": "Requester",
+        "itemsSection": "Requested items",
+        "itemCountLabel": "Item count",
+        "emptyItems": "No items found for this request.",
+        "notFound": "Purchase request not found.",
+        "labels": {
+          "status": "Status",
+          "requester": "Requester",
+          "createdAt": "Created at",
+          "updatedAt": "Updated at"
+        },
+        "itemColumns": {
+          "product": "Product",
+          "quantity": "Requested quantity",
+          "unit": "Unit"
+        }
       }
     },
     "pushDevices": {

@@ -529,6 +529,26 @@
         "awarded": "Adjudicada",
         "received": "Recibida",
         "cancelled": "Cancelada"
+      },
+      "detail": {
+        "title": "Detalles de la solicitud de compra",
+        "section": "Solicitud",
+        "requesterSection": "Solicitante",
+        "itemsSection": "Ítems solicitados",
+        "itemCountLabel": "Cantidad de ítems",
+        "emptyItems": "No se encontraron ítems para esta solicitud.",
+        "notFound": "Solicitud de compra no encontrada.",
+        "labels": {
+          "status": "Estado",
+          "requester": "Solicitante",
+          "createdAt": "Creado en",
+          "updatedAt": "Actualizado en"
+        },
+        "itemColumns": {
+          "product": "Producto",
+          "quantity": "Cantidad solicitada",
+          "unit": "Unidad"
+        }
       }
     },
     "pushDevices": {
