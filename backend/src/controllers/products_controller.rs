@@ -19,6 +19,9 @@ fn map_db_error(error: diesel::result::Error, entity: &str) -> AppError {
             t!("admin.products.validation.reference_invalid").into_owned(),
         );
     }
+    // shortcut: every unique violation maps to the barcode message; the
+    // barcode index is the only non-primary unique constraint on products,
+    // scope by constraint name when the next unique index lands.
     if let diesel::result::Error::DatabaseError(DatabaseErrorKind::UniqueViolation, _) = &error {
         return AppError::Conflict(t!("admin.products.validation.barcode_taken").into_owned());
     }
