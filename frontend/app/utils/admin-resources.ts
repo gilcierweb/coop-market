@@ -251,7 +251,7 @@ export const ADMIN_RESOURCES: AdminResourceConfig[] = [
     endpoint: '/admin/categories',
     titleKey: 'name',
     canCreate: true,
-    canEdit: false,
+    canEdit: true,
     canDelete: false,
     canShow: true,
     fields: [

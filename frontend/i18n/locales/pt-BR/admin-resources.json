@@ -300,7 +300,32 @@
     },
     "categories": {
       "title": "Categorias",
-      "description": "Categorias de produtos do catalogo."
+      "description": "Categorias de produtos do catalogo.",
+      "messages": {
+        "updateSuccess": "Categoria atualizada com sucesso."
+      },
+      "form": {
+        "actions": {
+          "submit": "Criar categoria",
+          "submitEdit": "Salvar alterações",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "name": {
+            "label": "Nome"
+          },
+          "slug": {
+            "label": "Slug"
+          }
+        },
+        "validation": {
+          "name_required": "O nome é obrigatório.",
+          "name_too_long": "O nome deve ter no máximo 255 caracteres.",
+          "slug_required": "O slug é obrigatório.",
+          "slug_too_long": "O slug deve ter no máximo 100 caracteres.",
+          "slug_invalid": "O slug deve conter letras minúsculas, números e hífens simples."
+        }
+      }
     },
     "creditLedgers": {
       "title": "Linhas de credito",

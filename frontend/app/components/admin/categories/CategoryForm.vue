@@ -1,57 +1,107 @@
 <template>
-  <form class="space-y-6" @submit.prevent="submit">
+  <form class="space-y-6" novalidate @submit.prevent="submit">
     <div class="grid gap-6 md:grid-cols-2">
       <div>
-        <label class="label-text font-semibold" for="categories-name">Nome <span class="text-error">*</span></label>
-        <input id="categories-name" v-model="form.name" type="text" class="input w-full" required />
+        <label class="label-text font-semibold" for="categoryName">
+          {{ $t('admin.categories.form.fields.name.label') }}
+          <span class="text-error">*</span>
+        </label>
+        <input
+          id="categoryName"
+          v-model="name"
+          type="text"
+          class="input w-full"
+          :class="{ 'is-invalid': errors.name }"
+          @input="onNameInput"
+        >
+        <span v-if="errors.name" class="text-error text-xs mt-1 block">{{ errors.name }}</span>
       </div>
 
       <div>
-        <label class="label-text font-semibold" for="categories-slug">Slug <span class="text-error">*</span></label>
-        <input id="categories-slug" v-model="form.slug" type="text" class="input w-full" required />
-      </div>
-
-      <div class="md:col-span-2">
-        <label class="label-text font-semibold" for="categories-description">Descrição</label>
-        <textarea id="categories-description" v-model="form.description" class="textarea w-full" rows="3"></textarea>
+        <label class="label-text font-semibold" for="categorySlug">
+          {{ $t('admin.categories.form.fields.slug.label') }}
+          <span class="text-error">*</span>
+        </label>
+        <input
+          id="categorySlug"
+          v-model="slug"
+          type="text"
+          class="input w-full font-mono text-sm"
+          :class="{ 'is-invalid': errors.slug }"
+          @input="slugTouched = true"
+        >
+        <span v-if="errors.slug" class="text-error text-xs mt-1 block">{{ errors.slug }}</span>
       </div>
     </div>
 
     <div class="flex items-center justify-end gap-3 pt-4 border-t border-base-content/10">
-      <NuxtLink :to="localePath('/admin/categories')" class="btn btn-ghost">Cancelar</NuxtLink>
+      <NuxtLink :to="localePath('/admin/categories')" class="btn btn-ghost">
+        {{ $t('common.actions.cancel') }}
+      </NuxtLink>
       <button type="submit" class="btn btn-primary" :disabled="saving">
         <span v-if="saving" class="icon-[tabler--loader-2] size-5 animate-spin"></span>
         <span v-else class="icon-[tabler--check] size-5"></span>
-        Salvar
+        {{
+          saving
+            ? $t('admin.categories.form.actions.saving')
+            : mode === 'edit'
+              ? $t('admin.categories.form.actions.submitEdit')
+              : $t('admin.categories.form.actions.submit')
+        }}
       </button>
     </div>
   </form>
 </template>
 
 <script setup lang="ts">
-const localePath = useLocalePath()
+import { toTypedSchema } from '@vee-validate/valibot'
+import {
+  buildCategoryFormSchema,
+  buildCategoryPayload,
+  categoryFormInitialValues,
+  slugify,
+} from '~/utils/category-form'
+import type { CategoryFormValues } from '~/utils/category-form'
 
-const props = defineProps<{
-  saving?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    saving?: boolean
+    mode?: 'create' | 'edit'
+    initialValues?: CategoryFormValues
+  }>(),
+  {
+    saving: false,
+    mode: 'create',
+    initialValues: undefined,
+  },
+)
 
 const emit = defineEmits<{
-  submit: [values: Record<string, unknown>]
+  submit: [values: CategoryFormValues]
 }>()
 
+const { t } = useI18n()
+const localePath = useLocalePath()
 
-const form = reactive({
-  name: '',
-  slug: '',
-  description: '',
+// Until the admin edits the slug by hand, the name input keeps generating it.
+const slugTouched = ref(Boolean(props.initialValues?.slug))
+
+const schema = computed(() => toTypedSchema(buildCategoryFormSchema(t)))
+
+const { handleSubmit, errors, defineField } = useForm({
+  validationSchema: schema,
+  initialValues: props.initialValues ?? categoryFormInitialValues(),
 })
 
-function submit() {
-  const payload: Record<string, unknown> = {
-    name: form.name,
-    slug: form.slug,
-    ...(form.description !== '' ? { description: form.description } : {}),
-  }
-  emit('submit', payload)
+const [name] = defineField('name')
+const [slug] = defineField('slug')
+
+function onNameInput(event: Event) {
+  const value = (event.target as HTMLInputElement).value
+  if (!slugTouched.value) slug.value = slugify(value)
 }
+
+const submit = handleSubmit((values) => {
+  emit('submit', buildCategoryPayload(values))
+})
 </script>

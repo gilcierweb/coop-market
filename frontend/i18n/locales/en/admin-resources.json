@@ -345,7 +345,32 @@
     },
     "categories": {
       "title": "Categories",
-      "description": "Product catalog categories."
+      "description": "Product catalog categories.",
+      "messages": {
+        "updateSuccess": "Category updated successfully."
+      },
+      "form": {
+        "actions": {
+          "submit": "Create category",
+          "submitEdit": "Save changes",
+          "saving": "@:common.actions.saving"
+        },
+        "fields": {
+          "name": {
+            "label": "Name"
+          },
+          "slug": {
+            "label": "Slug"
+          }
+        },
+        "validation": {
+          "name_required": "Name is required.",
+          "name_too_long": "Name must be at most 255 characters.",
+          "slug_required": "Slug is required.",
+          "slug_too_long": "Slug must be at most 100 characters.",
+          "slug_invalid": "Slug must contain lowercase letters, numbers and single hyphens."
+        }
+      }
     },
     "creditLedgers": {
       "title": "Credit Ledgers",

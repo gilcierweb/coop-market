@@ -152,6 +152,7 @@ const columns = computed<DataTableColumn<Row>[]>(() => [
       const NuxtLink = resolveComponent('NuxtLink')
       if (!rowId) return null
       return h('div', { class: 'flex justify-end gap-1.5' }, [
+        h(NuxtLink, { to: localePath(`/admin/categories/${rowId}/edit`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.edit') }, () => h('span', { class: 'icon-[tabler--pencil] size-4.5' })),
         h(NuxtLink, { to: localePath(`/admin/categories/${rowId}`), class: 'btn btn-circle btn-text btn-sm', 'aria-label': t('admin.common.details') }, () => h('span', { class: 'icon-[tabler--eye] size-4.5' })),
       ])
     },
